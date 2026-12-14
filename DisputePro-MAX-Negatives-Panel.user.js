@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.5.0
+// @version      1.6.0
 // @description  Collect complete DisputePro dispute records from API responses and export every captured field.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -23,6 +23,7 @@
     let responseCount = 0;
     let matchingPayloads = 0;
     let panel, list, searchInput, countLabel, latestDisputesUrl = '';
+    const API_CACHE = new Map();
 
     const normalizeDate = value => {
         if (!value) return '';
@@ -101,9 +102,13 @@
                 try {
                     const url = response.url || String(args[0]?.url || args[0] || '');
                     if (response.ok && /\/api\/clients\/[^/]+\/disputes(?:\?|$)/i.test(url)) latestDisputesUrl = url;
-                    if (response.ok && /api|dispute|negative|credit/i.test(url)) {
+                    if (response.ok && /\/api\//i.test(url)) {
                         response.clone().text().then(text => {
-                            try { collect(JSON.parse(text)); } catch (_) {}
+                            try {
+                                const payload = JSON.parse(text);
+                                cacheApiPayload(url, payload);
+                                collect(payload);
+                            } catch (_) {}
                         }).catch(() => {});
                     }
                 } catch (_) {}
@@ -124,10 +129,13 @@
                 if (this.status < 200 || this.status >= 300) return;
                 const url = this.responseURL || this.__dpMaxUrl || '';
                 if (/\/api\/clients\/[^/]+\/disputes(?:\?|$)/i.test(url)) latestDisputesUrl = url;
-                if (!/api|dispute|negative|credit/i.test(url)) return;
+                if (!/\/api\//i.test(url)) return;
                 let body = this.responseType === 'json' ? this.response : this.responseText;
                 body = maybeParse(body);
-                if (body && typeof body === 'object') collect(body);
+                if (body && typeof body === 'object') {
+                    cacheApiPayload(url, body);
+                    collect(body);
+                }
             } catch (_) {}
         });
         return originalXhrSend.apply(this, args);
@@ -174,7 +182,7 @@
         const style = document.createElement('style');
         style.textContent = `
             #dpmax-launcher{position:fixed;right:22px;bottom:22px;z-index:2147483646;border:0;border-radius:999px;padding:12px 17px;background:#2563eb;color:#fff;font:600 13px system-ui,sans-serif;box-shadow:0 5px 22px #0004;cursor:pointer}
-            #dpmax-panel{position:fixed;right:22px;bottom:78px;z-index:2147483647;width:min(440px,calc(100vw - 28px));max-height:min(72vh,720px);display:none;flex-direction:column;overflow:hidden;color:#e8edf5;background:#171b24;border:1px solid #343c4b;border-radius:12px;box-shadow:0 12px 42px #0008;font:13px/1.45 system-ui,sans-serif}
+            #dpmax-panel{position:fixed;right:22px;bottom:78px;z-index:2147483647;width:min(760px,calc(100vw - 28px));max-height:min(88vh,900px);display:none;flex-direction:column;overflow:hidden;color:#e8edf5;background:#171b24;border:1px solid #343c4b;border-radius:12px;box-shadow:0 12px 42px #0008;font:13px/1.45 system-ui,sans-serif}
             #dpmax-panel.dp-open{display:flex}
             #dpmax-head{display:flex;align-items:center;justify-content:space-between;padding:14px 15px;background:#202633;border-bottom:1px solid #343c4b}
             #dpmax-head strong{font-size:14px}
@@ -195,7 +203,7 @@
             .dpmax-copy.dp-copied{background:#18794e}
             .dpmax-empty{padding:25px 12px;text-align:center;color:#9eabbc}
             .dpmax-expand{margin-top:10px;padding:6px 9px;color:#dce7f7;background:#303b4d;border:1px solid #46546a;border-radius:6px;cursor:pointer;font-size:11px}
-            .dpmax-fields{display:none;margin-top:10px;padding:9px;background:#121720;border:1px solid #303b4d;border-radius:7px}
+            .dpmax-fields{display:block;margin-top:10px;padding:9px;background:#121720;border:1px solid #303b4d;border-radius:7px}
             .dpmax-fields.dp-visible{display:block}
             .dpmax-field{display:grid;grid-template-columns:minmax(105px, .8fr) minmax(0, 1.5fr);gap:8px;padding:5px 0;border-bottom:1px solid #273140;overflow-wrap:anywhere}
             .dpmax-field:last-child{border-bottom:0}.dpmax-field-key{color:#91a4bd;font-size:10px}.dpmax-field-value{color:#e4eaf2;white-space:pre-wrap;word-break:break-word;font-size:11px}
@@ -249,6 +257,65 @@
         render();
     }
 
+    function cacheApiPayload(url, payload) {
+        // Keep JSON API responses in memory so detail data loaded by the app can
+        // be joined to the negative-item list without opening each account.
+        API_CACHE.set(url, payload);
+    }
+
+    function flattenObjects(value, output = [], seen = new WeakSet(), depth = 0) {
+        value = maybeParse(value);
+        if (!value || typeof value !== 'object' || depth > 18 || seen.has(value)) return output;
+        seen.add(value);
+        if (!Array.isArray(value)) output.push(value);
+        for (const child of Array.isArray(value) ? value : Object.values(value)) {
+            if (child && typeof child === 'object') flattenObjects(child, output, seen, depth + 1);
+        }
+        return output;
+    }
+
+    function normalizedIdentity(value) {
+        return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function detailRecordsFor(record) {
+        const accountNo = normalizedIdentity(record.accountNumber);
+        const accountName = normalizedIdentity(record.accountName);
+        const bureau = normalizedIdentity(record.bureau);
+        const matches = [];
+        for (const [url, payload] of API_CACHE) {
+            for (const candidate of flattenObjects(payload)) {
+                if (candidate === record) continue;
+                const candidateNo = normalizedIdentity(candidate.accountNumber || candidate.account_number || candidate.account);
+                const candidateName = normalizedIdentity(candidate.accountName || candidate.account_name || candidate.creditorName);
+                const candidateBureau = normalizedIdentity(candidate.bureau || candidate.creditBureau);
+                const sameAccount = accountNo && candidateNo && accountNo === candidateNo;
+                const sameName = accountName && candidateName && accountName === candidateName;
+                const sameBureau = !candidateBureau || !bureau || candidateBureau === bureau;
+                if ((sameAccount || (!accountNo && sameName)) && sameBureau) {
+                    matches.push({url, candidate});
+                }
+            }
+        }
+        return matches;
+    }
+
+    function mergedAccountRecord(record) {
+        const merged = {...record};
+        for (const match of detailRecordsFor(record)) {
+            for (const [key, value] of Object.entries(match.candidate)) {
+                if (merged[key] === undefined || merged[key] === null || merged[key] === '') merged[key] = value;
+            }
+        }
+        return merged;
+    }
+
+    function findHistory(record) {
+        const keys = ['paymentHistory','monthlyPaymentHistory','payment_history','history','monthlyHistory','paymentGrid'];
+        for (const key of keys) if (record[key] !== undefined && record[key] !== null) return record[key];
+        return null;
+    }
+
     const API_ROW_DEFS = [
         ['Account #', ['accountNumber','account']],
         ['Type', ['accountType','type','itemType']],
@@ -299,7 +366,7 @@
             if (!response.ok) throw new Error('HTTP ' + response.status);
             const payload = await response.json();
             const records = Array.isArray(payload.disputeItems) ? payload.disputeItems : [];
-            status.textContent = 'Live API response: ' + records.length + ' dispute records · ' + latestDisputesUrl;
+            status.textContent = 'Live API response: ' + records.length + ' dispute records · scanning ' + API_CACHE.size + ' captured API responses for matching account details.';
             if (!records.length) {
                 content.textContent = 'The API response did not contain a disputeItems array with records.';
                 return;
@@ -319,6 +386,8 @@
                     (group[0].accountNumber ? ' · ' + group[0].accountNumber : '');
                 const wrap = document.createElement('section');
                 wrap.className = 'dpmax-api-account';
+                const merged = group.map(mergedAccountRecord);
+                const bureauOrder = ['EQUIFAX','EXPERIAN','TRANSUNION'];
                 const table = document.createElement('table');
                 table.className = 'dpmax-api-grid';
                 const thead = document.createElement('thead');
@@ -328,30 +397,62 @@
                 }
                 thead.appendChild(headRow); table.appendChild(thead);
                 const tbody = document.createElement('tbody');
-                const used = new Set();
                 const rowDefs = [...API_ROW_DEFS];
-                for (const record of group) {
+                const hiddenKeys = new Set(['id','bureau','accountName','accountNumber','clientId','leadId','creditReportId','createdAt','updatedAt']);
+                for (const record of merged) {
                     for (const field of Object.keys(record)) {
-                        if (!['id','bureau','accountName','accountNumber','clientId','leadId','creditReportId','createdAt','updatedAt'].includes(field) &&
-                            !rowDefs.some(def => def[1].includes(field))) {
-                            rowDefs.push([field, [field]]);
-                        }
+                        if (!hiddenKeys.has(field) && !rowDefs.some(def => def[1].includes(field))) rowDefs.push([field,[field]]);
                     }
                 }
-                for (const [label, aliases] of rowDefs) {
+                const addRow = (label, values) => {
                     const tr = document.createElement('tr');
                     const labelCell = document.createElement('td'); labelCell.textContent = label; tr.appendChild(labelCell);
                     for (const bureau of bureauOrder) {
                         const td = document.createElement('td');
-                        const record = group.find(item => String(item.bureau || '').toUpperCase() === bureau);
-                        const field = aliases.find(alias => record && Object.prototype.hasOwnProperty.call(record, alias));
-                        td.textContent = field ? displayApiValue(record[field]) : '—';
+                        const recordIndex = merged.findIndex(item => normalizedIdentity(item.bureau) === normalizedIdentity(bureau));
+                        const record = recordIndex >= 0 ? merged[recordIndex] : null;
+                        td.textContent = record ? displayApiValue(values(record, recordIndex)) : '—';
                         tr.appendChild(td);
                     }
                     tbody.appendChild(tr);
+                };
+                for (const [label, aliases] of rowDefs) {
+                    addRow(label, record => {
+                        const field = aliases.find(alias => Object.prototype.hasOwnProperty.call(record, alias));
+                        return field ? record[field] : null;
+                    });
                 }
                 table.appendChild(tbody);
                 wrap.append(title,table);
+
+                // Payment-history data is rendered automatically when any captured
+                // API response supplies a recognized history property.
+                const historySection = document.createElement('div');
+                historySection.className = 'dpmax-history';
+                const historyTitle = document.createElement('div');
+                historyTitle.className = 'dpmax-api-title';
+                historyTitle.textContent = 'Payment history';
+                historySection.appendChild(historyTitle);
+                let historyFound = false;
+                for (let i=0;i<merged.length;i++) {
+                    const history = findHistory(merged[i]);
+                    if (history === null) continue;
+                    historyFound = true;
+                    const bureauTitle = document.createElement('div');
+                    bureauTitle.className = 'dpmax-api-title';
+                    bureauTitle.textContent = group[i].bureau || 'Unknown bureau';
+                    const pre = document.createElement('pre');
+                    pre.style.cssText = 'padding:10px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#dce7f7';
+                    pre.textContent = displayApiValue(history);
+                    historySection.append(bureauTitle,pre);
+                }
+                if (!historyFound) {
+                    const missing = document.createElement('div');
+                    missing.style.cssText = 'padding:10px;color:#aab8ca';
+                    missing.textContent = 'No payment-history field was found in the API responses captured so far.';
+                    historySection.appendChild(missing);
+                }
+                wrap.appendChild(historySection);
                 content.appendChild(wrap);
             }
         } catch (error) {
@@ -456,7 +557,7 @@
             expand.className = 'dpmax-expand';
             expand.textContent = 'Show all captured fields (' + records.length + ' record' + (records.length === 1 ? '' : 's') + ')';
             const fields = document.createElement('div');
-            fields.className = 'dpmax-fields';
+            fields.className = 'dpmax-fields dp-visible';
             for (const record of records) {
                 const heading = document.createElement('div');
                 heading.className = 'dpmax-field-key';
@@ -481,7 +582,9 @@
                     records.length + ' record' + (records.length === 1 ? '' : 's') + ')';
             });
 
-            card.append(top,meta,expand,fields);
+            expand.textContent = 'All captured fields';
+            expand.disabled = true;
+            card.append(top,meta,fields);
             list.append(card);
         }
     }
