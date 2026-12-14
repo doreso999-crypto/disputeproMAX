@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.3.0
-// @description  Collect DisputePro dispute items from API responses and show them in a searchable floating panel.
+// @version      1.4.0
+// @description  Collect complete DisputePro dispute records from API responses and export every captured field.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
 // @run-at       document-start
@@ -192,6 +192,11 @@
             .dpmax-copy{padding:6px 10px;color:#fff;background:#315fba;border:0;border-radius:6px;cursor:pointer;font-size:11px;font-weight:600}
             .dpmax-copy.dp-copied{background:#18794e}
             .dpmax-empty{padding:25px 12px;text-align:center;color:#9eabbc}
+            .dpmax-expand{margin-top:10px;padding:6px 9px;color:#dce7f7;background:#303b4d;border:1px solid #46546a;border-radius:6px;cursor:pointer;font-size:11px}
+            .dpmax-fields{display:none;margin-top:10px;padding:9px;background:#121720;border:1px solid #303b4d;border-radius:7px}
+            .dpmax-fields.dp-visible{display:block}
+            .dpmax-field{display:grid;grid-template-columns:minmax(105px, .8fr) minmax(0, 1.5fr);gap:8px;padding:5px 0;border-bottom:1px solid #273140;overflow-wrap:anywhere}
+            .dpmax-field:last-child{border-bottom:0}.dpmax-field-key{color:#91a4bd;font-size:10px}.dpmax-field-value{color:#e4eaf2;white-space:pre-wrap;word-break:break-word;font-size:11px}
             #dpmax-foot{padding:9px 13px;border-top:1px solid #303847;color:#8491a3;font-size:10px}
         `;
         document.documentElement.appendChild(style);
@@ -215,7 +220,7 @@
             </div>
             <div id="dpmax-summary">Waiting for API responses…</div>
             <div id="dpmax-list"></div>
-            <div id="dpmax-foot">Copies every grouped account across all bureaus, including all displayed fields and full account numbers. Data stays in this tab.</div>
+            <div id="dpmax-foot">Exports every field captured from the API, including nested values. One row per bureau record; data stays in this tab.</div>
         `;
         document.body.append(panel, launcher);
         list = panel.querySelector('#dpmax-list');
@@ -255,25 +260,25 @@
             .sort((a,b) => String(b.records[0].dateReported || '').localeCompare(String(a.records[0].dateReported || '')));
     }
 
+    function exportValue(value) {
+        if (value === null || value === undefined) return '';
+        if (typeof value === 'object') return JSON.stringify(value);
+        return String(value);
+    }
+
     function copyTable(groups) {
         if (!groups.length) return;
-        const columns = ['Account Name','Bureaus','Account Number','Item Type','Bureau Details (Balance | Date Reported | Status)'];
-        const cell = value => String(value ?? '').replace(/[\t\r\n]+/g, ' ').trim();
-        const rows = groups.map(group => {
-            const records = group.records;
-            const first = records[0];
-            const bureaus = [...new Set(records.map(item => String(item.bureau || '').trim()).filter(Boolean))].join(', ');
-            const details = records.map(item => {
-                const bureau = item.bureau || 'Unknown bureau';
-                return bureau + ': ' + [
-                    'Balance=' + (item.balance ?? ''),
-                    'Date Reported=' + normalizeDate(item.dateReported),
-                    'Status=' + (item.status ?? '')
-                ].join(' | ');
-            }).join(' ; ');
-            return [first.accountName, bureaus, first.accountNumber, first.itemType, details];
-        });
-        const tsv = [columns, ...rows].map(row => row.map(cell).join('\t')).join('\n');
+        // One row per original bureau record prevents bureau-specific values from
+        // being collapsed or overwritten when visually grouped by account.
+        const records = groups.flatMap(group => group.records.map(record => ({
+            groupKey: group.key,
+            record
+        })));
+        const fieldNames = [...new Set(records.flatMap(entry => Object.keys(entry.record)))];
+        const columns = ['accountGroupKey', ...fieldNames];
+        const cell = value => exportValue(value).replace(/[\\t\\r\\n]+/g, ' ').trim();
+        const rows = records.map(entry => [entry.groupKey, ...fieldNames.map(field => entry.record[field])]);
+        const tsv = [columns, ...rows].map(row => row.map(cell).join('\\t')).join('\\n');
         const button = panel.querySelector('#dpmax-copy-table');
         copyText(tsv, button);
     }
@@ -298,22 +303,59 @@
             const item = records[0];
             const card = document.createElement('article');
             card.className = 'dpmax-item';
+
             const top = document.createElement('div'); top.className = 'dpmax-top';
-            const name = document.createElement('div'); name.className = 'dpmax-name'; name.textContent = item.accountName || 'Unnamed account';
+            const name = document.createElement('div'); name.className = 'dpmax-name';
+            name.textContent = item.accountName || 'Unnamed account';
             const bureauTag = document.createElement('div'); bureauTag.className = 'dpmax-bureau';
             bureauTag.textContent = [...new Set(records.map(record => record.bureau).filter(Boolean))].join(' / ');
             top.append(name,bureauTag);
 
             const meta = document.createElement('div'); meta.className = 'dpmax-meta';
             const type = document.createElement('span'); type.textContent = item.itemType || 'UNKNOWN';
-            const number = document.createElement('span'); number.textContent = item.accountNumber ? 'Account: ' + String(item.accountNumber) : 'No account number';
+            const number = document.createElement('span');
+            number.textContent = item.accountNumber ? 'Account: ' + String(item.accountNumber) : 'No account number';
             meta.append(type,number);
             for (const record of records) {
                 const details = document.createElement('span');
-                details.textContent = [record.bureau || 'Unknown bureau', 'Balance: ' + (record.balance ?? '—'), 'Reported: ' + (normalizeDate(record.dateReported) || '—'), 'Status: ' + (record.status ?? '—')].join(' · ');
+                details.textContent = [record.bureau || 'Unknown bureau',
+                    'Balance: ' + (record.balance ?? '—'),
+                    'Reported: ' + (normalizeDate(record.dateReported) || '—'),
+                    'Status: ' + (record.status ?? '—')].join(' · ');
                 meta.append(details);
             }
-            card.append(top,meta);
+
+            const expand = document.createElement('button');
+            expand.type = 'button';
+            expand.className = 'dpmax-expand';
+            expand.textContent = 'Show all captured fields (' + records.length + ' record' + (records.length === 1 ? '' : 's') + ')';
+            const fields = document.createElement('div');
+            fields.className = 'dpmax-fields';
+            for (const record of records) {
+                const heading = document.createElement('div');
+                heading.className = 'dpmax-field-key';
+                heading.style.cssText = 'font-weight:700;margin:8px 0 4px';
+                heading.textContent = (record.bureau || 'Unknown bureau') + ' · ' + (record.id || 'Record');
+                fields.appendChild(heading);
+                for (const key of Object.keys(record)) {
+                    const line = document.createElement('div'); line.className = 'dpmax-field';
+                    const fieldKey = document.createElement('div'); fieldKey.className = 'dpmax-field-key';
+                    fieldKey.textContent = key;
+                    const fieldValue = document.createElement('div'); fieldValue.className = 'dpmax-field-value';
+                    fieldValue.textContent = record[key] === null ? 'null' :
+                        (record[key] === undefined ? '' : (typeof record[key] === 'object'
+                            ? JSON.stringify(record[key], null, 2) : String(record[key])));
+                    line.append(fieldKey,fieldValue);
+                    fields.appendChild(line);
+                }
+            }
+            expand.addEventListener('click', () => {
+                const isVisible = fields.classList.toggle('dp-visible');
+                expand.textContent = (isVisible ? 'Hide' : 'Show') + ' all captured fields (' +
+                    records.length + ' record' + (records.length === 1 ? '' : 's') + ')';
+            });
+
+            card.append(top,meta,expand,fields);
             list.append(card);
         }
     }
