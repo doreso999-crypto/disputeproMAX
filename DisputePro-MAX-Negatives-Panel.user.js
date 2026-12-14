@@ -246,12 +246,12 @@
     function copyTable(items) {
         if (!items.length) return;
         const columns = ['Account Name','Bureau','Account Number','Item Type','Balance','Date Reported','Status'];
-        const cell = value => String(value ?? '').replace(/[\\t\\r\\n]+/g, ' ').trim();
+        const cell = value => String(value ?? '').replace(/[\t\\r\n]+/g, ' ').trim();
         const rows = items.map(item => [
             item.accountName, item.bureau, item.accountNumber, item.itemType,
             item.balance, normalizeDate(item.dateReported), item.status
         ]);
-        const tsv = [columns, ...rows].map(row => row.map(cell).join('\\t')).join('\\n');
+        const tsv = [columns, ...rows].map(row => row.map(cell).join('\t')).join('\n');
         const button = panel.querySelector('#dpmax-copy-table');
         copyText(tsv, button);
     }
