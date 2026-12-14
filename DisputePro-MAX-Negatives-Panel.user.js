@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.1.0
+// @version      1.2.0
 // @description  Collect DisputePro dispute items from API responses and show them in a searchable floating panel.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -177,9 +177,9 @@
             #dpmax-head{display:flex;align-items:center;justify-content:space-between;padding:14px 15px;background:#202633;border-bottom:1px solid #343c4b}
             #dpmax-head strong{font-size:14px}
             #dpmax-close{color:#dce4ef;background:transparent;border:0;font-size:22px;cursor:pointer}
-            #dpmax-tools{display:flex;gap:8px;padding:11px 12px;border-bottom:1px solid #303847}
+            #dpmax-tools{display:flex;gap:8px;padding:11px 12px;border-bottom:1px solid #303847;flex-wrap:wrap}
             #dpmax-search,#dpmax-filter{min-width:0;padding:9px 10px;color:#e8edf5;background:#10141c;border:1px solid #394354;border-radius:7px;outline:none}
-            #dpmax-search{flex:1}#dpmax-filter{width:130px}
+            #dpmax-search{flex:1;min-width:140px}#dpmax-filter{width:130px}#dpmax-copy-table{padding:8px 11px;color:#fff;background:#315fba;border:0;border-radius:7px;cursor:pointer;font-size:11px;font-weight:600;white-space:nowrap}#dpmax-copy-table:disabled{opacity:.45;cursor:not-allowed}
             #dpmax-summary{padding:8px 13px;color:#9eabbc;font-size:11px}
             #dpmax-list{overflow-y:auto;padding:0 10px 10px}
             .dpmax-item{padding:11px;margin-bottom:8px;background:#202633;border:1px solid #343e4e;border-radius:9px}
@@ -215,15 +215,17 @@
                     <option value="ALL">All bureaus</option><option value="EXPERIAN">Experian</option>
                     <option value="EQUIFAX">Equifax</option><option value="TRANSUNION">TransUnion</option>
                 </select>
+                <button id="dpmax-copy-table" type="button">Copy Table</button>
             </div>
             <div id="dpmax-summary">Waiting for API responses…</div>
             <div id="dpmax-list"></div>
-            <div id="dpmax-foot">Copies dateReported. Account numbers are masked. Data stays in this tab.</div>
+            <div id="dpmax-foot">Copy Table copies all currently filtered rows, including full account numbers. Data stays in this tab.</div>
         `;
         document.body.append(panel, launcher);
         list = panel.querySelector('#dpmax-list');
         searchInput = panel.querySelector('#dpmax-search');
         filterSelect = panel.querySelector('#dpmax-filter');
+        panel.querySelector('#dpmax-copy-table').addEventListener('click', () => copyTable(getVisibleItems()));
         countLabel = panel.querySelector('#dpmax-summary');
         panel.querySelector('#dpmax-close').addEventListener('click', () => panel.classList.remove('dp-open'));
         searchInput.addEventListener('input', render);
@@ -232,14 +234,33 @@
         render();
     }
 
-    function render() {
-        if (!list) return;
-        const query = (searchInput.value || '').trim().toLowerCase();
-        const bureau = filterSelect.value || 'ALL';
-        const items = [...STORE.values()]
+    function getVisibleItems() {
+        const query = (searchInput?.value || '').trim().toLowerCase();
+        const bureau = filterSelect?.value || 'ALL';
+        return [...STORE.values()]
             .filter(item => bureau === 'ALL' || String(item.bureau || '').toUpperCase() === bureau)
             .filter(item => [item.accountName,item.accountNumber,item.itemType,item.bureau,item.disputeReason,item.status].join(' ').toLowerCase().includes(query))
             .sort((a,b) => String(b.dateReported || '').localeCompare(String(a.dateReported || '')));
+    }
+
+    function copyTable(items) {
+        if (!items.length) return;
+        const columns = ['Account Name','Bureau','Account Number','Item Type','Balance','Date Reported','Status'];
+        const cell = value => String(value ?? '').replace(/[\\t\\r\\n]+/g, ' ').trim();
+        const rows = items.map(item => [
+            item.accountName, item.bureau, item.accountNumber, item.itemType,
+            item.balance, normalizeDate(item.dateReported), item.status
+        ]);
+        const tsv = [columns, ...rows].map(row => row.map(cell).join('\\t')).join('\\n');
+        const button = panel.querySelector('#dpmax-copy-table');
+        copyText(tsv, button);
+    }
+
+    function render() {
+        if (!list) return;
+        const items = getVisibleItems();
+        const tableCopyButton = panel.querySelector('#dpmax-copy-table');
+        if (tableCopyButton) tableCopyButton.disabled = !items.length;
 
         list.replaceChildren();
         if (!items.length) {
@@ -260,7 +281,7 @@
 
             const meta = document.createElement('div'); meta.className = 'dpmax-meta';
             const type = document.createElement('span'); type.textContent = item.itemType || 'UNKNOWN';
-            const number = document.createElement('span'); number.textContent = item.accountNumber ? '••••' + String(item.accountNumber).slice(-4) : 'No account number';
+            const number = document.createElement('span'); number.textContent = item.accountNumber ? 'Account: ' + String(item.accountNumber) : 'No account number';
             meta.append(type,number);
             if (item.balance != null) { const balance = document.createElement('span'); balance.textContent = 'Balance: ' + item.balance; meta.append(balance); }
 
