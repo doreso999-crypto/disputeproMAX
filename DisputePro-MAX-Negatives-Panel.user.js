@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.4.0
+// @version      1.5.0
 // @description  Collect complete DisputePro dispute records from API responses and export every captured field.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -22,7 +22,7 @@
     ]);
     let responseCount = 0;
     let matchingPayloads = 0;
-    let panel, list, searchInput, countLabel;
+    let panel, list, searchInput, countLabel, latestDisputesUrl = '';
 
     const normalizeDate = value => {
         if (!value) return '';
@@ -100,6 +100,7 @@
             return originalFetch.apply(this, args).then(response => {
                 try {
                     const url = response.url || String(args[0]?.url || args[0] || '');
+                    if (response.ok && /\/api\/clients\/[^/]+\/disputes(?:\?|$)/i.test(url)) latestDisputesUrl = url;
                     if (response.ok && /api|dispute|negative|credit/i.test(url)) {
                         response.clone().text().then(text => {
                             try { collect(JSON.parse(text)); } catch (_) {}
@@ -122,6 +123,7 @@
             try {
                 if (this.status < 200 || this.status >= 300) return;
                 const url = this.responseURL || this.__dpMaxUrl || '';
+                if (/\/api\/clients\/[^/]+\/disputes(?:\?|$)/i.test(url)) latestDisputesUrl = url;
                 if (!/api|dispute|negative|credit/i.test(url)) return;
                 let body = this.responseType === 'json' ? this.response : this.responseText;
                 body = maybeParse(body);
@@ -198,6 +200,14 @@
             .dpmax-field{display:grid;grid-template-columns:minmax(105px, .8fr) minmax(0, 1.5fr);gap:8px;padding:5px 0;border-bottom:1px solid #273140;overflow-wrap:anywhere}
             .dpmax-field:last-child{border-bottom:0}.dpmax-field-key{color:#91a4bd;font-size:10px}.dpmax-field-value{color:#e4eaf2;white-space:pre-wrap;word-break:break-word;font-size:11px}
             #dpmax-foot{padding:9px 13px;border-top:1px solid #303847;color:#8491a3;font-size:10px}
+            #dpmax-api-table{padding:8px 11px;color:#fff;background:#18794e;border:0;border-radius:7px;cursor:pointer;font-size:11px;font-weight:600;white-space:nowrap}
+            #dpmax-api-modal{position:fixed;inset:3vh 2vw;z-index:2147483647;display:none;flex-direction:column;overflow:hidden;background:#171b24;color:#e8edf5;border:1px solid #46546a;border-radius:12px;box-shadow:0 18px 60px #000b;font:12px/1.4 system-ui,sans-serif}
+            #dpmax-api-modal.dp-visible{display:flex}#dpmax-api-modal header{display:flex;justify-content:space-between;align-items:center;padding:12px 15px;background:#202633;border-bottom:1px solid #343c4b}
+            #dpmax-api-close{background:transparent;color:#fff;border:0;font-size:22px;cursor:pointer}#dpmax-api-status{padding:8px 14px;color:#aab8ca}
+            #dpmax-api-content{overflow:auto;padding:12px} .dpmax-api-account{margin-bottom:18px;border:1px solid #384456;border-radius:8px;overflow:auto}
+            .dpmax-api-title{padding:9px 11px;background:#252f3e;font-weight:700;min-width:600px}
+            .dpmax-api-grid{border-collapse:collapse;width:100%;min-width:680px} .dpmax-api-grid th,.dpmax-api-grid td{padding:7px 9px;border:1px solid #303b4c;text-align:left;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}
+            .dpmax-api-grid th{background:#222b39;color:#cbd7e7;position:sticky;top:0}.dpmax-api-grid td:first-child{font-weight:600;color:#a9bad0;min-width:150px}
         `;
         document.documentElement.appendChild(style);
 
@@ -217,12 +227,18 @@
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy All Accounts</button>
+                <button id="dpmax-api-table" type="button">API Table (Temporary)</button>
             </div>
             <div id="dpmax-summary">Waiting for API responses…</div>
             <div id="dpmax-list"></div>
             <div id="dpmax-foot">Exports every field captured from the API, including nested values. One row per bureau record; data stays in this tab.</div>
         `;
-        document.body.append(panel, launcher);
+        const apiModal = document.createElement('section');
+        apiModal.id = 'dpmax-api-modal';
+        apiModal.innerHTML = '<header><strong>API Account Table · Temporary</strong><button id="dpmax-api-close" type="button" aria-label="Close">×</button></header><div id="dpmax-api-status">Waiting for the DisputePro disputes API endpoint…</div><div id="dpmax-api-content"></div>';
+        document.body.append(panel, launcher, apiModal);
+        apiModal.querySelector('#dpmax-api-close').addEventListener('click', () => apiModal.classList.remove('dp-visible'));
+        panel.querySelector('#dpmax-api-table').addEventListener('click', loadApiTable);
         list = panel.querySelector('#dpmax-list');
         searchInput = panel.querySelector('#dpmax-search');
         panel.querySelector('#dpmax-copy-table').addEventListener('click', () => copyTable(getVisibleGroups()));
@@ -231,6 +247,116 @@
         searchInput.addEventListener('input', render);
         updateStatus();
         render();
+    }
+
+    const API_ROW_DEFS = [
+        ['Account #', ['accountNumber','account']],
+        ['Type', ['accountType','type','itemType']],
+        ['Condition', ['accountCondition','condition']],
+        ['Pay status', ['payStatus','paymentStatus']],
+        ['Worst status', ['worstStatus']],
+        ['Balance', ['balance','currentBalance']],
+        ['Limit', ['creditLimit','limit']],
+        ['High balance', ['highBalance']],
+        ['Past due', ['pastDue','pastDueAmount']],
+        ['30/60/90 days late', ['daysLate','late30','late60','late90']],
+        ['Monthly payment', ['monthlyPayment']],
+        ['Terms', ['terms']],
+        ['Opened', ['dateOpened','openedDate']],
+        ['Closed', ['dateClosed','closedDate']],
+        ['Reported', ['dateReported','reportedDate']],
+        ['Last payment', ['lastPaymentDate','dateLastPayment']],
+        ['Responsibility', ['responsibility','ownershipType']],
+        ['Remarks', ['remarks','comments','notes']],
+        ['Dispute reason', ['disputeReason']],
+        ['Legal basis', ['legalBasis']],
+        ['Letter reason', ['letterReason']],
+        ['Letter instruction', ['letterInstruction']],
+        ['Status', ['status']],
+        ['Result', ['result']],
+        ['Result date', ['resultDate']]
+    ];
+
+    function displayApiValue(value) {
+        if (value === null || value === undefined || value === '') return '—';
+        if (typeof value === 'object') return JSON.stringify(value, null, 2);
+        return String(value);
+    }
+
+    async function loadApiTable() {
+        const modal = document.getElementById('dpmax-api-modal');
+        const status = document.getElementById('dpmax-api-status');
+        const content = document.getElementById('dpmax-api-content');
+        modal.classList.add('dp-visible');
+        content.replaceChildren();
+        if (!latestDisputesUrl) {
+            status.textContent = 'No /api/clients/{clientId}/disputes request has been observed yet. Open the client disputes page, then try again.';
+            return;
+        }
+        status.textContent = 'Fetching the disputes endpoint directly…';
+        try {
+            const response = await fetch(latestDisputesUrl, { credentials: 'include' });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const payload = await response.json();
+            const records = Array.isArray(payload.disputeItems) ? payload.disputeItems : [];
+            status.textContent = 'Live API response: ' + records.length + ' dispute records · ' + latestDisputesUrl;
+            if (!records.length) {
+                content.textContent = 'The API response did not contain a disputeItems array with records.';
+                return;
+            }
+
+            const groups = new Map();
+            for (const record of records) {
+                const key = accountKey(record);
+                if (!groups.has(key)) groups.set(key, []);
+                groups.get(key).push(record);
+            }
+            const bureauOrder = ['EQUIFAX','EXPERIAN','TRANSUNION'];
+            for (const [key, group] of groups) {
+                const title = document.createElement('div');
+                title.className = 'dpmax-api-title';
+                title.textContent = (group[0].accountName || 'Unnamed account') +
+                    (group[0].accountNumber ? ' · ' + group[0].accountNumber : '');
+                const wrap = document.createElement('section');
+                wrap.className = 'dpmax-api-account';
+                const table = document.createElement('table');
+                table.className = 'dpmax-api-grid';
+                const thead = document.createElement('thead');
+                const headRow = document.createElement('tr');
+                for (const label of ['Field', ...bureauOrder]) {
+                    const th = document.createElement('th'); th.textContent = label; headRow.appendChild(th);
+                }
+                thead.appendChild(headRow); table.appendChild(thead);
+                const tbody = document.createElement('tbody');
+                const used = new Set();
+                const rowDefs = [...API_ROW_DEFS];
+                for (const record of group) {
+                    for (const field of Object.keys(record)) {
+                        if (!['id','bureau','accountName','accountNumber','clientId','leadId','creditReportId','createdAt','updatedAt'].includes(field) &&
+                            !rowDefs.some(def => def[1].includes(field))) {
+                            rowDefs.push([field, [field]]);
+                        }
+                    }
+                }
+                for (const [label, aliases] of rowDefs) {
+                    const tr = document.createElement('tr');
+                    const labelCell = document.createElement('td'); labelCell.textContent = label; tr.appendChild(labelCell);
+                    for (const bureau of bureauOrder) {
+                        const td = document.createElement('td');
+                        const record = group.find(item => String(item.bureau || '').toUpperCase() === bureau);
+                        const field = aliases.find(alias => record && Object.prototype.hasOwnProperty.call(record, alias));
+                        td.textContent = field ? displayApiValue(record[field]) : '—';
+                        tr.appendChild(td);
+                    }
+                    tbody.appendChild(tr);
+                }
+                table.appendChild(tbody);
+                wrap.append(title,table);
+                content.appendChild(wrap);
+            }
+        } catch (error) {
+            status.textContent = 'API request failed: ' + error.message;
+        }
     }
 
     function accountKey(item) {
