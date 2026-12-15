@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.7.0
-// @description  Reads full credit-report account and bureau history data, with dispute metadata.
+// @version      1.7.1
+// @description  Reads the latest full credit report with bureau comparisons, history, and dispute metadata.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
 // @run-at       document-start
@@ -370,22 +370,27 @@
             if (!response.ok) throw new Error('Credit reports HTTP ' + response.status);
             const payload = await response.json();
             const reports = Array.isArray(payload) ? payload : (Array.isArray(payload.reports) ? payload.reports : []);
-            const reportEntries = reports.map(report => ({
-                report,
-                accounts: report?.analysis?.reportData?.accounts || report?.reportData?.accounts || []
-            }));
-            const accounts = reportEntries.flatMap(entry => entry.accounts.map(account => ({
+            // The endpoint can return multiple historical imports containing the same
+            // tradelines. Use only the newest report so historical snapshots are not
+            // counted or displayed as additional accounts.
+            const selectedReport = reports.slice().sort((a, b) =>
+                new Date(b?.importedAt || 0).getTime() - new Date(a?.importedAt || 0).getTime()
+            )[0] || null;
+            const selectedReportAccounts = selectedReport?.analysis?.reportData?.accounts ||
+                selectedReport?.reportData?.accounts || [];
+            const accounts = selectedReportAccounts.map(account => ({
                 ...account,
-                __reportId: entry.report.id || '',
-                __importedAt: entry.report.importedAt || '',
-                __source: entry.report.source || ''
-            })));
+                __reportId: selectedReport.id || '',
+                __importedAt: selectedReport.importedAt || '',
+                __source: selectedReport.source || ''
+            }));
             const negativeAccounts = accounts.filter(account => account.isNegative === true ||
                 Object.values(account.bureaus || {}).some(bureau => bureau?.isNegative === true));
 
-            status.textContent = 'Full credit-report response: ' + reports.length + ' report(s), ' +
+            status.textContent = 'Full credit-report response: ' + reports.length + ' report(s) found; using newest import ' +
+                (selectedReport?.importedAt || '(date unavailable)') + ' · ' +
                 accounts.length + ' account(s), ' + negativeAccounts.length + ' negative account(s). ' +
-                'Showing account-level and bureau-specific data from analysis.reportData.accounts[].';
+                'Showing account-level and bureau-specific data from the selected report only.';
 
             if (!accounts.length) {
                 content.textContent = 'The response loaded, but no accounts were found at reports[].analysis.reportData.accounts[].';
