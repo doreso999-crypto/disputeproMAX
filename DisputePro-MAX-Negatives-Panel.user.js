@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.8.6
+// @version      1.8.7
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -179,30 +179,73 @@
             throw new Error('Credit-report API schema changed: expected accounts[] containing account objects in the newest report.');
         }
         const nativeInquiries = Array.isArray(newest.inquiries) ? newest.inquiries : [];
-        const reportDataInquiries = Array.isArray(newest.analysis?.reportData?.inquiries)
-            ? newest.analysis.reportData.inquiries
-            : (Array.isArray(newest.reportData?.inquiries) ? newest.reportData.inquiries : []);
+        const nestedReportDataInquiries = Array.isArray(newest.analysis?.reportData?.inquiries)
+            ? newest.analysis.reportData.inquiries : [];
+        const rootReportDataInquiries = Array.isArray(newest.reportData?.inquiries)
+            ? newest.reportData.inquiries : [];
         const inquiryDisputes = Array.isArray(newest.disputeItems)
             ? newest.disputeItems.filter(item =>
                 item && String(item.itemType || '').toUpperCase() === 'INQUIRY')
             : [];
-        // SmartCredit stores native inquiries under analysis.reportData.inquiries;
-        // other report versions may expose them at the report root. Merge all
-        // supported locations without collapsing separate inquiries.
-        const inquiryMap = new Map();
-        for (const item of [...nativeInquiries, ...reportDataInquiries, ...inquiryDisputes]) {
+
+        // Native inquiry rows contain the bureau/date details. IdentityIQ also
+        // creates separate disputeItems for those same inquiries, with their
+        // own IDs and dispute status/reason. Merge those records instead of
+        // displaying each inquiry twice.
+        const inquiries = [];
+        const inquiryIds = new Set();
+        const nativeKeys = new Set();
+        const getInquiryParts = item => ({
+            creditor: String(item?.creditorName || item?.accountName || '').trim().toLowerCase(),
+            bureau: String(item?.bureau || '').trim().toUpperCase(),
+            date: String(item?.inquiryDate || item?.date || item?.dateReported || item?.createdAt || '').trim()
+        });
+        const getNativeKey = item => {
+            const {creditor, bureau, date} = getInquiryParts(item);
+            return creditor && bureau && date ? [creditor, bureau, date].join('|') : '';
+        };
+        for (const item of [...nativeInquiries, ...nestedReportDataInquiries, ...rootReportDataInquiries]) {
             if (!item || typeof item !== 'object') continue;
-            const creditor = String(item.creditorName || item.accountName || '').trim().toLowerCase();
-            const bureau = String(item.bureau || '').trim().toUpperCase();
-            const date = String(item.inquiryDate || item.date || item.dateReported || '').trim();
-            const key = item.id
-                ? 'id:' + String(item.id)
-                : (creditor && bureau && date
-                    ? 'record:' + [creditor, bureau, date].join('|')
-                    : 'anonymous:' + String(inquiryMap.size));
-            if (!inquiryMap.has(key)) inquiryMap.set(key, item);
+            const key = item.id ? 'id:' + String(item.id) : '';
+            const tuple = getNativeKey(item);
+            if ((key && inquiryIds.has(key)) || (tuple && nativeKeys.has(tuple))) continue;
+            inquiries.push({...item});
+            if (key) inquiryIds.add(key);
+            if (tuple) nativeKeys.add(tuple);
         }
-        const inquiries = [...inquiryMap.values()];
+
+        const matchedDisputes = new Set();
+        for (const dispute of inquiryDisputes) {
+            const disputeId = dispute.id ? String(dispute.id) : '';
+            if (disputeId && inquiryIds.has('id:' + disputeId)) continue;
+
+            const {creditor, bureau, date} = getInquiryParts(dispute);
+            let matchIndex = -1;
+            if (creditor && bureau) {
+                matchIndex = inquiries.findIndex((native, index) => {
+                    if (matchedDisputes.has(index)) return false;
+                    const parts = getInquiryParts(native);
+                    return parts.creditor === creditor && parts.bureau === bureau &&
+                        (!date || !parts.date || parts.date === date);
+                });
+            }
+
+            if (matchIndex >= 0) {
+                const native = inquiries[matchIndex];
+                const merged = {...native, ...dispute};
+                // Keep the native report's creditor/date fields when the
+                // dispute record omits them; retain the dispute metadata.
+                merged.creditorName = native.creditorName || dispute.creditorName || dispute.accountName;
+                merged.accountName = dispute.accountName || native.accountName || native.creditorName;
+                merged.inquiryDate = native.inquiryDate || dispute.inquiryDate;
+                merged.date = native.date || dispute.date || native.inquiryDate;
+                inquiries[matchIndex] = merged;
+                matchedDisputes.add(matchIndex);
+            } else {
+                inquiries.push({...dispute});
+            }
+            if (disputeId) inquiryIds.add('id:' + disputeId);
+        }
         return {reports, newest, rows, inquiries};
     }
 
