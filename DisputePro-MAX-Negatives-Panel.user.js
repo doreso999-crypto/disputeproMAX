@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.7.3
+// @version      1.7.4
 // @description  Reads the latest full credit report with bureau comparisons, history, and dispute metadata.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -193,6 +193,9 @@
             #dpmax-search{min-width:0;padding:9px 10px;color:#e8edf5;background:#10141c;border:1px solid #394354;border-radius:7px;outline:none}
             #dpmax-search{flex:1;min-width:180px}#dpmax-copy-table{padding:8px 11px;color:#fff;background:#315fba;border:0;border-radius:7px;cursor:pointer;font-size:11px;font-weight:600;white-space:nowrap}#dpmax-copy-table:disabled{opacity:.45;cursor:not-allowed}
             #dpmax-summary{padding:8px 13px;color:#9eabbc;font-size:11px}
+            #dpmax-simple-preview{display:none;margin:0 12px 10px;padding:11px;background:#10141c;border:1px solid #394354;border-radius:7px;overflow:auto;max-height:38vh}
+            #dpmax-simple-preview.dp-visible{display:block}
+            #dpmax-simple-preview pre{margin:0;color:#e8edf5;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
             #dpmax-list{overflow-y:auto;padding:0 10px 10px}
             .dpmax-item{padding:11px;margin-bottom:8px;background:#202633;border:1px solid #343e4e;border-radius:9px}
             .dpmax-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
@@ -240,6 +243,7 @@
                 <button id="dpmax-api-table" type="button">API Table (Temporary)</button>
             </div>
             <div id="dpmax-summary">Waiting for API responses…</div>
+            <div id="dpmax-simple-preview" aria-live="polite"><pre></pre></div>
             <div id="dpmax-list"></div>
             <div id="dpmax-foot">Exports every field captured from the API, including nested values. One row per bureau record; data stays in this tab.</div>
         `;
@@ -630,7 +634,11 @@
             ].join('\n');
         });
 
-        copyText(blocks.join('\n\n'), button);
+        const simplifiedText = blocks.join('\n\n');
+        const preview = panel.querySelector('#dpmax-simple-preview');
+        preview.querySelector('pre').textContent = simplifiedText;
+        preview.classList.add('dp-visible');
+        copyText(simplifiedText, button);
     }
 
     function copyTable(groups) {
