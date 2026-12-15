@@ -53,6 +53,7 @@ function createHarness() {
             captureApiEndpoint,
             isActiveClientUrl,
             collect,
+            handleObservedApiResponse,
             copyActiveView,
             copyNegativeItems,
             copyTable,
@@ -242,6 +243,24 @@ test('client changes clear client-specific records, endpoint URLs, and generatio
     assert.equal(window.__DP_MAX_NEGATIVE_ACCOUNTS__.length, 0);
     assert.equal(api.isActiveClientUrl(clientA), false);
     assert.equal(api.isActiveClientUrl(clientB), true);
+    api.handleObservedApiResponse(clientA, {
+        disputeItems: [{id: 'late-client-a', itemType: 'COLLECTION', accountName: 'STALE'}]
+    });
+    assert.equal(api.getState().storedDisputeCount, 0);
+});
+
+test('dispute observation memory is bounded', () => {
+    const {api} = createHarness();
+    api.noteClientRequest('https://disputepro.net/api/clients/client-A/disputes');
+    api.collect({
+        disputeItems: Array.from({length: 525}, (_, index) => ({
+            id: 'synthetic-' + index,
+            itemType: 'COLLECTION',
+            accountName: 'SYNTHETIC ' + index,
+            dateReported: '2026-01-01'
+        }))
+    });
+    assert.equal(api.getState().storedDisputeCount, 500);
 });
 
 test('foreign origins and non-GET requests cannot become active client endpoints', () => {
