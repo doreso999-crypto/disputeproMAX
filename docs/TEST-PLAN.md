@@ -19,6 +19,9 @@ Use a test account or a client record authorized for the task. Avoid putting rea
 - [ ] Confirm an account negative at EX and EQU, but positive at TU, displays only EX and EQU.
 - [ ] Confirm all three bureaus appear when all three have negative evidence.
 - [ ] Confirm an account with all-positive bureau records is excluded, even if an account-level flag is true.
+- [ ] Confirm an explicit bureau-level `isNegative: false` overrides ambiguous descriptive fields such as `typeDetail: "Unknown - credit extension, review, or collection"`.
+- [ ] Confirm `typeDetail` alone is not treated as definitive negative evidence when the bureau-level flag is absent.
+- [ ] Confirm a closed, paid, current account with zero late counts and no delinquent history is excluded.
 - [ ] Confirm a missing bureau record is never inferred to be negative.
 - [ ] Confirm bureau-specific late counts, status text, and payment history are evaluated independently.
 - [ ] Confirm bureau-specific account numbers remain associated with the correct bureau.
