@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.7.7
+// @version      1.7.8
 // @description  Reads the latest full credit report with bureau comparisons, history, and dispute metadata.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -236,7 +236,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Negative Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.7.7</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Negative Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.7.8</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -699,16 +699,11 @@
 
     function render() {
         if (!list) return;
-        // Only simplified negative-account cards belong in the floating panel.
-        // The full comparison and payment-history tables remain in API Table (Temporary).
-        if (!list.children.length) {
-            const empty = document.createElement('div');
-            empty.className = 'dpmax-empty';
-            empty.textContent = 'Negative accounts will appear automatically when the client report loads.';
-            list.appendChild(empty);
-        }
+        // Automatically render report data; the copy button only copies it.
+        // The full comparison and payment-history tables remain unchanged in API Table (Temporary).
+        renderSimplifiedCards();
         const button = panel.querySelector('#dpmax-copy-table');
-        if (button) button.disabled = false;
+        if (button) button.disabled = !(window.__DP_MAX_NEGATIVE_TEXT__ || '');
     }
 
     function boot() {
