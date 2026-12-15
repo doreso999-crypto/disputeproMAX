@@ -665,7 +665,7 @@
         const candidates = [
             ...bureauRecords.flatMap(({data}) => [
                 data.itemType, data.negativeType, data.accountCondition,
-                data.condition, data.typeDetail, data.accountCategory,
+                data.condition, data.accountCategory,
                 data.accountType, data.payStatusText, data.payStatus,
                 data.paymentStatus, data.worstPayStatus, data.worstStatus,
                 data.remarks, data.comments
@@ -773,11 +773,14 @@
      */
     function bureauHasNegativeEvidence(bureau) {
         if (!bureau || typeof bureau !== 'object') return false;
-        if (bureau.isNegative === true) return true;
+
+        // The API's bureau-level boolean is authoritative in both directions.
+        // Do not override an explicit false with ambiguous descriptive fields.
+        if (typeof bureau.isNegative === 'boolean') return bureau.isNegative;
 
         const statusFields = [
             bureau.itemType, bureau.negativeType, bureau.accountCondition,
-            bureau.condition, bureau.typeDetail, bureau.payStatusText,
+            bureau.condition, bureau.payStatusText,
             bureau.payStatus, bureau.paymentStatus, bureau.worstPayStatus,
             bureau.worstStatus, bureau.remarks, bureau.comments
         ];
