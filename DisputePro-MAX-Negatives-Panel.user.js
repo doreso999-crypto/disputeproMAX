@@ -158,13 +158,24 @@
         if (!reports) throw new Error('Credit-report API schema changed: expected reports[].');
         if (!reports.length) throw new Error('Credit-report API returned no report records.');
 
-        const newest = reports.slice().sort((a, b) =>
-            new Date(b?.importedAt || 0).getTime() - new Date(a?.importedAt || 0).getTime()
-        )[0] || null;
-        const rows = newest?.analysis?.reportData?.accounts ??
-            newest?.reportData?.accounts ?? null;
-        if (!newest || !Array.isArray(rows)) {
-            throw new Error('Credit-report API schema changed: expected accounts[] in the newest report.');
+        const reportRecords = reports.filter(report =>
+            report && typeof report === 'object' && !Array.isArray(report));
+        if (!reportRecords.length) {
+            throw new Error('Credit-report API schema changed: report records must be objects.');
+        }
+        const newest = reportRecords.reduce((selected, candidate) => {
+            const selectedTime = Date.parse(selected.importedAt || '');
+            const candidateTime = Date.parse(candidate.importedAt || '');
+            return Number.isFinite(candidateTime) &&
+                (!Number.isFinite(selectedTime) || candidateTime > selectedTime)
+                ? candidate
+                : selected;
+        }, reportRecords[0]);
+        const rows = newest.analysis?.reportData?.accounts ??
+            newest.reportData?.accounts ?? null;
+        if (!Array.isArray(rows) || rows.some(account =>
+            !account || typeof account !== 'object' || Array.isArray(account))) {
+            throw new Error('Credit-report API schema changed: expected accounts[] containing account objects in the newest report.');
         }
         const nativeInquiries = Array.isArray(newest.inquiries) ? newest.inquiries : [];
         const reportDataInquiries = Array.isArray(newest.analysis?.reportData?.inquiries)
