@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.7.9
+// @version      1.8.0
 // @description  Reads the latest full credit report with bureau comparisons, history, and dispute metadata.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -12,8 +12,10 @@
 
 (() => {
     'use strict';
+    // Do not mark the script as installed until the UI is actually mounted.
+    // At document-start, some page states briefly have no body/documentElement;
+    // an early failed mount must not permanently suppress retries.
     if (window.__DP_MAX_NEGATIVES_INSTALLED__) return;
-    window.__DP_MAX_NEGATIVES_INSTALLED__ = true;
 
     const STORE = new Map();
     const NEGATIVE_TYPES = new Set([
@@ -183,7 +185,7 @@
         if (!document.body || document.getElementById('dpmax-launcher')) return;
         const style = document.createElement('style');
         style.textContent = `
-            #dpmax-launcher{position:fixed;right:22px;bottom:22px;z-index:2147483646;border:0;border-radius:999px;padding:12px 17px;background:#2563eb;color:#fff;font:600 13px system-ui,sans-serif;box-shadow:0 5px 22px #0004;cursor:pointer}
+            #dpmax-launcher{display:flex!important;visibility:visible!important;opacity:1!important;position:fixed!important;right:22px!important;bottom:22px!important;z-index:2147483647!important;align-items:center;justify-content:center;border:0;border-radius:999px;padding:12px 17px;background:#2563eb;color:#fff;font:600 13px system-ui,sans-serif;box-shadow:0 5px 22px #0004;cursor:pointer;pointer-events:auto!important}
             #dpmax-panel{position:fixed;right:22px;bottom:78px;z-index:2147483647;width:min(760px,calc(100vw - 28px));max-height:min(88vh,900px);display:none;flex-direction:column;overflow:hidden;color:#e8edf5;background:#171b24;border:1px solid #343c4b;border-radius:12px;box-shadow:0 12px 42px #0008;font:13px/1.45 system-ui,sans-serif}
             #dpmax-panel.dp-open{display:flex}
             #dpmax-head{display:flex;align-items:center;justify-content:space-between;padding:14px 15px;background:#202633;border-bottom:1px solid #343c4b}
@@ -236,7 +238,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Negative Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.7.9</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Negative Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.8.0</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -707,10 +709,35 @@
     }
 
     function boot() {
-        if (document.body) createUI();
-        else new MutationObserver((_,observer) => {
-            if (document.body) { createUI(); observer.disconnect(); }
-        }).observe(document.documentElement,{childList:true,subtree:true});
+        const mount = () => {
+            if (document.body && !document.getElementById('dpmax-launcher')) {
+                try {
+                    createUI();
+                    if (document.getElementById('dpmax-launcher')) {
+                        window.__DP_MAX_NEGATIVES_INSTALLED__ = true;
+                        return true;
+                    }
+                } catch (error) {
+                    console.error('[DisputePro MAX] UI mount failed:', error);
+                }
+            }
+            return !!document.getElementById('dpmax-launcher');
+        };
+
+        if (mount()) return;
+
+        // Observe the document itself so mounting still works when the userscript
+        // starts before <html> or <body> exists. Retry on DOM readiness as well.
+        const observer = new MutationObserver(() => {
+            if (mount()) observer.disconnect();
+        });
+        observer.observe(document, {childList: true, subtree: true});
+        document.addEventListener('DOMContentLoaded', () => {
+            if (mount()) observer.disconnect();
+        }, {once: true});
+        window.addEventListener('load', () => {
+            if (mount()) observer.disconnect();
+        }, {once: true});
     }
     boot();
 })();
