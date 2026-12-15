@@ -64,7 +64,7 @@ The parser combines these known locations and deduplicates by record ID, or by c
 
 ## Client isolation
 
-The script extracts the client ID from the observed same-origin `/api/clients/{clientId}/...` request path. When a different client ID is observed, client-scoped endpoints, inquiry/account arrays, dispute observations, and counters are reset. Responses and in-flight loads associated with a previous client are ignored. A page-route change also invalidates the current state. The script does not merge account details across cached endpoints or client IDs.
+The script extracts the client ID from the observed same-origin `/api/clients/{clientId}/...` request path. When a different client ID is observed, client-scoped endpoints, inquiry/account arrays, dispute observations, and counters are reset. Responses and in-flight loads associated with a previous client are ignored. A page-route change also invalidates the current state. The script does not merge account details across cached endpoints or client IDs. Passive dispute observations are capped at 500 records to keep memory use bounded.
 
 ## API request policy
 
