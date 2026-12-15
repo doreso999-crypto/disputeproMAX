@@ -56,6 +56,7 @@ function createHarness() {
             handleObservedApiResponse,
             copyActiveView,
             copyNegativeItems,
+            inquiryType,
             copyTable,
             setLatestInquiries(items) { latestInquiries = items; },
             setActiveView(view) { activeView = view; },
@@ -300,6 +301,30 @@ test('inquiry clipboard export uses actual tabs and newlines', async () => {
     assert.ok(harness.clipboardValue.includes('\t'));
     assert.ok(harness.clipboardValue.includes('\n'));
     assert.ok(!harness.clipboardValue.includes('\\t'));
+    assert.ok(!harness.clipboardValue.includes('\\n'));
+});
+
+test('hard and soft inquiry indicators map consistently', () => {
+    const {api} = createHarness();
+    assert.equal(api.inquiryType({isHard: true}), 'Hard Inquiry');
+    assert.equal(api.inquiryType({isHard: false}), 'Soft Inquiry');
+    assert.equal(api.inquiryType({aiRecommendation: {isHardInquiry: true}}), 'Hard Inquiry');
+    assert.equal(api.inquiryType({type: 'Soft Inquiry'}), 'Soft Inquiry');
+});
+
+test('Copy Negative Items exports account blocks with real line breaks', async () => {
+    const harness = createHarness();
+    const {api} = harness;
+    const button = {textContent: 'Copy Negative Items', classList: {add() {}, remove() {}}};
+    api.setPanel({querySelector() { return button; }});
+    api.setNegativeAccounts([
+        {name: 'AMERICAN EXPRESS', balance: 100, bureaus: {EXPERIAN: {isNegative: true, accountNumber: '111'}}},
+        {name: 'BELL BANK', balance: 200, bureaus: {EQUIFAX: {isNegative: true, accountNumber: '222'}}}
+    ]);
+    await api.copyNegativeItems();
+    assert.ok(harness.clipboardValue.includes('AMERICAN EXPRESS'));
+    assert.ok(harness.clipboardValue.includes('BELL BANK'));
+    assert.ok(harness.clipboardValue.includes('\n\n'));
     assert.ok(!harness.clipboardValue.includes('\\n'));
 });
 
