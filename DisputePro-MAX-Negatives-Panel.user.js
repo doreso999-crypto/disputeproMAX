@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.8.5
+// @version      1.8.6
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -25,7 +25,9 @@
     let panel, list, searchInput, countLabel, latestDisputesUrl = '', latestCreditReportsUrl = '';
     let activeView = 'negatives';
     let latestInquiries = [];
-    const API_CACHE = new Map();
+    let activeClientId = '';
+    let clientGeneration = 0;
+    let lastPageRoute = location.pathname + location.search + location.hash;
 
     // =========================================================================
     // MODULE 01 — API CONFIGURATION AND REQUEST LIFECYCLE
@@ -34,8 +36,7 @@
     const API_CONFIG = Object.freeze({
         creditReportsPath: /\/api\/clients\/[^/]+\/credit-reports\/?$/i,
         disputesPath: /\/api\/clients\/[^/]+\/disputes\/?$/i,
-        requestTimeoutMs: 20000,
-        maxCachedResponses: 40
+        requestTimeoutMs: 20000
     });
 
     /**
@@ -54,11 +55,54 @@
         }
     }
 
-    /** Remember successful GET endpoints observed in the website's own traffic. */
-    function captureApiEndpoint(rawUrl, method = 'GET') {
+    function clientIdFromApiUrl(rawUrl) {
+        try {
+            const url = new URL(rawUrl, location.href);
+            if (url.origin !== location.origin) return '';
+            const parts = url.pathname.split('/');
+            if (parts[1]?.toLowerCase() !== 'api' || parts[2]?.toLowerCase() !== 'clients' || !parts[3]) return '';
+            return decodeURIComponent(parts[3]);
+        } catch (_) {
+            return '';
+        }
+    }
+
+    function resetClientScopedState(nextClientId = '') {
+        activeClientId = nextClientId;
+        clientGeneration++;
+        latestCreditReportsUrl = '';
+        latestDisputesUrl = '';
+        STORE.clear();
+        responseCount = 0;
+        matchingPayloads = 0;
+        latestInquiries = [];
+        window.__DP_MAX_INQUIRIES__ = [];
+        window.__DP_MAX_NEGATIVE_ACCOUNTS__ = [];
+        updateInquiryCount();
+        updateNegativeCounts([]);
+        updateStatus();
+    }
+
+    function noteClientRequest(rawUrl, method = 'GET') {
+        if (String(method).toUpperCase() !== 'GET' || !classifyApiEndpoint(rawUrl)) return '';
+        const clientId = clientIdFromApiUrl(rawUrl);
+        if (!clientId) return '';
+        if (activeClientId && activeClientId !== clientId) resetClientScopedState(clientId);
+        else if (!activeClientId) activeClientId = clientId;
+        return clientId;
+    }
+
+    function isActiveClientUrl(rawUrl) {
+        const clientId = clientIdFromApiUrl(rawUrl);
+        return Boolean(clientId && activeClientId && clientId === activeClientId);
+    }
+
+    function captureApiEndpoint(rawUrl, method = 'GET', allowClientSwitch = true) {
         if (String(method).toUpperCase() !== 'GET') return;
         const type = classifyApiEndpoint(rawUrl);
         if (!type) return;
+        const clientId = allowClientSwitch ? noteClientRequest(rawUrl, method) : clientIdFromApiUrl(rawUrl);
+        if (!clientId || clientId !== activeClientId) return;
         const url = new URL(rawUrl, location.href).href;
         if (type === 'creditReports') latestCreditReportsUrl = url;
         if (type === 'disputes') latestDisputesUrl = url;
@@ -224,8 +268,7 @@
 
     function handleObservedApiResponse(url, payload) {
         const endpointType = classifyApiEndpoint(url);
-        if (!endpointType) return;
-        cacheApiPayload(url, payload);
+        if (!endpointType || !isActiveClientUrl(url)) return;
         if (endpointType === 'disputes') collect(payload);
         else {
             responseCount++;
@@ -240,11 +283,12 @@
             const request = args[0];
             const requestUrl = request?.url || String(request || '');
             const requestMethod = args[1]?.method || request?.method || 'GET';
+            noteClientRequest(requestUrl, requestMethod);
             return originalFetch.apply(this, args).then(response => {
                 try {
                     const url = response.url || requestUrl;
-                    if (response.ok) captureApiEndpoint(url, requestMethod);
-                    if (response.ok && classifyApiEndpoint(url)) {
+                    if (response.ok && isActiveClientUrl(url)) {
+                        captureApiEndpoint(url, requestMethod, false);
                         response.clone().text().then(body => {
                             try { handleObservedApiResponse(url, JSON.parse(body)); }
                             catch (_) { /* The explicit request path reports invalid payloads. */ }
@@ -261,15 +305,17 @@
     XMLHttpRequest.prototype.open = function (method, url, ...rest) {
         this.__dpMaxUrl = String(url || '');
         this.__dpMaxMethod = String(method || 'GET');
+        noteClientRequest(this.__dpMaxUrl, this.__dpMaxMethod);
         return originalXhrOpen.call(this, method, url, ...rest);
     };
     XMLHttpRequest.prototype.send = function (...args) {
+        noteClientRequest(this.__dpMaxUrl, this.__dpMaxMethod);
         this.addEventListener('load', function () {
             try {
                 if (this.status < 200 || this.status >= 300) return;
                 const url = this.responseURL || this.__dpMaxUrl || '';
-                captureApiEndpoint(url, this.__dpMaxMethod);
-                if (!classifyApiEndpoint(url)) return;
+                if (!isActiveClientUrl(url)) return;
+                captureApiEndpoint(url, this.__dpMaxMethod, false);
                 const payload = this.responseType === 'json' ? this.response : maybeParse(this.responseText);
                 if (payload && typeof payload === 'object') handleObservedApiResponse(url, payload);
             } catch (_) {}
@@ -374,7 +420,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.8.5</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.8.6</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -409,65 +455,6 @@
         searchInput.addEventListener('input', render);
         updateStatus();
         render();
-    }
-
-    /**
-     * Bounded response cache used for cross-endpoint detail matching.
-     * Oldest responses are evicted first to keep memory use predictable.
-     */
-    function cacheApiPayload(url, payload) {
-        if (API_CACHE.has(url)) API_CACHE.delete(url);
-        API_CACHE.set(url, payload);
-        while (API_CACHE.size > API_CONFIG.maxCachedResponses) {
-            API_CACHE.delete(API_CACHE.keys().next().value);
-        }
-    }
-
-    function flattenObjects(value, output = [], seen = new WeakSet(), depth = 0) {
-        value = maybeParse(value);
-        if (!value || typeof value !== 'object' || depth > 18 || seen.has(value)) return output;
-        seen.add(value);
-        if (!Array.isArray(value)) output.push(value);
-        for (const child of Array.isArray(value) ? value : Object.values(value)) {
-            if (child && typeof child === 'object') flattenObjects(child, output, seen, depth + 1);
-        }
-        return output;
-    }
-
-    function normalizedIdentity(value) {
-        return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    }
-
-    function detailRecordsFor(record) {
-        const accountNo = normalizedIdentity(record.accountNumber);
-        const accountName = normalizedIdentity(record.accountName);
-        const bureau = normalizedIdentity(record.bureau);
-        const matches = [];
-        for (const [url, payload] of API_CACHE) {
-            for (const candidate of flattenObjects(payload)) {
-                if (candidate === record) continue;
-                const candidateNo = normalizedIdentity(candidate.accountNumber || candidate.account_number || candidate.account);
-                const candidateName = normalizedIdentity(candidate.accountName || candidate.account_name || candidate.creditorName);
-                const candidateBureau = normalizedIdentity(candidate.bureau || candidate.creditBureau);
-                const sameAccount = accountNo && candidateNo && accountNo === candidateNo;
-                const sameName = accountName && candidateName && accountName === candidateName;
-                const sameBureau = !candidateBureau || !bureau || candidateBureau === bureau;
-                if ((sameAccount || (!accountNo && sameName)) && sameBureau) {
-                    matches.push({url, candidate});
-                }
-            }
-        }
-        return matches;
-    }
-
-    function mergedAccountRecord(record) {
-        const merged = {...record};
-        for (const match of detailRecordsFor(record)) {
-            for (const [key, value] of Object.entries(match.candidate)) {
-                if (merged[key] === undefined || merged[key] === null || merged[key] === '') merged[key] = value;
-            }
-        }
-        return merged;
     }
 
     function findHistory(record) {
@@ -523,8 +510,11 @@
         }
 
         status.textContent = 'Fetching the full credit-report endpoint…';
+        const requestUrl = latestCreditReportsUrl;
+        const requestGeneration = clientGeneration;
         try {
-            const payload = await requestApiJson(latestCreditReportsUrl, 'Credit reports');
+            const payload = await requestApiJson(requestUrl, 'Credit reports');
+            if (requestGeneration !== clientGeneration || !isActiveClientUrl(requestUrl)) return;
             const {reports, newest: selectedReport} = validateCreditReportsPayload(payload);
             // The endpoint can return multiple historical imports containing the same
             // tradelines. Use only the newest report so historical snapshots are not
@@ -659,6 +649,7 @@
                 } catch (_) {}
             }
         } catch (error) {
+            if (requestGeneration !== clientGeneration) return;
             status.textContent = 'Credit-report request failed: ' + error.message;
         }
     }
@@ -1004,8 +995,8 @@
                 item.inquiryDate || item.date || item.dateReported || '',
                 item.status || '',
                 item.disputeReason || ''
-            ].join('\\t'));
-            const value = ['Creditor\\tBureau\\tType\\tDate\\tStatus\\tDispute Reason', ...rows].join('\\n');
+            ].join('\t'));
+            const value = ['Creditor\tBureau\tType\tDate\tStatus\tDispute Reason', ...rows].join('\n');
             if (!latestInquiries.length) return;
             copyText(value, panel.querySelector('#dpmax-copy-table'));
             return;
@@ -1060,6 +1051,8 @@
      */
     async function loadNegativeItems() {
         if (!list) return;
+        const requestGeneration = clientGeneration;
+        const requestUrl = latestCreditReportsUrl;
         list.replaceChildren();
         const loading = document.createElement('div');
         loading.className = 'dpmax-empty';
@@ -1067,9 +1060,10 @@
         list.appendChild(loading);
 
         try {
-            if (latestCreditReportsUrl) {
+            if (requestUrl) {
                 try {
-                    const payload = await requestApiJson(latestCreditReportsUrl, 'Credit report');
+                    const payload = await requestApiJson(requestUrl, 'Credit report');
+                    if (requestGeneration !== clientGeneration || !isActiveClientUrl(requestUrl)) return;
                     const {newest, rows, accounts, inquiries} = getNegativeAccounts(payload);
                     latestInquiries = inquiries;
                     window.__DP_MAX_INQUIRIES__ = inquiries;
@@ -1082,6 +1076,7 @@
                     render();
                     return;
                 } catch (apiError) {
+                    if (requestGeneration !== clientGeneration) return;
                     latestInquiries = [];
                     window.__DP_MAX_INQUIRIES__ = [];
                     updateInquiryCount();
@@ -1114,6 +1109,7 @@
             }
             throw new Error('No credit-report API request has been observed, and no compatible account table with explicit negative indicators was found. Wait for the report to load, then reopen the panel.');
         } catch (error) {
+            if (requestGeneration !== clientGeneration) return;
             window.__DP_MAX_NEGATIVE_ACCOUNTS__ = [];
             latestInquiries = [];
             window.__DP_MAX_INQUIRIES__ = [];
@@ -1169,9 +1165,9 @@
         })));
         const fieldNames = [...new Set(records.flatMap(entry => Object.keys(entry.record)))];
         const columns = ['accountGroupKey', ...fieldNames];
-        const cell = value => exportValue(value).replace(/[\\t\\r\\n]+/g, ' ').trim();
+        const cell = value => exportValue(value).replace(/[\t\r\n]+/g, ' ').trim();
         const rows = records.map(entry => [entry.groupKey, ...fieldNames.map(field => entry.record[field])]);
-        const tsv = [columns, ...rows].map(row => row.map(cell).join('\\t')).join('\\n');
+        const tsv = [columns, ...rows].map(row => row.map(cell).join('\t')).join('\n');
         const button = panel.querySelector('#dpmax-copy-table');
         copyText(tsv, button);
     }
@@ -1193,6 +1189,27 @@
             ? latestInquiries.length === 0
             : !(window.__DP_MAX_NEGATIVE_ACCOUNTS__ || []).length;
     }
+
+    function handlePageNavigation() {
+        const route = location.pathname + location.search + location.hash;
+        if (route === lastPageRoute) return;
+        lastPageRoute = route;
+        resetClientScopedState('');
+    }
+
+    if (window.history) {
+        for (const method of ['pushState', 'replaceState']) {
+            const original = window.history[method];
+            if (typeof original !== 'function') continue;
+            window.history[method] = function (...args) {
+                const result = original.apply(this, args);
+                handlePageNavigation();
+                return result;
+            };
+        }
+    }
+    window.addEventListener?.('popstate', handlePageNavigation);
+    window.addEventListener?.('hashchange', handlePageNavigation);
 
     // =========================================================================
     // MODULE 05 — APPLICATION BOOTSTRAP
