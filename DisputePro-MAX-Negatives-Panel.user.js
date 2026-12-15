@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.7.8
-// @description  Reads the latest full credit report with bureau comparisons, history, and dispute metadata.
+// @version      1.8.0
+// @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
 // @run-at       document-start
@@ -24,6 +24,107 @@
     let matchingPayloads = 0;
     let panel, list, searchInput, countLabel, latestDisputesUrl = '', latestCreditReportsUrl = '';
     const API_CACHE = new Map();
+
+    // =========================================================================
+    // MODULE 01 — API CONFIGURATION AND REQUEST LIFECYCLE
+    // =========================================================================
+    // Reuse the active DisputePro session. Never store credentials or tokens.
+    const API_CONFIG = Object.freeze({
+        creditReportsPath: /\/api\/clients\/[^/]+\/credit-reports$/i,
+        disputesPath: /\/api\/clients\/[^/]+\/disputes$/i,
+        requestTimeoutMs: 20000,
+        maxCachedResponses: 40
+    });
+
+    /**
+     * Classify only same-origin API URLs. This is also the allow-list used by
+     * requestApiJson(), preventing a captured URL from being replayed elsewhere.
+     */
+    function classifyApiEndpoint(rawUrl) {
+        try {
+            const url = new URL(rawUrl, location.href);
+            if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) return null;
+            if (API_CONFIG.creditReportsPath.test(url.pathname)) return 'creditReports';
+            if (API_CONFIG.disputesPath.test(url.pathname)) return 'disputes';
+            return 'api';
+        } catch (_) {
+            return null;
+        }
+    }
+
+    /** Remember successful GET endpoints observed in the website's own traffic. */
+    function captureApiEndpoint(rawUrl, method = 'GET') {
+        if (String(method).toUpperCase() !== 'GET') return;
+        const type = classifyApiEndpoint(rawUrl);
+        if (!type) return;
+        const url = new URL(rawUrl, location.href).href;
+        if (type === 'creditReports') latestCreditReportsUrl = url;
+        if (type === 'disputes') latestDisputesUrl = url;
+    }
+
+    /**
+     * Request JSON through the current authenticated tab session.
+     * Provides distinct errors for HTTP rejection, timeout, and schema/JSON issues.
+     */
+    async function requestApiJson(rawUrl, purpose = 'API request') {
+        if (!classifyApiEndpoint(rawUrl)) {
+            throw new Error(purpose + ': URL is not an allowed same-origin API endpoint.');
+        }
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), API_CONFIG.requestTimeoutMs);
+        try {
+            const response = await fetch(rawUrl, {
+                method: 'GET',
+                credentials: 'include',
+                cache: 'no-store',
+                signal: controller.signal,
+                headers: {Accept: 'application/json'}
+            });
+            if (!response.ok) {
+                throw new Error(purpose + ': HTTP ' + response.status +
+                    (response.status === 401 || response.status === 403 ? ' (session or permission rejected)' :
+                    response.status === 429 ? ' (rate limited)' : ''));
+            }
+            const body = await response.text();
+            try {
+                return JSON.parse(body);
+            } catch (_) {
+                throw new Error(purpose + ': server returned invalid JSON.');
+            }
+        } catch (error) {
+            if (error.name === 'AbortError') {
+                throw new Error(purpose + ': request timed out after ' + API_CONFIG.requestTimeoutMs + ' ms.');
+            }
+            throw error;
+        } finally {
+            clearTimeout(timeoutId);
+        }
+    }
+
+    /**
+     * Validate the observed credit-report response before processing any records.
+     * Supports the known array and { reports: [...] } envelopes.
+     */
+    function validateCreditReportsPayload(payload) {
+        const reports = Array.isArray(payload) ? payload :
+            (Array.isArray(payload?.reports) ? payload.reports : null);
+        if (!reports) throw new Error('Credit-report API schema changed: expected reports[].');
+        if (!reports.length) throw new Error('Credit-report API returned no report records.');
+
+        const newest = reports.slice().sort((a, b) =>
+            new Date(b?.importedAt || 0).getTime() - new Date(a?.importedAt || 0).getTime()
+        )[0] || null;
+        const rows = newest?.analysis?.reportData?.accounts ??
+            newest?.reportData?.accounts ?? null;
+        if (!newest || !Array.isArray(rows)) {
+            throw new Error('Credit-report API schema changed: expected accounts[] in the newest report.');
+        }
+        return {reports, newest, rows};
+    }
+
+    // =========================================================================
+    // MODULE 02 — API RESPONSE OBSERVATION
+    // =========================================================================
 
     const normalizeDate = value => {
         if (!value) return '';
@@ -93,23 +194,28 @@
         updateStatus();
     }
 
-    // Install hooks in the page's JavaScript world so the application's fetch/XHR
-    // calls pass through them (the previous version could run in an isolated world).
+    function handleObservedApiResponse(url, payload) {
+        const endpointType = classifyApiEndpoint(url);
+        if (!endpointType) return;
+        cacheApiPayload(url, payload);
+        if (endpointType === 'disputes') collect(payload);
+    }
+
+    // Observe the application's fetch/XHR traffic without altering its results.
     const originalFetch = window.fetch;
     if (typeof originalFetch === 'function') {
         window.fetch = function (...args) {
+            const request = args[0];
+            const requestUrl = request?.url || String(request || '');
+            const requestMethod = args[1]?.method || request?.method || 'GET';
             return originalFetch.apply(this, args).then(response => {
                 try {
-                    const url = response.url || String(args[0]?.url || args[0] || '');
-                    if (response.ok && /\/api\/clients\/[^/]+\/disputes(?:\?|$)/i.test(url)) latestDisputesUrl = url;
-                    if (response.ok && /\/api\/clients\/[^/]+\/credit-reports(?:\?|$)/i.test(url)) latestCreditReportsUrl = url;
-                    if (response.ok && /\/api\//i.test(url)) {
-                        response.clone().text().then(text => {
-                            try {
-                                const payload = JSON.parse(text);
-                                cacheApiPayload(url, payload);
-                                collect(payload);
-                            } catch (_) {}
+                    const url = response.url || requestUrl;
+                    captureApiEndpoint(url, requestMethod);
+                    if (response.ok && classifyApiEndpoint(url)) {
+                        response.clone().text().then(body => {
+                            try { handleObservedApiResponse(url, JSON.parse(body)); }
+                            catch (_) { /* The explicit request path reports invalid payloads. */ }
                         }).catch(() => {});
                     }
                 } catch (_) {}
@@ -122,6 +228,7 @@
     const originalXhrSend = XMLHttpRequest.prototype.send;
     XMLHttpRequest.prototype.open = function (method, url, ...rest) {
         this.__dpMaxUrl = String(url || '');
+        this.__dpMaxMethod = String(method || 'GET');
         return originalXhrOpen.call(this, method, url, ...rest);
     };
     XMLHttpRequest.prototype.send = function (...args) {
@@ -129,15 +236,10 @@
             try {
                 if (this.status < 200 || this.status >= 300) return;
                 const url = this.responseURL || this.__dpMaxUrl || '';
-                if (/\/api\/clients\/[^/]+\/disputes(?:\?|$)/i.test(url)) latestDisputesUrl = url;
-                if (/\/api\/clients\/[^/]+\/credit-reports(?:\?|$)/i.test(url)) latestCreditReportsUrl = url;
-                if (!/\/api\//i.test(url)) return;
-                let body = this.responseType === 'json' ? this.response : this.responseText;
-                body = maybeParse(body);
-                if (body && typeof body === 'object') {
-                    cacheApiPayload(url, body);
-                    collect(body);
-                }
+                captureApiEndpoint(url, this.__dpMaxMethod);
+                if (!classifyApiEndpoint(url)) return;
+                const payload = this.responseType === 'json' ? this.response : maybeParse(this.responseText);
+                if (payload && typeof payload === 'object') handleObservedApiResponse(url, payload);
             } catch (_) {}
         });
         return originalXhrSend.apply(this, args);
@@ -237,7 +339,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Negative Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.7.8</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Negative Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.8.0</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -263,10 +365,16 @@
         render();
     }
 
+    /**
+     * Bounded response cache used for cross-endpoint detail matching.
+     * Oldest responses are evicted first to keep memory use predictable.
+     */
     function cacheApiPayload(url, payload) {
-        // Keep JSON API responses in memory so detail data loaded by the app can
-        // be joined to the negative-item list without opening each account.
+        if (API_CACHE.has(url)) API_CACHE.delete(url);
         API_CACHE.set(url, payload);
+        while (API_CACHE.size > API_CONFIG.maxCachedResponses) {
+            API_CACHE.delete(API_CACHE.keys().next().value);
+        }
     }
 
     function flattenObjects(value, output = [], seen = new WeakSet(), depth = 0) {
@@ -370,18 +478,13 @@
 
         status.textContent = 'Fetching the full credit-report endpoint…';
         try {
-            const response = await fetch(latestCreditReportsUrl, { credentials: 'include' });
-            if (!response.ok) throw new Error('Credit reports HTTP ' + response.status);
-            const payload = await response.json();
-            const reports = Array.isArray(payload) ? payload : (Array.isArray(payload.reports) ? payload.reports : []);
+            const payload = await requestApiJson(latestCreditReportsUrl, 'Credit reports');
+            const {reports, newest: selectedReport} = validateCreditReportsPayload(payload);
             // The endpoint can return multiple historical imports containing the same
             // tradelines. Use only the newest report so historical snapshots are not
             // counted or displayed as additional accounts.
-            const selectedReport = reports.slice().sort((a, b) =>
-                new Date(b?.importedAt || 0).getTime() - new Date(a?.importedAt || 0).getTime()
-            )[0] || null;
-            const selectedReportAccounts = selectedReport?.analysis?.reportData?.accounts ||
-                selectedReport?.reportData?.accounts || [];
+            const selectedReportAccounts = selectedReport.analysis.reportData.accounts ||
+                selectedReport.reportData.accounts;
             const accounts = selectedReportAccounts.map(account => ({
                 ...account,
                 __reportId: selectedReport.id || '',
@@ -503,12 +606,9 @@
             // Keep dispute-specific fields available as a separate data source.
             if (latestDisputesUrl) {
                 try {
-                    const disputeResponse = await fetch(latestDisputesUrl, { credentials: 'include' });
-                    if (disputeResponse.ok) {
-                        const disputePayload = await disputeResponse.json();
-                        const disputeItems = Array.isArray(disputePayload.disputeItems) ? disputePayload.disputeItems : [];
-                        status.textContent += ' Dispute metadata endpoint also returned ' + disputeItems.length + ' dispute record(s); it remains separate from the credit-report source.';
-                    }
+                    const disputePayload = await requestApiJson(latestDisputesUrl, 'Dispute metadata');
+                    const disputeItems = Array.isArray(disputePayload.disputeItems) ? disputePayload.disputeItems : [];
+                    status.textContent += ' Dispute metadata endpoint also returned ' + disputeItems.length + ' dispute record(s); it remains separate from the credit-report source.';
                 } catch (_) {}
             }
         } catch (error) {
@@ -560,7 +660,7 @@
     function negativeType(account, bureauRecords) {
         const candidates = [
             account.itemType, account.negativeType, account.accountCategory,
-            account.accountType,
+            account.accountType, account.__domNegativeType,
             ...bureauRecords.flatMap(({data}) => [
                 data.itemType, data.negativeType, data.accountCondition,
                 data.typeDetail, data.accountCategory, data.accountType,
@@ -582,17 +682,95 @@
         return 'Negative Item';
     }
 
-    function getNegativeAccounts(payload) {
-        const reports = Array.isArray(payload) ? payload : (Array.isArray(payload?.reports) ? payload.reports : []);
-        const newest = reports.slice().sort((a, b) =>
-            new Date(b?.importedAt || 0).getTime() - new Date(a?.importedAt || 0).getTime()
-        )[0] || null;
-        const rows = newest?.analysis?.reportData?.accounts || newest?.reportData?.accounts || [];
-        const accounts = rows.filter(account => account.isNegative === true ||
-            Object.values(account.bureaus || {}).some(bureau => bureau?.isNegative === true));
-        return {reports, newest, rows, accounts};
+
+    // =========================================================================
+    // MODULE 03 — CONSERVATIVE DOM FALLBACK
+    // =========================================================================
+    /**
+     * Fallback for cases where the API is unavailable or its schema is unknown.
+     * It intentionally reads only semantic HTML tables with:
+     * - recognizable account-name and account-number column headings; AND
+     * - an explicit negative flag or a recognizable negative status/type.
+     *
+     * It does not scrape arbitrary text or infer that an account is negative
+     * from balance, age, or creditor name. It cannot see rows not rendered in DOM.
+     */
+    function extractNegativeAccountsFromDom() {
+        const output = [];
+        const seen = new Set();
+        const negativePattern = /collection|charge.?off|charged.?off|late payment|past due|delinquen|bankrupt|foreclos|repossession|public record|judgment|tax lien/i;
+        const truthyPattern = /^(?:true|yes|y|1|negative)$/i;
+
+        for (const table of document.querySelectorAll('table')) {
+            const headerRow = table.querySelector('thead tr') || table.querySelector('tr');
+            if (!headerRow) continue;
+            const headers = [...headerRow.querySelectorAll('th,td')].map(cell =>
+                String(cell.textContent || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ')
+            );
+            const findColumn = patterns => headers.findIndex(header =>
+                patterns.some(pattern => pattern.test(header))
+            );
+            const nameIndex = findColumn([/account name/, /creditor name/, /^creditor$/, /^account$/]);
+            const numberIndex = findColumn([/account number/, /account no/, /account #/, /^acct number$/]);
+            const balanceIndex = findColumn([/^balance$/, /current balance/]);
+            const bureauIndex = findColumn([/^bureau$/, /credit bureau/]);
+            const typeIndex = findColumn([/negative type/, /account type/, /account condition/, /^status$/, /remarks/]);
+            const negativeIndex = findColumn([/^negative$/, /is negative/, /negative flag/]);
+            if (nameIndex < 0 || numberIndex < 0 || (typeIndex < 0 && negativeIndex < 0)) continue;
+
+            for (const row of table.querySelectorAll('tbody tr')) {
+                const cells = [...row.querySelectorAll('th,td')];
+                if (cells.length <= Math.max(nameIndex, numberIndex)) continue;
+                const valueAt = index => index >= 0 ? String(cells[index]?.textContent || '').trim() : '';
+                const name = valueAt(nameIndex);
+                const accountNumber = valueAt(numberIndex);
+                const typeText = valueAt(typeIndex);
+                const negativeText = valueAt(negativeIndex);
+                const explicitNegative = truthyPattern.test(negativeText);
+                const matchedType = negativePattern.test(typeText) ? typeText : '';
+                if (!name || !accountNumber || (!explicitNegative && !matchedType)) continue;
+
+                const bureau = bureauCode(valueAt(bureauIndex));
+                const key = [normalizedIdentity(name), normalizedIdentity(accountNumber), bureau].join('|');
+                if (seen.has(key)) continue;
+                seen.add(key);
+
+                const record = {
+                    name,
+                    accountNumber,
+                    balance: valueAt(balanceIndex),
+                    isNegative: true,
+                    __source: 'DOM fallback',
+                    __domNegativeType: matchedType || (explicitNegative ? 'Negative Item' : ''),
+                    bureaus: {}
+                };
+                if (bureau) {
+                    const fullName = bureau === 'EQU' ? 'EQUIFAX' :
+                        bureau === 'EXP' ? 'EXPERIAN' : 'TRANSUNION';
+                    record.bureaus[fullName] = {
+                        accountName: name,
+                        accountNumber,
+                        balance: valueAt(balanceIndex),
+                        isNegative: true,
+                        accountCondition: typeText
+                    };
+                }
+                output.push(record);
+            }
+        }
+        return output;
     }
 
+    function getNegativeAccounts(payload) {
+        const {reports, newest, rows} = validateCreditReportsPayload(payload);
+        const accounts = rows.filter(account => account.isNegative === true ||
+            Object.values(account.bureaus || {}).some(bureau => bureau?.isNegative === true));
+        return {reports, newest, rows, accounts, source: 'API'};
+    }
+
+    // =========================================================================
+    // MODULE 04 — NEGATIVE-ACCOUNT CLASSIFICATION AND PRESENTATION
+    // =========================================================================
     function formatNegativeAccount(account) {
         const bureauNames = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
         const bureaus = account.bureaus || {};
@@ -630,6 +808,7 @@
         };
     }
 
+    /** Render normalized records only; presentation code does not parse source data. */
     function renderNegativeAccounts(accounts) {
         list.replaceChildren();
         if (!accounts.length) {
@@ -658,35 +837,56 @@
         });
     }
 
+    /**
+     * Main extraction coordinator.
+     * API is authoritative when valid. DOM fallback is used only when API
+     * discovery/request/validation fails; the two sources are never merged.
+     */
     async function loadNegativeItems() {
         if (!list) return;
         list.replaceChildren();
         const loading = document.createElement('div');
         loading.className = 'dpmax-empty';
-        loading.textContent = 'Loading negative accounts from the latest credit report…';
+        loading.textContent = 'Loading negative accounts…';
         list.appendChild(loading);
 
         try {
-            if (!latestCreditReportsUrl) {
-                throw new Error('The credit-report request has not been detected yet. Wait for the client report to finish loading, then reopen the panel.');
+            if (latestCreditReportsUrl) {
+                try {
+                    const payload = await requestApiJson(latestCreditReportsUrl, 'Credit report');
+                    const {newest, rows, accounts} = getNegativeAccounts(payload);
+                    window.__DP_MAX_NEGATIVE_ACCOUNTS__ = accounts;
+                    countLabel.textContent = 'Source: API · Latest import: ' +
+                        (newest.importedAt || 'date unavailable') + ' · ' +
+                        rows.length + ' total accounts · ' + accounts.length + ' negative accounts';
+                    renderNegativeAccounts(accounts);
+                    return;
+                } catch (apiError) {
+                    const fallbackAccounts = extractNegativeAccountsFromDom();
+                    if (fallbackAccounts.length) {
+                        window.__DP_MAX_NEGATIVE_ACCOUNTS__ = fallbackAccounts;
+                        countLabel.textContent = 'Source: DOM fallback · ' +
+                            fallbackAccounts.length + ' explicitly identified negative account(s) · API issue: ' +
+                            apiError.message;
+                        renderNegativeAccounts(fallbackAccounts);
+                        return;
+                    }
+                    throw new Error(apiError.message +
+                        ' DOM fallback found no safely identifiable negative accounts.');
+                }
             }
 
-            const response = await fetch(latestCreditReportsUrl, {credentials: 'include'});
-            if (!response.ok) throw new Error('Credit report request failed: HTTP ' + response.status);
-
-            const payload = await response.json();
-            const {reports, newest, rows, accounts} = getNegativeAccounts(payload);
-            window.__DP_MAX_NEGATIVE_ACCOUNTS__ = accounts;
-
-            if (!newest) {
-                throw new Error('The credit-report endpoint returned no report records.');
+            const fallbackAccounts = extractNegativeAccountsFromDom();
+            if (fallbackAccounts.length) {
+                window.__DP_MAX_NEGATIVE_ACCOUNTS__ = fallbackAccounts;
+                countLabel.textContent = 'Source: DOM fallback · ' +
+                    fallbackAccounts.length + ' explicitly identified negative account(s).';
+                renderNegativeAccounts(fallbackAccounts);
+                return;
             }
-
-            countLabel.textContent = 'Latest import: ' + (newest.importedAt || 'date unavailable') +
-                ' · ' + rows.length + ' total accounts · ' + accounts.length + ' negative accounts';
-
-            renderNegativeAccounts(accounts);
+            throw new Error('No credit-report API request has been observed, and no compatible account table with explicit negative indicators was found. Wait for the report to load, then reopen the panel.');
         } catch (error) {
+            window.__DP_MAX_NEGATIVE_ACCOUNTS__ = [];
             list.replaceChildren();
             const message = document.createElement('div');
             message.className = 'dpmax-empty';
@@ -695,6 +895,7 @@
         }
     }
 
+    // Copy is deliberately downstream of loading: export the exact normalized list shown.
     async function copyNegativeItems() {
         const button = panel.querySelector('#dpmax-copy-table');
         const accounts = window.__DP_MAX_NEGATIVE_ACCOUNTS__ || [];
@@ -757,6 +958,9 @@
         if (button) button.disabled = false;
     }
 
+    // =========================================================================
+    // MODULE 05 — APPLICATION BOOTSTRAP
+    // =========================================================================
     function boot() {
         if (document.body) createUI();
         else new MutationObserver((_,observer) => {
