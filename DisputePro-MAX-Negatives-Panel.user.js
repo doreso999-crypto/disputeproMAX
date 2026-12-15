@@ -732,7 +732,8 @@
                 const typeText = valueAt(typeIndex);
                 const negativeText = valueAt(negativeIndex);
                 const explicitNegative = truthyPattern.test(negativeText);
-                const matchedType = negativePattern.test(typeText) ? typeText : '';
+                const matchedType = negativePattern.test(typeText) ? typeText :
+                    (negativePattern.test(negativeText) ? negativeText : '');
                 if (!name || !accountNumber || (!explicitNegative && !matchedType)) continue;
 
                 const bureau = bureauCode(valueAt(bureauIndex));
