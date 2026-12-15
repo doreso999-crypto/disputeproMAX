@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.8.0
+// @version      1.7.7
 // @description  Reads the latest full credit report with bureau comparisons, history, and dispute metadata.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -12,10 +12,8 @@
 
 (() => {
     'use strict';
-    // Do not mark the script as installed until the UI is actually mounted.
-    // At document-start, some page states briefly have no body/documentElement;
-    // an early failed mount must not permanently suppress retries.
     if (window.__DP_MAX_NEGATIVES_INSTALLED__) return;
+    window.__DP_MAX_NEGATIVES_INSTALLED__ = true;
 
     const STORE = new Map();
     const NEGATIVE_TYPES = new Set([
@@ -185,7 +183,7 @@
         if (!document.body || document.getElementById('dpmax-launcher')) return;
         const style = document.createElement('style');
         style.textContent = `
-            #dpmax-launcher{display:flex!important;visibility:visible!important;opacity:1!important;position:fixed!important;right:22px!important;bottom:22px!important;z-index:2147483647!important;align-items:center;justify-content:center;border:0;border-radius:999px;padding:12px 17px;background:#2563eb;color:#fff;font:600 13px system-ui,sans-serif;box-shadow:0 5px 22px #0004;cursor:pointer;pointer-events:auto!important}
+            #dpmax-launcher{position:fixed;right:22px;bottom:22px;z-index:2147483646;border:0;border-radius:999px;padding:12px 17px;background:#2563eb;color:#fff;font:600 13px system-ui,sans-serif;box-shadow:0 5px 22px #0004;cursor:pointer}
             #dpmax-panel{position:fixed;right:22px;bottom:78px;z-index:2147483647;width:min(760px,calc(100vw - 28px));max-height:min(88vh,900px);display:none;flex-direction:column;overflow:hidden;color:#e8edf5;background:#171b24;border:1px solid #343c4b;border-radius:12px;box-shadow:0 12px 42px #0008;font:13px/1.45 system-ui,sans-serif}
             #dpmax-panel.dp-open{display:flex}
             #dpmax-head{display:flex;align-items:center;justify-content:space-between;padding:14px 15px;background:#202633;border-bottom:1px solid #343c4b}
@@ -193,7 +191,7 @@
             #dpmax-close{color:#dce4ef;background:transparent;border:0;font-size:22px;cursor:pointer}
             #dpmax-tools{display:flex;gap:8px;padding:11px 12px;border-bottom:1px solid #303847;flex-wrap:wrap}
             #dpmax-search{min-width:0;padding:9px 10px;color:#e8edf5;background:#10141c;border:1px solid #394354;border-radius:7px;outline:none}
-            #dpmax-search{flex:1;min-width:180px}#dpmax-copy-table{display:inline-flex!important;visibility:visible!important;opacity:1!important;position:relative;z-index:2;align-items:center;justify-content:center;flex:0 0 auto;padding:8px 11px;color:#fff;background:#315fba;border:0;border-radius:7px;cursor:pointer;font-size:11px;font-weight:600;white-space:nowrap}#dpmax-copy-table:disabled{opacity:.55!important;cursor:not-allowed}
+            #dpmax-search{flex:1;min-width:180px}#dpmax-copy-table{padding:8px 11px;color:#fff;background:#315fba;border:0;border-radius:7px;cursor:pointer;font-size:11px;font-weight:600;white-space:nowrap}#dpmax-copy-table:disabled{opacity:.45;cursor:not-allowed}
             #dpmax-summary{padding:8px 13px;color:#9eabbc;font-size:11px}
             #dpmax-list{overflow-y:auto;padding:0 10px 10px}
             .dpmax-simple-card{margin:0 0 9px;padding:12px;background:#202633;border:1px solid #343e4e;border-radius:9px}
@@ -238,14 +236,14 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Negative Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.8.0</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Negative Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.7.7</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
                 <button id="dpmax-api-table" type="button">API Table (Temporary)</button>
             </div>
             <div id="dpmax-summary">Waiting for API responses…</div>
-            <div id="dpmax-list" aria-live="polite"><div class="dpmax-empty">Negative accounts will appear automatically when the client report loads.</div></div>
+            <div id="dpmax-list" aria-live="polite"><div class="dpmax-empty">Click Copy Negative Items to load and display the simplified account cards.</div></div>
             <div id="dpmax-foot">Exports every field captured from the API, including nested values. One row per bureau record; data stays in this tab.</div>
         `;
         const apiModal = document.createElement('section');
@@ -265,20 +263,9 @@
     }
 
     function cacheApiPayload(url, payload) {
-        // Keep API responses for the temporary comparison table.
+        // Keep JSON API responses in memory so detail data loaded by the app can
+        // be joined to the negative-item list without opening each account.
         API_CACHE.set(url, payload);
-        if (/\\/api\\/clients\\/[^/]+\\/credit-reports(?:\\?|$)/i.test(url)) {
-            const reports = Array.isArray(payload) ? payload : (Array.isArray(payload?.reports) ? payload.reports : []);
-            const newest = reports.slice().sort((a, b) =>
-                new Date(b?.importedAt || 0).getTime() - new Date(a?.importedAt || 0).getTime()
-            )[0];
-            const rows = newest?.analysis?.reportData?.accounts || newest?.reportData?.accounts || [];
-            window.__DP_MAX_NEGATIVE_ACCOUNTS__ = rows.filter(account =>
-                account.isNegative === true ||
-                Object.values(account.bureaus || {}).some(bureau => bureau?.isNegative === true)
-            );
-            render();
-        }
     }
 
     function flattenObjects(value, output = [], seen = new WeakSet(), depth = 0) {
@@ -594,15 +581,39 @@
         return 'Negative Item';
     }
 
-    function buildSimplifiedBlocks(accounts) {
-        const bureauNames = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
-        return accounts.map(account => {
+    async function copyNegativeItems() {
+        const button = panel.querySelector('#dpmax-copy-table');
+        button.disabled = true;
+        button.textContent = 'Preparing…';
+
+        try {
+            // Fetch the same full-report source directly. The user does not need
+            // to open API Table (Temporary) before generating the simplified list.
+            let accounts = window.__DP_MAX_NEGATIVE_ACCOUNTS__ || [];
+            if (latestCreditReportsUrl) {
+                const response = await fetch(latestCreditReportsUrl, { credentials: 'include' });
+                if (!response.ok) throw new Error('Credit report request failed: HTTP ' + response.status);
+                const payload = await response.json();
+                const reports = Array.isArray(payload) ? payload : (Array.isArray(payload.reports) ? payload.reports : []);
+                const newest = reports.slice().sort((a, b) =>
+                    new Date(b?.importedAt || 0).getTime() - new Date(a?.importedAt || 0).getTime()
+                )[0];
+                const rows = newest?.analysis?.reportData?.accounts || newest?.reportData?.accounts || [];
+                accounts = rows.filter(account => account.isNegative === true ||
+                    Object.values(account.bureaus || {}).some(bureau => bureau?.isNegative === true));
+                window.__DP_MAX_NEGATIVE_ACCOUNTS__ = accounts;
+            }
+            if (!accounts.length) throw new Error('No negative accounts found. Load the client credit report, then try again.');
+
+            const bureauNames = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
+        const blocks = accounts.map(account => {
             const bureaus = account.bureaus || {};
             const selected = bureauNames
                 .filter(name => bureaus[name] &&
                     (account.isNegative === true || bureaus[name].isNegative === true))
                 .map(name => ({code: bureauCode(name), data: bureaus[name]}))
                 .filter(entry => entry.code);
+
             const byNumber = new Map();
             for (const entry of selected) {
                 const number = String(entry.data.accountNumber || account.accountNumber || '').trim();
@@ -610,76 +621,67 @@
                 if (!byNumber.has(number)) byNumber.set(number, []);
                 byNumber.get(number).push(entry.code);
             }
+
             const numberLines = [...byNumber.entries()].map(([number, codes]) => {
                 const uniqueCodes = [...new Set(codes)];
+                // Only append bureau labels when the account number differs
+                // between bureaus. A shared number is printed on its own line.
                 return number + (byNumber.size > 1 ? ' (' + uniqueCodes.join(' - ') + ')' : '');
             });
+
             const rawBalance = account.balance ??
                 selected.find(entry => entry.data.balance !== undefined && entry.data.balance !== null)?.data.balance;
             const balance = rawBalance === undefined || rawBalance === null || rawBalance === ''
                 ? 'Balance unavailable'
                 : (typeof rawBalance === 'number'
-                    ? rawBalance.toLocaleString('en-US', {style:'currency',currency:'USD',maximumFractionDigits:2})
+                    ? rawBalance.toLocaleString('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 2})
                     : String(rawBalance));
             const type = negativeType(account, selected);
             const coverage = [...new Set(selected.map(entry => entry.code))];
             const bureauLabel = coverage.length === 3 ? '3BR' : coverage.join(' - ') || 'Unknown Bureau';
+
             return [
                 account.name || selected.find(entry => entry.data.accountName)?.data.accountName || 'Unnamed creditor',
                 ...numberLines,
                 balance,
                 bureauLabel + ' - ' + type
-            ].join('\\n');
+            ].join('\n');
         });
-    }
 
-    function renderSimplifiedCards() {
-        if (!list) return;
-        const accounts = window.__DP_MAX_NEGATIVE_ACCOUNTS__ || [];
-        const blocks = buildSimplifiedBlocks(accounts);
-        window.__DP_MAX_NEGATIVE_TEXT__ = blocks.join('\\n\\n').trim();
-        list.replaceChildren();
-        if (!accounts.length) {
-            const empty = document.createElement('div');
-            empty.className = 'dpmax-empty';
-            empty.textContent = 'Waiting for the client credit report data…';
-            list.appendChild(empty);
-            return;
-        }
-        accounts.forEach((account, index) => {
-            const card = document.createElement('article');
-            card.className = 'dpmax-simple-card';
-            const details = document.createElement('div');
-            details.className = 'dpmax-simple-lines';
-            // Keep the creditor name inside the text block so the card and copied
-            // output have exactly the same line breaks and account details.
-            details.textContent = blocks[index] || '';
-            card.appendChild(details);
-            list.appendChild(card);
-        });
-    }
+            const simplifiedText = blocks.join('\n\n').trim();
+            // Render exactly one simplified card for each negative account.
+            list.replaceChildren();
+            accounts.forEach((account, index) => {
+                const card = document.createElement('article');
+                card.className = 'dpmax-simple-card';
+                const name = document.createElement('div');
+                name.className = 'dpmax-simple-name';
+                name.textContent = account.name || 'Unnamed creditor';
+                const details = document.createElement('div');
+                details.className = 'dpmax-simple-lines';
+                details.textContent = (blocks[index] || '').split('\\n').slice(1).join('\\n');
+                card.append(name, details);
+                list.appendChild(card);
+            });
 
-    async function copyNegativeItems() {
-        const button = panel.querySelector('#dpmax-copy-table');
-        const value = window.__DP_MAX_NEGATIVE_TEXT__ || '';
-        if (!value) {
-            button.textContent = 'No data loaded';
-            setTimeout(() => { button.textContent = 'Copy Negative Items'; }, 1200);
-            return;
-        }
-        button.disabled = true;
-        try {
-            await navigator.clipboard.writeText(value);
+            // Copy the same simplified account details shown in the individual cards.
+            await navigator.clipboard.writeText(simplifiedText);
             button.textContent = 'Copied';
             button.classList.add('dp-copied');
-        } catch (error) {
+            setTimeout(() => {
+                button.textContent = 'Copy Negative Items';
+                button.classList.remove('dp-copied');
+                button.disabled = false;
+            }, 1200);
+        } catch (err) {
             button.textContent = 'Copy failed';
-        }
-        setTimeout(() => {
-            button.textContent = 'Copy Negative Items';
-            button.classList.remove('dp-copied');
+            list.replaceChildren();
+            const errorCard = document.createElement('div');
+            errorCard.className = 'dpmax-empty';
+            errorCard.textContent = err.message || 'Unable to load negative accounts.';
+            list.appendChild(errorCard);
             button.disabled = false;
-        }, 1200);
+        }
     }
 
     function copyTable(groups) {
@@ -701,43 +703,23 @@
 
     function render() {
         if (!list) return;
-        // Automatically render report data; the copy button only copies it.
-        // The full comparison and payment-history tables remain unchanged in API Table (Temporary).
-        renderSimplifiedCards();
+        // Only simplified negative-account cards belong in the floating panel.
+        // The full comparison and payment-history tables remain in API Table (Temporary).
+        if (!list.children.length) {
+            const empty = document.createElement('div');
+            empty.className = 'dpmax-empty';
+            empty.textContent = 'Click Copy Negative Items to load and display the simplified account cards.';
+            list.appendChild(empty);
+        }
         const button = panel.querySelector('#dpmax-copy-table');
-        if (button) button.disabled = !(window.__DP_MAX_NEGATIVE_TEXT__ || '');
+        if (button) button.disabled = false;
     }
 
     function boot() {
-        const mount = () => {
-            if (document.body && !document.getElementById('dpmax-launcher')) {
-                try {
-                    createUI();
-                    if (document.getElementById('dpmax-launcher')) {
-                        window.__DP_MAX_NEGATIVES_INSTALLED__ = true;
-                        return true;
-                    }
-                } catch (error) {
-                    console.error('[DisputePro MAX] UI mount failed:', error);
-                }
-            }
-            return !!document.getElementById('dpmax-launcher');
-        };
-
-        if (mount()) return;
-
-        // Observe the document itself so mounting still works when the userscript
-        // starts before <html> or <body> exists. Retry on DOM readiness as well.
-        const observer = new MutationObserver(() => {
-            if (mount()) observer.disconnect();
-        });
-        observer.observe(document, {childList: true, subtree: true});
-        document.addEventListener('DOMContentLoaded', () => {
-            if (mount()) observer.disconnect();
-        }, {once: true});
-        window.addEventListener('load', () => {
-            if (mount()) observer.disconnect();
-        }, {once: true});
+        if (document.body) createUI();
+        else new MutationObserver((_,observer) => {
+            if (document.body) { createUI(); observer.disconnect(); }
+        }).observe(document.documentElement,{childList:true,subtree:true});
     }
     boot();
 })();
