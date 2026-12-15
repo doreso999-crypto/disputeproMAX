@@ -1,6 +1,6 @@
 # Manual Regression Test Plan
 
-Run this checklist after changes to endpoint detection, response parsing, fallback extraction, classification, or rendering.
+Run the automated suite with `node --test tests/*.test.cjs` after changes to endpoint detection, response parsing, fallback extraction, classification, or rendering. Then run the applicable manual checks below.
 
 ## Test environment
 
@@ -31,6 +31,9 @@ Use a test account or a client record authorized for the task. Avoid putting rea
 ## Inquiry extraction
 
 - [ ] Confirm the newest report's direct `inquiries[]` records are included.
+- [ ] Confirm SmartCredit records nested at `analysis.reportData.inquiries[]` are included.
+- [ ] Confirm alternate `reportData.inquiries[]` records are included.
+- [ ] Confirm IdentityIQ/root-level inquiry records remain supported.
 - [ ] Confirm records in the newest report's `disputeItems[]` are included only when `itemType === "INQUIRY"` (case-insensitive).
 - [ ] Confirm charge-offs, collections, and other non-inquiry dispute items are excluded from the Inquiries tab.
 - [ ] Confirm historical reports are not combined with the newest report's inquiry records.
@@ -44,6 +47,20 @@ Use a test account or a client record authorized for the task. Avoid putting rea
 - [ ] Confirm a report with no records in either source displays a clear empty state and a zero count.
 - [ ] Confirm Copy Inquiries exports only inquiry records.
 - [ ] Confirm inquiry records do not affect Negative Accounts or Negative Items counts.
+
+## Client isolation and asynchronous response safety
+
+- [ ] Load client A, then navigate to client B in the same tab; confirm A's accounts, inquiries, dispute observations, and counts are cleared.
+- [ ] Confirm client B's panel uses only B's observed credit-report URL.
+- [ ] Confirm a late response from client A cannot repopulate B's panel.
+- [ ] Confirm a route change clears captured endpoints and previous client data before the next client request.
+- [ ] Confirm no cross-endpoint account-detail merging occurs.
+
+## Clipboard integrity
+
+- [ ] Copy Inquiries and confirm columns are separated by actual tab characters and records by actual line breaks.
+- [ ] Copy Negative Items and confirm each account is separated by actual line breaks.
+- [ ] Confirm TSV export normalizes embedded tabs/newlines inside field values without creating extra columns or rows.
 
 ## API failure behavior
 
@@ -83,7 +100,7 @@ Expected result: a clear status/error message, then conservative DOM fallback wh
 
 Do not release a version until:
 
-- JavaScript syntax validation passes.
+- JavaScript syntax validation and all automated regression tests pass in GitHub Actions.
 - The API and fallback paths have been tested on the live application.
 - Existing panel behavior has been regression-tested.
 - Any changed API schema assumptions are documented.
