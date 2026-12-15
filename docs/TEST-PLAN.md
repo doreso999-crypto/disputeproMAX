@@ -13,7 +13,14 @@ Use a test account or a client record authorized for the task. Avoid putting rea
 - [ ] Confirm the status identifies **Source: API**.
 - [ ] Confirm the newest `importedAt` report is selected.
 - [ ] Confirm historical report snapshots are not counted as separate accounts.
-- [ ] Confirm account-level and bureau-level negative flags are both recognized.
+- [ ] Confirm only bureau records with their own negative evidence appear in the Negatives panel.
+- [ ] Confirm an account-level `isNegative: true` flag does not mark every bureau negative.
+- [ ] Confirm an account negative at EX only is displayed as EX only when EQU/TU are positive.
+- [ ] Confirm an account negative at EX and EQU, but positive at TU, displays only EX and EQU.
+- [ ] Confirm all three bureaus appear when all three have negative evidence.
+- [ ] Confirm an account with all-positive bureau records is excluded, even if an account-level flag is true.
+- [ ] Confirm a missing bureau record is never inferred to be negative.
+- [ ] Confirm bureau-specific late counts, status text, and payment history are evaluated independently.
 - [ ] Confirm bureau-specific account numbers remain associated with the correct bureau.
 - [ ] Confirm balance and negative classification display correctly.
 - [ ] Confirm the Copy button exports the same normalized records shown in the panel.
