@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.7.5
+// @version      1.7.6
 // @description  Reads the latest full credit report with bureau comparisons, history, and dispute metadata.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -236,14 +236,14 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Negative Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.7.5</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Negative Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.7.6</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
                 <button id="dpmax-api-table" type="button">API Table (Temporary)</button>
             </div>
             <div id="dpmax-summary">Waiting for API responses…</div>
-            <div id="dpmax-simple-preview" aria-live="polite"><pre></pre></div>
+            <div id="dpmax-simple-preview" aria-live="polite"></div>
             <div id="dpmax-list"></div>
             <div id="dpmax-foot">Exports every field captured from the API, including nested values. One row per bureau record; data stays in this tab.</div>
         `;
@@ -651,10 +651,24 @@
 
             const simplifiedText = blocks.join('\n\n').trim();
             const preview = panel.querySelector('#dpmax-simple-preview');
-            preview.querySelector('pre').textContent = simplifiedText;
+            preview.replaceChildren();
+            accounts.forEach((account, index) => {
+                const card = document.createElement('article');
+                card.className = 'dpmax-simple-card';
+                const name = document.createElement('div');
+                name.className = 'dpmax-simple-name';
+                name.textContent = account.name || 'Unnamed creditor';
+                const lines = document.createElement('div');
+                lines.className = 'dpmax-simple-lines';
+                lines.textContent = blocks[index] || '';
+                // Keep the creditor title separate from the copied detail block.
+                lines.textContent = lines.textContent.split('\n').slice(1).join('\n');
+                card.append(name, lines);
+                preview.appendChild(card);
+            });
             preview.classList.add('dp-visible');
 
-            // Copy exactly the text shown in the simplified preview.
+            // Copy the same simplified account details shown in the individual cards.
             await navigator.clipboard.writeText(simplifiedText);
             button.textContent = 'Copied';
             button.classList.add('dp-copied');
@@ -666,7 +680,11 @@
         } catch (error) {
             button.textContent = 'Copy failed';
             const preview = panel.querySelector('#dpmax-simple-preview');
-            preview.querySelector('pre').textContent = error.message;
+            preview.replaceChildren();
+            const errorCard = document.createElement('article');
+            errorCard.className = 'dpmax-simple-card';
+            errorCard.textContent = error.message;
+            preview.appendChild(errorCard);
             preview.classList.add('dp-visible');
             button.disabled = false;
         }
@@ -693,7 +711,7 @@
         if (!list) return;
         const groups = getVisibleGroups();
         const tableCopyButton = panel.querySelector('#dpmax-copy-table');
-        if (tableCopyButton) tableCopyButton.disabled = !groups.length;
+        if (tableCopyButton) tableCopyButton.disabled = false;
 
         list.replaceChildren();
         if (!groups.length) {
