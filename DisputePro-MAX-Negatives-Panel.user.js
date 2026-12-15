@@ -835,7 +835,7 @@
     }
 
     function getNegativeAccounts(payload) {
-        const {reports, newest, rows} = validateCreditReportsPayload(payload);
+        const {reports, newest, rows, inquiries} = validateCreditReportsPayload(payload);
         const accounts = rows.filter(account => getNegativeBureauEntries(account).length > 0);
         return {reports, newest, rows, accounts, inquiries, source: 'API'};
     }
