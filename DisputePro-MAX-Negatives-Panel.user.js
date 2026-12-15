@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.8.1
+// @version      1.8.2
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -23,6 +23,8 @@
     let responseCount = 0;
     let matchingPayloads = 0;
     let panel, list, searchInput, countLabel, latestDisputesUrl = '', latestCreditReportsUrl = '';
+    let activeView = 'negatives';
+    let latestInquiries = [];
     const API_CACHE = new Map();
 
     // =========================================================================
@@ -120,7 +122,8 @@
         if (!newest || !Array.isArray(rows)) {
             throw new Error('Credit-report API schema changed: expected accounts[] in the newest report.');
         }
-        return {reports, newest, rows};
+        const inquiries = Array.isArray(newest.inquiries) ? newest.inquiries : [];
+        return {reports, newest, rows, inquiries};
     }
 
     // =========================================================================
@@ -297,6 +300,9 @@
             #dpmax-head strong{font-size:14px}
             #dpmax-close{color:#dce4ef;background:transparent;border:0;font-size:22px;cursor:pointer}
             #dpmax-tools{display:flex;gap:8px;padding:11px 12px;border-bottom:1px solid #303847;flex-wrap:wrap}
+            #dpmax-tabs{display:flex;gap:7px;padding:9px 12px 0}
+            .dpmax-tab{padding:7px 12px;color:#aeb9c9;background:#202633;border:1px solid #394354;border-radius:7px 7px 0 0;cursor:pointer;font-size:11px;font-weight:650}
+            .dpmax-tab.dp-active{color:#fff;background:#303b4d;border-color:#52627a}
             #dpmax-search{min-width:0;padding:9px 10px;color:#e8edf5;background:#10141c;border:1px solid #394354;border-radius:7px;outline:none}
             #dpmax-search{flex:1;min-width:180px}#dpmax-copy-table{padding:8px 11px;color:#fff;background:#315fba;border:0;border-radius:7px;cursor:pointer;font-size:11px;font-weight:600;white-space:nowrap}#dpmax-copy-table:disabled{opacity:.45;cursor:not-allowed}
             #dpmax-summary{padding:8px 13px;color:#9eabbc;font-size:11px;line-height:1.6}#dpmax-counts{display:flex;gap:9px;padding:10px 13px 2px} .dpmax-count-card{flex:1;min-width:0;padding:10px 12px;background:#202633;border:1px solid #343e4e;border-radius:8px}.dpmax-count-value{display:block;color:#f5f7fb;font-size:22px;font-weight:750;line-height:1.2;font-variant-numeric:tabular-nums}.dpmax-count-label{display:block;margin-top:4px;color:#9eabbc;font-size:10px;text-transform:uppercase;letter-spacing:.05em}
@@ -344,15 +350,20 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Negative Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.8.1</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.8.2</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
                 <button id="dpmax-api-table" type="button">API Table (Temporary)</button>
             </div>
+            <div id="dpmax-tabs" role="tablist" aria-label="Data categories">
+                <button class="dpmax-tab dp-active" id="dpmax-tab-negatives" type="button" role="tab" aria-selected="true">Negatives</button>
+                <button class="dpmax-tab" id="dpmax-tab-inquiries" type="button" role="tab" aria-selected="false">Inquiries (0)</button>
+            </div>
             <div id="dpmax-counts" aria-live="polite">
                 <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-account-count">—</span><span class="dpmax-count-label">Negative Accounts</span></div>
                 <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-item-count">—</span><span class="dpmax-count-label">Negative Items</span></div>
+                <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-inquiry-count">—</span><span class="dpmax-count-label">Inquiries</span></div>
             </div>
             <div id="dpmax-summary">Waiting for API responses…</div>
             <div id="dpmax-list" aria-live="polite"><div class="dpmax-empty">Opening the panel loads the latest negative accounts automatically.</div></div>
@@ -366,7 +377,9 @@
         panel.querySelector('#dpmax-api-table').addEventListener('click', loadApiTable);
         list = panel.querySelector('#dpmax-list');
         searchInput = panel.querySelector('#dpmax-search');
-        panel.querySelector('#dpmax-copy-table').addEventListener('click', () => copyNegativeItems());
+        panel.querySelector('#dpmax-copy-table').addEventListener('click', () => copyActiveView());
+        panel.querySelector('#dpmax-tab-negatives').addEventListener('click', () => switchView('negatives'));
+        panel.querySelector('#dpmax-tab-inquiries').addEventListener('click', () => switchView('inquiries'));
         countLabel = panel.querySelector('#dpmax-summary');
         panel.querySelector('#dpmax-close').addEventListener('click', () => panel.classList.remove('dp-open'));
         searchInput.addEventListener('input', render);
@@ -824,7 +837,7 @@
     function getNegativeAccounts(payload) {
         const {reports, newest, rows} = validateCreditReportsPayload(payload);
         const accounts = rows.filter(account => getNegativeBureauEntries(account).length > 0);
-        return {reports, newest, rows, accounts, source: 'API'};
+        return {reports, newest, rows, accounts, inquiries, source: 'API'};
     }
 
     // =========================================================================
@@ -859,6 +872,94 @@
             text: [name, ...numberLines, balance, bureauLabel + ' - ' + type].join('\n'),
             details: [...numberLines, balance, bureauLabel + ' - ' + type].join('\n')
         };
+    }
+
+    function updateInquiryCount() {
+        const count = latestInquiries.length;
+        const node = panel?.querySelector('#dpmax-inquiry-count');
+        if (node) node.textContent = String(count);
+        const tab = panel?.querySelector('#dpmax-tab-inquiries');
+        if (tab) tab.textContent = 'Inquiries (' + count + ')';
+    }
+
+    function switchView(view) {
+        activeView = view === 'inquiries' ? 'inquiries' : 'negatives';
+        const negativeTab = panel.querySelector('#dpmax-tab-negatives');
+        const inquiryTab = panel.querySelector('#dpmax-tab-inquiries');
+        negativeTab.classList.toggle('dp-active', activeView === 'negatives');
+        inquiryTab.classList.toggle('dp-active', activeView === 'inquiries');
+        negativeTab.setAttribute('aria-selected', String(activeView === 'negatives'));
+        inquiryTab.setAttribute('aria-selected', String(activeView === 'inquiries'));
+        const copyButton = panel.querySelector('#dpmax-copy-table');
+        copyButton.textContent = activeView === 'inquiries' ? 'Copy Inquiries' : 'Copy Negative Items';
+        render();
+    }
+
+    function inquiryType(item) {
+        const hardFlag = item?.aiRecommendation?.isHardInquiry ?? item?.isHardInquiry;
+        if (typeof hardFlag === 'boolean') return hardFlag ? 'Hard Inquiry' : 'Soft Inquiry';
+        const raw = String(item?.inquiryType || item?.type || '').toLowerCase();
+        if (raw.includes('hard')) return 'Hard Inquiry';
+        if (raw.includes('soft')) return 'Soft Inquiry';
+        return 'Type unavailable';
+    }
+
+    function renderInquiries(inquiries) {
+        list.replaceChildren();
+        const query = (searchInput?.value || '').trim().toLowerCase();
+        const visible = (Array.isArray(inquiries) ? inquiries : []).filter(item => {
+            const searchable = [
+                item?.accountName, item?.bureau, item?.status, item?.disputeReason,
+                item?.inquiryDate, item?.date, item?.dateReported, inquiryType(item)
+            ].join(' ').toLowerCase();
+            return searchable.includes(query);
+        });
+        if (!visible.length) {
+            const empty = document.createElement('div');
+            empty.className = 'dpmax-empty';
+            empty.textContent = inquiries.length
+                ? 'No inquiries match your search.'
+                : 'No inquiry records found in reports[].inquiries[] for the newest report.';
+            list.appendChild(empty);
+            return;
+        }
+        visible.forEach(item => {
+            const card = document.createElement('article');
+            card.className = 'dpmax-simple-card';
+            const name = document.createElement('div');
+            name.className = 'dpmax-simple-name';
+            name.textContent = item.accountName || item.creditorName || 'Unknown creditor';
+            const details = document.createElement('div');
+            details.className = 'dpmax-simple-lines';
+            const date = item.inquiryDate || item.date || item.dateReported || item.createdAt || '';
+            const lines = [
+                [item.bureau || 'Bureau unavailable', inquiryType(item)].join(' · '),
+                date ? 'Date: ' + normalizeDate(date) : '',
+                item.status ? 'Status: ' + item.status : '',
+                item.disputeReason ? 'Reason: ' + item.disputeReason : ''
+            ].filter(Boolean);
+            details.textContent = lines.join('\\n');
+            card.append(name, details);
+            list.appendChild(card);
+        });
+    }
+
+    function copyActiveView() {
+        if (activeView === 'inquiries') {
+            const rows = latestInquiries.map(item => [
+                item.accountName || item.creditorName || 'Unknown creditor',
+                item.bureau || '',
+                inquiryType(item),
+                item.inquiryDate || item.date || item.dateReported || '',
+                item.status || '',
+                item.disputeReason || ''
+            ].join('\\t'));
+            const value = ['Creditor\\tBureau\\tType\\tDate\\tStatus\\tDispute Reason', ...rows].join('\\n');
+            if (!latestInquiries.length) return;
+            copyText(value, panel.querySelector('#dpmax-copy-table'));
+            return;
+        }
+        copyNegativeItems();
     }
 
     function updateNegativeCounts(accounts) {
@@ -918,7 +1019,10 @@
             if (latestCreditReportsUrl) {
                 try {
                     const payload = await requestApiJson(latestCreditReportsUrl, 'Credit report');
-                    const {newest, rows, accounts} = getNegativeAccounts(payload);
+                    const {newest, rows, accounts, inquiries} = getNegativeAccounts(payload);
+                    latestInquiries = inquiries;
+                    window.__DP_MAX_INQUIRIES__ = inquiries;
+                    updateInquiryCount();
                     window.__DP_MAX_NEGATIVE_ACCOUNTS__ = accounts;
                     updateNegativeCounts(accounts);
                     countLabel.textContent = 'Source: API · Latest import: ' +
@@ -927,6 +1031,9 @@
                     renderNegativeAccounts(accounts);
                     return;
                 } catch (apiError) {
+                    latestInquiries = [];
+                    window.__DP_MAX_INQUIRIES__ = [];
+                    updateInquiryCount();
                     const fallbackAccounts = extractNegativeAccountsFromDom();
                     if (fallbackAccounts.length) {
                         window.__DP_MAX_NEGATIVE_ACCOUNTS__ = fallbackAccounts;
@@ -942,6 +1049,9 @@
                 }
             }
 
+            latestInquiries = [];
+            window.__DP_MAX_INQUIRIES__ = [];
+            updateInquiryCount();
             const fallbackAccounts = extractNegativeAccountsFromDom();
             if (fallbackAccounts.length) {
                 window.__DP_MAX_NEGATIVE_ACCOUNTS__ = fallbackAccounts;
@@ -954,6 +1064,9 @@
             throw new Error('No credit-report API request has been observed, and no compatible account table with explicit negative indicators was found. Wait for the report to load, then reopen the panel.');
         } catch (error) {
             window.__DP_MAX_NEGATIVE_ACCOUNTS__ = [];
+            latestInquiries = [];
+            window.__DP_MAX_INQUIRIES__ = [];
+            updateInquiryCount();
             updateNegativeCounts([]);
             list.replaceChildren();
             const message = document.createElement('div');
@@ -1014,16 +1127,20 @@
 
     function render() {
         if (!list) return;
-        // Only simplified negative-account cards belong in the floating panel.
-        // The full comparison and payment-history tables remain in API Table (Temporary).
-        if (!list.children.length) {
+        if (activeView === 'inquiries') {
+            renderInquiries(latestInquiries);
+        } else if (Array.isArray(window.__DP_MAX_NEGATIVE_ACCOUNTS__)) {
+            renderNegativeAccounts(window.__DP_MAX_NEGATIVE_ACCOUNTS__);
+        } else if (!list.children.length) {
             const empty = document.createElement('div');
             empty.className = 'dpmax-empty';
             empty.textContent = 'Open the panel to load the latest negative accounts.';
             list.appendChild(empty);
         }
         const button = panel.querySelector('#dpmax-copy-table');
-        if (button) button.disabled = false;
+        if (button) button.disabled = activeView === 'inquiries'
+            ? latestInquiries.length === 0
+            : !(window.__DP_MAX_NEGATIVE_ACCOUNTS__ || []).length;
     }
 
     // =========================================================================
