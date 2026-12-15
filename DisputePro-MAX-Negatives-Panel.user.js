@@ -575,7 +575,7 @@
         for (const [label, pattern] of rules) {
             if (candidates.some(value => pattern.test(value))) return label;
         }
-        return candidates[0] ? candidates[0].replace(/\\b\\w/g, char => char.toUpperCase()) : 'Negative Item';
+        return 'Negative Item';
     }
 
     function copyNegativeItems() {
@@ -593,9 +593,9 @@
                 .filter(name => bureaus[name] && (bureaus[name].isNegative === true || account.isNegative === true))
                 .map(name => ({name, code: bureauCode(name), data: bureaus[name]}))
                 .filter(entry => entry.code);
-            const selected = bureauRecords.length ? bureauRecords : bureauNames
+            const selected = bureauRecords.length ? bureauRecords : (account.isNegative === true ? bureauNames
                 .filter(name => bureaus[name])
-                .map(name => ({name, code: bureauCode(name), data: bureaus[name]}));
+                .map(name => ({name, code: bureauCode(name), data: bureaus[name]})) : []);
             const byNumber = new Map();
             for (const entry of selected) {
                 const number = String(entry.data.accountNumber || account.accountNumber || '').trim();
