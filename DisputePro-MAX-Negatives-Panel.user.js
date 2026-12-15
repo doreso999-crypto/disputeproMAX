@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.7.4
+// @version      1.7.5
 // @description  Reads the latest full credit report with bureau comparisons, history, and dispute metadata.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -236,7 +236,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Negative Items</strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Negative Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.7.5</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -582,16 +582,31 @@
         return 'Negative Item';
     }
 
-    function copyNegativeItems() {
-        const accounts = window.__DP_MAX_NEGATIVE_ACCOUNTS__ || [];
+    async function copyNegativeItems() {
         const button = panel.querySelector('#dpmax-copy-table');
-        if (!accounts.length) {
-            button.textContent = 'Load API Table First';
-            setTimeout(() => { button.textContent = 'Copy Negative Items'; }, 1400);
-            return;
-        }
+        button.disabled = true;
+        button.textContent = 'Preparing…';
 
-        const bureauNames = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
+        try {
+            // Fetch the same full-report source directly. The user does not need
+            // to open API Table (Temporary) before generating the simplified list.
+            let accounts = window.__DP_MAX_NEGATIVE_ACCOUNTS__ || [];
+            if (latestCreditReportsUrl) {
+                const response = await fetch(latestCreditReportsUrl, { credentials: 'include' });
+                if (!response.ok) throw new Error('Credit report request failed: HTTP ' + response.status);
+                const payload = await response.json();
+                const reports = Array.isArray(payload) ? payload : (Array.isArray(payload.reports) ? payload.reports : []);
+                const newest = reports.slice().sort((a, b) =>
+                    new Date(b?.importedAt || 0).getTime() - new Date(a?.importedAt || 0).getTime()
+                )[0];
+                const rows = newest?.analysis?.reportData?.accounts || newest?.reportData?.accounts || [];
+                accounts = rows.filter(account => account.isNegative === true ||
+                    Object.values(account.bureaus || {}).some(bureau => bureau?.isNegative === true));
+                window.__DP_MAX_NEGATIVE_ACCOUNTS__ = accounts;
+            }
+            if (!accounts.length) throw new Error('No negative accounts found. Load the client credit report, then try again.');
+
+            const bureauNames = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
         const blocks = accounts.map(account => {
             const bureaus = account.bureaus || {};
             const selected = bureauNames
@@ -634,11 +649,27 @@
             ].join('\n');
         });
 
-        const simplifiedText = blocks.join('\n\n');
-        const preview = panel.querySelector('#dpmax-simple-preview');
-        preview.querySelector('pre').textContent = simplifiedText;
-        preview.classList.add('dp-visible');
-        copyText(simplifiedText, button);
+            const simplifiedText = blocks.join('\n\n').trim();
+            const preview = panel.querySelector('#dpmax-simple-preview');
+            preview.querySelector('pre').textContent = simplifiedText;
+            preview.classList.add('dp-visible');
+
+            // Copy exactly the text shown in the simplified preview.
+            await navigator.clipboard.writeText(simplifiedText);
+            button.textContent = 'Copied';
+            button.classList.add('dp-copied');
+            setTimeout(() => {
+                button.textContent = 'Copy Negative Items';
+                button.classList.remove('dp-copied');
+                button.disabled = false;
+            }, 1200);
+        } catch (error) {
+            button.textContent = 'Copy failed';
+            const preview = panel.querySelector('#dpmax-simple-preview');
+            preview.querySelector('pre').textContent = error.message;
+            preview.classList.add('dp-visible');
+            button.disabled = false;
+        }
     }
 
     function copyTable(groups) {
