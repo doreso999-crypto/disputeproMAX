@@ -650,8 +650,10 @@
 
             // Keep dispute-specific fields available as a separate data source.
             if (latestDisputesUrl) {
+                const disputeUrl = latestDisputesUrl;
                 try {
-                    const disputePayload = await requestApiJson(latestDisputesUrl, 'Dispute metadata');
+                    const disputePayload = await requestApiJson(disputeUrl, 'Dispute metadata');
+                    if (requestGeneration !== clientGeneration || !isActiveClientUrl(requestUrl)) return;
                     const disputeItems = Array.isArray(disputePayload.disputeItems) ? disputePayload.disputeItems : [];
                     status.textContent += ' Dispute metadata endpoint also returned ' + disputeItems.length + ' dispute record(s); it remains separate from the credit-report source.';
                 } catch (_) {}
