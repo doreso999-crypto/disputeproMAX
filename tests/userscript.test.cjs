@@ -168,6 +168,43 @@ test('reportData-level inquiries are supported as a separate known response path
     assert.equal(parsed.inquiries[0].creditorName, 'REPORT DATA INQUIRY');
 });
 
+
+test('IdentityIQ native inquiries merge matching dispute items instead of doubling the count', () => {
+    const {api} = createHarness();
+    const native = [
+        {date: '2024-10-31', bureau: 'EXPERIAN', creditorName: 'COVERED/MEDALLION BANK', isHard: true},
+        {date: '2025-02-23', bureau: 'TRANSUNION', creditorName: 'LOGIX FEDERA', isHard: true},
+        {date: '2025-02-23', bureau: 'EXPERIAN', creditorName: 'FD/LOGIX FEDERAL CREDI', isHard: true},
+        {date: '2025-02-23', bureau: 'EQUIFAX', creditorName: 'FCTUALDATA', isHard: true},
+        {date: '2025-03-10', bureau: 'EXPERIAN', creditorName: 'LOGIX FEDERAL CU', isHard: true},
+        {date: '2025-03-12', bureau: 'TRANSUNION', creditorName: 'TD AUTO FIN', isHard: true},
+        {date: '2025-03-12', bureau: 'TRANSUNION', creditorName: 'SWKRDCHVTHOK', isHard: true},
+        {date: '2025-03-12', bureau: 'EXPERIAN', creditorName: 'BK OF AMER', isHard: true}
+    ];
+    const disputes = native.map((item, index) => ({
+        id: 'dispute-' + index,
+        itemType: 'INQUIRY',
+        accountName: item.creditorName,
+        bureau: item.bureau,
+        status: index % 2 ? 'IDENTIFIED' : 'DISPUTED',
+        disputeReason: 'Unauthorized hard inquiry',
+        aiRecommendation: {isHardInquiry: true}
+    }));
+    const parsed = api.validateCreditReportsPayload({
+        reports: [report({
+            source: 'IdentityIQ',
+            analysis: {reportData: {accounts: [], inquiries: native}},
+            disputeItems: disputes
+        })]
+    });
+    assert.equal(parsed.inquiries.length, 8);
+    assert.equal(parsed.inquiries[0].date, '2024-10-31');
+    assert.equal(parsed.inquiries[0].status, 'DISPUTED');
+    assert.equal(parsed.inquiries[0].disputeReason, 'Unauthorized hard inquiry');
+    assert.equal(parsed.inquiries[1].date, '2025-02-23');
+    assert.equal(parsed.inquiries[1].status, 'IDENTIFIED');
+});
+
 test('duplicate inquiry IDs and anonymous creditor/bureau/date tuples are deduplicated', () => {
     const {api} = createHarness();
     const parsed = api.validateCreditReportsPayload({
