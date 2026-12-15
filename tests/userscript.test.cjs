@@ -185,6 +185,8 @@ test('invalid report envelopes and missing account arrays fail visibly', () => {
     const {api} = createHarness();
     assert.throws(() => api.validateCreditReportsPayload({reports: []}), /no report records/i);
     assert.throws(() => api.validateCreditReportsPayload({reports: [{source: 'Unknown'}]}), /accounts\[\]/i);
+    assert.throws(() => api.validateCreditReportsPayload({reports: [report({analysis: {reportData: {accounts: [null]}}})]}), /account objects/i);
+    assert.throws(() => api.validateCreditReportsPayload({reports: [null]}), /report records must be objects/i);
 });
 
 test('bureau negative evidence is independent and explicit false is authoritative', () => {
