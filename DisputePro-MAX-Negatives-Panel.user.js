@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.8.3
+// @version      1.8.4
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -370,7 +370,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.8.3</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.8.4</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -929,11 +929,12 @@
         const query = (searchInput?.value || '').trim().toLowerCase();
         const visible = (Array.isArray(inquiries) ? inquiries : []).filter(item => {
             const searchable = [
-                item?.accountName, item?.creditorName, item?.bureau, item?.status, item?.disputeReason,
-                item?.inquiryDate, item?.date, item?.dateReported, inquiryType(item)
+                item?.accountName, item?.creditorName, item?.bureau,
+                item?.inquiryDate, item?.date, item?.dateReported, item?.createdAt
             ].join(' ').toLowerCase();
             return searchable.includes(query);
         });
+
         if (!visible.length) {
             const empty = document.createElement('div');
             empty.className = 'dpmax-empty';
@@ -943,24 +944,48 @@
             list.appendChild(empty);
             return;
         }
+
+        const bureauOrder = ['EXPERIAN', 'EQUIFAX', 'TRANSUNION'];
+        const groups = new Map();
         visible.forEach(item => {
-            const card = document.createElement('article');
-            card.className = 'dpmax-simple-card';
-            const name = document.createElement('div');
-            name.className = 'dpmax-simple-name';
-            name.textContent = item.accountName || item.creditorName || 'Unknown creditor';
-            const details = document.createElement('div');
-            details.className = 'dpmax-simple-lines';
-            const date = item.inquiryDate || item.date || item.dateReported || item.createdAt || '';
-            const lines = [
-                [item.bureau || 'Bureau unavailable', inquiryType(item)].join(' · '),
-                date ? 'Date: ' + normalizeDate(date) : '',
-                item.status ? 'Status: ' + item.status : '',
-                item.disputeReason ? 'Reason: ' + item.disputeReason : ''
-            ].filter(Boolean);
-            details.textContent = lines.join('\\n');
-            card.append(name, details);
-            list.appendChild(card);
+            const bureau = String(item?.bureau || 'BUREAU UNAVAILABLE').trim().toUpperCase();
+            if (!groups.has(bureau)) groups.set(bureau, []);
+            groups.get(bureau).push(item);
+        });
+
+        const orderedBureaus = [
+            ...bureauOrder.filter(bureau => groups.has(bureau)),
+            ...[...groups.keys()].filter(bureau => !bureauOrder.includes(bureau)).sort()
+        ];
+
+        orderedBureaus.forEach(bureau => {
+            const section = document.createElement('section');
+            section.className = 'dpmax-inquiry-group';
+
+            const heading = document.createElement('div');
+            heading.className = 'dpmax-simple-name';
+            heading.textContent = bureau + ' (' + groups.get(bureau).length + ')';
+            heading.style.cssText = 'margin:12px 2px 7px;padding-bottom:6px;border-bottom:1px solid #394354;color:#aebfd5;';
+            section.appendChild(heading);
+
+            groups.get(bureau).forEach(item => {
+                const card = document.createElement('article');
+                card.className = 'dpmax-simple-card';
+
+                const name = document.createElement('div');
+                name.className = 'dpmax-simple-name';
+                name.textContent = item.accountName || item.creditorName || 'Unknown creditor';
+
+                const date = item.inquiryDate || item.date || item.dateReported || item.createdAt || '';
+                const dateLine = document.createElement('div');
+                dateLine.className = 'dpmax-simple-lines';
+                dateLine.textContent = date ? 'Date: ' + normalizeDate(date) : 'Date unavailable';
+
+                card.append(name, dateLine);
+                section.appendChild(card);
+            });
+
+            list.appendChild(section);
         });
     }
 
