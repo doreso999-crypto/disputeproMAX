@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.7.2
+// @version      1.7.3
 // @description  Reads the latest full credit report with bureau comparisons, history, and dispute metadata.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -580,22 +580,22 @@
 
     function copyNegativeItems() {
         const accounts = window.__DP_MAX_NEGATIVE_ACCOUNTS__ || [];
+        const button = panel.querySelector('#dpmax-copy-table');
         if (!accounts.length) {
-            const button = panel.querySelector('#dpmax-copy-table');
             button.textContent = 'Load API Table First';
             setTimeout(() => { button.textContent = 'Copy Negative Items'; }, 1400);
             return;
         }
+
         const bureauNames = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
         const blocks = accounts.map(account => {
             const bureaus = account.bureaus || {};
-            const bureauRecords = bureauNames
-                .filter(name => bureaus[name] && (bureaus[name].isNegative === true || account.isNegative === true))
-                .map(name => ({name, code: bureauCode(name), data: bureaus[name]}))
+            const selected = bureauNames
+                .filter(name => bureaus[name] &&
+                    (account.isNegative === true || bureaus[name].isNegative === true))
+                .map(name => ({code: bureauCode(name), data: bureaus[name]}))
                 .filter(entry => entry.code);
-            const selected = bureauRecords.length ? bureauRecords : (account.isNegative === true ? bureauNames
-                .filter(name => bureaus[name])
-                .map(name => ({name, code: bureauCode(name), data: bureaus[name]})) : []);
+
             const byNumber = new Map();
             for (const entry of selected) {
                 const number = String(entry.data.accountNumber || account.accountNumber || '').trim();
@@ -603,22 +603,34 @@
                 if (!byNumber.has(number)) byNumber.set(number, []);
                 byNumber.get(number).push(entry.code);
             }
-            const numberLines = [...byNumber.entries()].map(([number, codes]) =>
-                number + '(' + [...new Set(codes)].join(' - ') + ')'
-            );
-            const balance = account.balance ?? selected.find(entry => entry.data.balance !== undefined && entry.data.balance !== null)?.data.balance ?? '—';
+
+            const numberLines = [...byNumber.entries()].map(([number, codes]) => {
+                const uniqueCodes = [...new Set(codes)];
+                // Only append bureau labels when the account number differs
+                // between bureaus. A shared number is printed on its own line.
+                return number + (byNumber.size > 1 ? ' (' + uniqueCodes.join(' - ') + ')' : '');
+            });
+
+            const rawBalance = account.balance ??
+                selected.find(entry => entry.data.balance !== undefined && entry.data.balance !== null)?.data.balance;
+            const balance = rawBalance === undefined || rawBalance === null || rawBalance === ''
+                ? 'Balance unavailable'
+                : (typeof rawBalance === 'number'
+                    ? rawBalance.toLocaleString('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 2})
+                    : String(rawBalance));
             const type = negativeType(account, selected);
             const coverage = [...new Set(selected.map(entry => entry.code))];
             const bureauLabel = coverage.length === 3 ? '3BR' : coverage.join(' - ') || 'Unknown Bureau';
+
             return [
                 account.name || selected.find(entry => entry.data.accountName)?.data.accountName || 'Unnamed creditor',
                 ...numberLines,
-                String(balance),
+                balance,
                 bureauLabel + ' - ' + type
-            ].join('\\n');
+            ].join('\n');
         });
-        const button = panel.querySelector('#dpmax-copy-table');
-        copyText(blocks.join('\\n\\n'), button);
+
+        copyText(blocks.join('\n\n'), button);
     }
 
     function copyTable(groups) {
