@@ -30,15 +30,20 @@ Use a test account or a client record authorized for the task. Avoid putting rea
 
 ## Inquiry extraction
 
-- [ ] Confirm the newest report's direct `reports[].inquiries[]` array is used.
-- [ ] Confirm historical reports are not combined with the newest report's inquiries.
-- [ ] Confirm inquiry count matches the number of records in the selected report's `inquiries[]` array.
-- [ ] Confirm creditor, bureau, hard/soft type, date, status, and dispute reason display when supplied.
+- [ ] Confirm the newest report's direct `inquiries[]` records are included.
+- [ ] Confirm records in the newest report's `disputeItems[]` are included only when `itemType === "INQUIRY"` (case-insensitive).
+- [ ] Confirm charge-offs, collections, and other non-inquiry dispute items are excluded from the Inquiries tab.
+- [ ] Confirm historical reports are not combined with the newest report's inquiry records.
+- [ ] Confirm duplicate records with the same ID, or the same creditor/bureau/date, are not counted twice.
+- [ ] Confirm separate inquiries from the same creditor and bureau are not collapsed when their dates differ or are unavailable.
+- [ ] Confirm creditor mapping supports `creditorName` and `accountName`.
+- [ ] Confirm hard/soft mapping supports `isHard`, `isHardInquiry`, and `aiRecommendation.isHardInquiry`.
+- [ ] Confirm bureau, date, status, and dispute reason display when supplied.
 - [ ] Confirm missing optional inquiry fields display safely without breaking the tab.
-- [ ] Confirm an empty `inquiries[]` array displays a clear empty state and a zero count.
+- [ ] Confirm an empty direct `inquiries[]` array still displays inquiry dispute records when present.
+- [ ] Confirm a report with no records in either source displays a clear empty state and a zero count.
 - [ ] Confirm Copy Inquiries exports only inquiry records.
 - [ ] Confirm inquiry records do not affect Negative Accounts or Negative Items counts.
-- [ ] Confirm `disputeItems[]` is not treated as a substitute for `inquiries[]`.
 
 ## API failure behavior
 
