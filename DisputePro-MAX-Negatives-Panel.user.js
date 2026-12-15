@@ -36,7 +36,8 @@
     const API_CONFIG = Object.freeze({
         creditReportsPath: /\/api\/clients\/[^/]+\/credit-reports\/?$/i,
         disputesPath: /\/api\/clients\/[^/]+\/disputes\/?$/i,
-        requestTimeoutMs: 20000
+        requestTimeoutMs: 20000,
+        maxStoredDisputeItems: 500
     });
 
     /**
@@ -273,6 +274,9 @@
         }
 
         walk(payload, 0);
+        while (STORE.size > API_CONFIG.maxStoredDisputeItems) {
+            STORE.delete(STORE.keys().next().value);
+        }
         if (foundInThisPayload) matchingPayloads++;
         updateStatus();
     }
