@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.7.6
+// @version      1.7.7
 // @description  Reads the latest full credit report with bureau comparisons, history, and dispute metadata.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -193,10 +193,10 @@
             #dpmax-search{min-width:0;padding:9px 10px;color:#e8edf5;background:#10141c;border:1px solid #394354;border-radius:7px;outline:none}
             #dpmax-search{flex:1;min-width:180px}#dpmax-copy-table{padding:8px 11px;color:#fff;background:#315fba;border:0;border-radius:7px;cursor:pointer;font-size:11px;font-weight:600;white-space:nowrap}#dpmax-copy-table:disabled{opacity:.45;cursor:not-allowed}
             #dpmax-summary{padding:8px 13px;color:#9eabbc;font-size:11px}
-            #dpmax-simple-preview{display:none;margin:0 12px 10px;padding:11px;background:#10141c;border:1px solid #394354;border-radius:7px;overflow:auto;max-height:38vh}
-            #dpmax-simple-preview.dp-visible{display:block}
-            #dpmax-simple-preview pre{margin:0;color:#e8edf5;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
             #dpmax-list{overflow-y:auto;padding:0 10px 10px}
+            .dpmax-simple-card{margin:0 0 9px;padding:12px;background:#202633;border:1px solid #343e4e;border-radius:9px}
+            .dpmax-simple-name{margin:0 0 7px;color:#f5f7fb;font-size:13px;font-weight:700}
+            .dpmax-simple-lines{color:#dce5f2;font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
             .dpmax-item{padding:11px;margin-bottom:8px;background:#202633;border:1px solid #343e4e;border-radius:9px}
             .dpmax-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
             .dpmax-name{font-weight:650;color:#f5f7fb;overflow-wrap:anywhere}
@@ -236,15 +236,14 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Negative Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.7.6</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Negative Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.7.7</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
                 <button id="dpmax-api-table" type="button">API Table (Temporary)</button>
             </div>
             <div id="dpmax-summary">Waiting for API responses…</div>
-            <div id="dpmax-simple-preview" aria-live="polite"></div>
-            <div id="dpmax-list"></div>
+            <div id="dpmax-list" aria-live="polite"><div class="dpmax-empty">Click Copy Negative Items to load and display the simplified account cards.</div></div>
             <div id="dpmax-foot">Exports every field captured from the API, including nested values. One row per bureau record; data stays in this tab.</div>
         `;
         const apiModal = document.createElement('section');
@@ -650,23 +649,20 @@
         });
 
             const simplifiedText = blocks.join('\n\n').trim();
-            const preview = panel.querySelector('#dpmax-simple-preview');
-            preview.replaceChildren();
+            // Render exactly one simplified card for each negative account.
+            list.replaceChildren();
             accounts.forEach((account, index) => {
                 const card = document.createElement('article');
                 card.className = 'dpmax-simple-card';
                 const name = document.createElement('div');
                 name.className = 'dpmax-simple-name';
                 name.textContent = account.name || 'Unnamed creditor';
-                const lines = document.createElement('div');
-                lines.className = 'dpmax-simple-lines';
-                lines.textContent = blocks[index] || '';
-                // Keep the creditor title separate from the copied detail block.
-                lines.textContent = lines.textContent.split('\n').slice(1).join('\n');
-                card.append(name, lines);
-                preview.appendChild(card);
+                const details = document.createElement('div');
+                details.className = 'dpmax-simple-lines';
+                details.textContent = (blocks[index] || '').split('\\n').slice(1).join('\\n');
+                card.append(name, details);
+                list.appendChild(card);
             });
-            preview.classList.add('dp-visible');
 
             // Copy the same simplified account details shown in the individual cards.
             await navigator.clipboard.writeText(simplifiedText);
@@ -677,15 +673,13 @@
                 button.classList.remove('dp-copied');
                 button.disabled = false;
             }, 1200);
-        } catch (error) {
+        } catch (err) {
             button.textContent = 'Copy failed';
-            const preview = panel.querySelector('#dpmax-simple-preview');
-            preview.replaceChildren();
-            const errorCard = document.createElement('article');
-            errorCard.className = 'dpmax-simple-card';
-            errorCard.textContent = error.message;
-            preview.appendChild(errorCard);
-            preview.classList.add('dp-visible');
+            list.replaceChildren();
+            const errorCard = document.createElement('div');
+            errorCard.className = 'dpmax-empty';
+            errorCard.textContent = err.message || 'Unable to load negative accounts.';
+            list.appendChild(errorCard);
             button.disabled = false;
         }
     }
@@ -709,81 +703,16 @@
 
     function render() {
         if (!list) return;
-        const groups = getVisibleGroups();
-        const tableCopyButton = panel.querySelector('#dpmax-copy-table');
-        if (tableCopyButton) tableCopyButton.disabled = false;
-
-        list.replaceChildren();
-        if (!groups.length) {
+        // Only simplified negative-account cards belong in the floating panel.
+        // The full comparison and payment-history tables remain in API Table (Temporary).
+        if (!list.children.length) {
             const empty = document.createElement('div');
             empty.className = 'dpmax-empty';
-            empty.textContent = 'No matching items captured. Check the capture counter above after the disputed-items page loads.';
+            empty.textContent = 'Click Copy Negative Items to load and display the simplified account cards.';
             list.appendChild(empty);
-            return;
         }
-
-        for (const group of groups) {
-            const records = group.records;
-            const item = records[0];
-            const card = document.createElement('article');
-            card.className = 'dpmax-item';
-
-            const top = document.createElement('div'); top.className = 'dpmax-top';
-            const name = document.createElement('div'); name.className = 'dpmax-name';
-            name.textContent = item.accountName || 'Unnamed account';
-            const bureauTag = document.createElement('div'); bureauTag.className = 'dpmax-bureau';
-            bureauTag.textContent = [...new Set(records.map(record => record.bureau).filter(Boolean))].join(' / ');
-            top.append(name,bureauTag);
-
-            const meta = document.createElement('div'); meta.className = 'dpmax-meta';
-            const type = document.createElement('span'); type.textContent = item.itemType || 'UNKNOWN';
-            const number = document.createElement('span');
-            number.textContent = item.accountNumber ? 'Account: ' + String(item.accountNumber) : 'No account number';
-            meta.append(type,number);
-            for (const record of records) {
-                const details = document.createElement('span');
-                details.textContent = [record.bureau || 'Unknown bureau',
-                    'Balance: ' + (record.balance ?? '—'),
-                    'Reported: ' + (normalizeDate(record.dateReported) || '—'),
-                    'Status: ' + (record.status ?? '—')].join(' · ');
-                meta.append(details);
-            }
-
-            const expand = document.createElement('button');
-            expand.type = 'button';
-            expand.className = 'dpmax-expand';
-            expand.textContent = 'Show all captured fields (' + records.length + ' record' + (records.length === 1 ? '' : 's') + ')';
-            const fields = document.createElement('div');
-            fields.className = 'dpmax-fields dp-visible';
-            for (const record of records) {
-                const heading = document.createElement('div');
-                heading.className = 'dpmax-field-key';
-                heading.style.cssText = 'font-weight:700;margin:8px 0 4px';
-                heading.textContent = (record.bureau || 'Unknown bureau') + ' · ' + (record.id || 'Record');
-                fields.appendChild(heading);
-                for (const key of Object.keys(record)) {
-                    const line = document.createElement('div'); line.className = 'dpmax-field';
-                    const fieldKey = document.createElement('div'); fieldKey.className = 'dpmax-field-key';
-                    fieldKey.textContent = key;
-                    const fieldValue = document.createElement('div'); fieldValue.className = 'dpmax-field-value';
-                    fieldValue.textContent = record[key] === null ? 'null' :
-                        (record[key] === undefined ? '' : (typeof record[key] === 'object'
-                            ? JSON.stringify(record[key], null, 2) : String(record[key])));
-                    line.append(fieldKey,fieldValue);
-                    fields.appendChild(line);
-                }
-            }
-            expand.addEventListener('click', () => {
-                const isVisible = fields.classList.toggle('dp-visible');
-                expand.textContent = (isVisible ? 'Hide' : 'Show') + ' all captured fields (' +
-                    records.length + ' record' + (records.length === 1 ? '' : 's') + ')';
-            });
-
-            expand.textContent = 'All captured fields';
-            expand.disabled = true;
-            card.append(top,meta,fields);
-            list.append(card);
-        }
+        const button = panel.querySelector('#dpmax-copy-table');
+        if (button) button.disabled = false;
     }
 
     function boot() {
