@@ -68,6 +68,7 @@ API and DOM records are never merged. Mixing sources could create duplicates or 
 - Client-specific state is cleared when the observed API client ID changes or the page route changes.
 - Responses from a previously active client are ignored. In-flight report loads are guarded by a client-generation counter so an older response cannot overwrite the new client's view.
 - The unused cross-endpoint payload cache and heuristic record-merging path are removed; account details are read from the selected report only.
+- Passive dispute observations are capped at 500 records and cleared on client changes.
 - Requests use `credentials: 'include'` to reuse the current authenticated session.
 - Requests are restricted to recognized same-origin DisputePro credit-report and disputes endpoints.
 - No credentials, authorization headers, cookies, or consumer report contents should be logged.
