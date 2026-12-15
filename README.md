@@ -25,7 +25,8 @@ A Tampermonkey userscript that extracts credit-report account data from the acti
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [API extraction and response contract](docs/API-EXTRACTION.md)
-- [Manual and automated test plan](docs/TEST-PLAN.md)\n- [Adding a credit-monitoring provider](docs/ADDING-PROVIDERS.md)
+- [Manual and automated test plan](docs/TEST-PLAN.md)
+- [Adding a credit-monitoring provider](docs/ADDING-PROVIDERS.md)
 
 ## Installation
 
