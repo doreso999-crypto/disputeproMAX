@@ -824,8 +824,6 @@
     // MODULE 04 — NEGATIVE-ACCOUNT CLASSIFICATION AND PRESENTATION
     // =========================================================================
     function formatNegativeAccount(account) {
-        const bureauNames = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
-        const bureaus = account.bureaus || {};
         const selected = getNegativeBureauEntries(account);
 
         const bureauNumbers = selected.map(entry => ({
