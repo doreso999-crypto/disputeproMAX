@@ -57,6 +57,7 @@ function createHarness() {
             copyNegativeItems,
             copyTable,
             setLatestInquiries(items) { latestInquiries = items; },
+            setActiveView(view) { activeView = view; },
             setPanel(value) { panel = value; },
             setNegativeAccounts(items) { window.__DP_MAX_NEGATIVE_ACCOUNTS__ = items; },
             getState() {
@@ -132,7 +133,7 @@ test('SmartCredit nested inquiries are extracted and historical imports are igno
     };
     const parsed = api.validateCreditReportsPayload(payload);
     assert.equal(parsed.newest.source, 'SmartCredit');
-    assert.deepEqual(parsed.inquiries.map(item => item.creditorName), ['CB/INDIGO', 'TBOM/MILESTO']);
+    assert.deepEqual(Array.from(parsed.inquiries, item => item.creditorName), ['CB/INDIGO', 'TBOM/MILESTO']);
 });
 
 test('IdentityIQ root inquiries and inquiry dispute items are supported; non-inquiries are excluded', () => {
@@ -147,7 +148,7 @@ test('IdentityIQ root inquiries and inquiry dispute items are supported; non-inq
             ]
         })]
     });
-    assert.deepEqual(parsed.inquiries.map(item => item.accountName || item.creditorName),
+    assert.deepEqual(Array.from(parsed.inquiries, item => item.accountName || item.creditorName),
         ['ROOT INQUIRY', 'DISPUTE INQUIRY']);
 });
 
@@ -196,7 +197,7 @@ test('bureau negative evidence is independent and explicit false is authoritativ
             TRANSUNION: {accountCondition: 'Current'}
         }
     });
-    assert.deepEqual(entries.map(entry => entry.code), ['EXP']);
+    assert.deepEqual(Array.from(entries, entry => entry.code), ['EXP']);
 });
 
 test('negative account formatting contains real line breaks', () => {
@@ -235,8 +236,8 @@ test('client changes clear client-specific records, endpoint URLs, and generatio
     assert.equal(after.inquiryCount, 0);
     assert.equal(after.negativeCount, 0);
     assert.equal(after.storedDisputeCount, 0);
-    assert.deepEqual(window.__DP_MAX_INQUIRIES__, []);
-    assert.deepEqual(window.__DP_MAX_NEGATIVE_ACCOUNTS__, []);
+    assert.equal(window.__DP_MAX_INQUIRIES__.length, 0);
+    assert.equal(window.__DP_MAX_NEGATIVE_ACCOUNTS__.length, 0);
     assert.equal(api.isActiveClientUrl(clientA), false);
     assert.equal(api.isActiveClientUrl(clientB), true);
 });
@@ -266,6 +267,7 @@ test('inquiry clipboard export uses actual tabs and newlines', async () => {
     const {api} = harness;
     const button = {textContent: 'Copy Inquiries', classList: {add() {}, remove() {}}};
     api.setPanel({querySelector() { return button; }});
+    api.setActiveView('inquiries');
     api.setLatestInquiries([{
         creditorName: 'CB/INDIGO',
         bureau: 'TRANSUNION',
