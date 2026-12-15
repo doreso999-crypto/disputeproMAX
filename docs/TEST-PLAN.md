@@ -28,6 +28,18 @@ Use a test account or a client record authorized for the task. Avoid putting rea
 - [ ] Confirm balance and negative classification display correctly.
 - [ ] Confirm the Copy button exports the same normalized records shown in the panel.
 
+## Inquiry extraction
+
+- [ ] Confirm the newest report's direct `reports[].inquiries[]` array is used.
+- [ ] Confirm historical reports are not combined with the newest report's inquiries.
+- [ ] Confirm inquiry count matches the number of records in the selected report's `inquiries[]` array.
+- [ ] Confirm creditor, bureau, hard/soft type, date, status, and dispute reason display when supplied.
+- [ ] Confirm missing optional inquiry fields display safely without breaking the tab.
+- [ ] Confirm an empty `inquiries[]` array displays a clear empty state and a zero count.
+- [ ] Confirm Copy Inquiries exports only inquiry records.
+- [ ] Confirm inquiry records do not affect Negative Accounts or Negative Items counts.
+- [ ] Confirm `disputeItems[]` is not treated as a substitute for `inquiries[]`.
+
 ## API failure behavior
 
 Where safely testable, simulate or inspect these conditions without changing production data:
