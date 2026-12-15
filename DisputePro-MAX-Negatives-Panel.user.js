@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.7.1
+// @version      1.7.2
 // @description  Reads the latest full credit report with bureau comparisons, history, and dispute metadata.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
