@@ -1028,7 +1028,7 @@
                     countLabel.textContent = 'Source: API · Latest import: ' +
                         (newest.importedAt || 'date unavailable') + ' · ' +
                         rows.length + ' total accounts · ' + accounts.length + ' negative accounts';
-                    renderNegativeAccounts(accounts);
+                    render();
                     return;
                 } catch (apiError) {
                     latestInquiries = [];
