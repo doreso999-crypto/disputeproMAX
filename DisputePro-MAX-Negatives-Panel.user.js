@@ -299,7 +299,7 @@
             #dpmax-tools{display:flex;gap:8px;padding:11px 12px;border-bottom:1px solid #303847;flex-wrap:wrap}
             #dpmax-search{min-width:0;padding:9px 10px;color:#e8edf5;background:#10141c;border:1px solid #394354;border-radius:7px;outline:none}
             #dpmax-search{flex:1;min-width:180px}#dpmax-copy-table{padding:8px 11px;color:#fff;background:#315fba;border:0;border-radius:7px;cursor:pointer;font-size:11px;font-weight:600;white-space:nowrap}#dpmax-copy-table:disabled{opacity:.45;cursor:not-allowed}
-            #dpmax-summary{padding:8px 13px;color:#9eabbc;font-size:11px}
+            #dpmax-summary{padding:8px 13px;color:#9eabbc;font-size:11px;line-height:1.6}#dpmax-counts{display:flex;gap:9px;padding:10px 13px 2px} .dpmax-count-card{flex:1;min-width:0;padding:10px 12px;background:#202633;border:1px solid #343e4e;border-radius:8px}.dpmax-count-value{display:block;color:#f5f7fb;font-size:22px;font-weight:750;line-height:1.2;font-variant-numeric:tabular-nums}.dpmax-count-label{display:block;margin-top:4px;color:#9eabbc;font-size:10px;text-transform:uppercase;letter-spacing:.05em}
             #dpmax-list{overflow-y:auto;padding:0 10px 10px}
             .dpmax-simple-card{margin:0 0 9px;padding:12px;background:#202633;border:1px solid #343e4e;border-radius:9px}
             .dpmax-simple-name{margin:0 0 7px;color:#f5f7fb;font-size:13px;font-weight:700}
@@ -349,6 +349,10 @@
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
                 <button id="dpmax-api-table" type="button">API Table (Temporary)</button>
+            </div>
+            <div id="dpmax-counts" aria-live="polite">
+                <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-account-count">—</span><span class="dpmax-count-label">Negative Accounts</span></div>
+                <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-item-count">—</span><span class="dpmax-count-label">Negative Items</span></div>
             </div>
             <div id="dpmax-summary">Waiting for API responses…</div>
             <div id="dpmax-list" aria-live="polite"><div class="dpmax-empty">Opening the panel loads the latest negative accounts automatically.</div></div>
@@ -857,6 +861,17 @@
         };
     }
 
+    function updateNegativeCounts(accounts) {
+        const safeAccounts = Array.isArray(accounts) ? accounts : [];
+        const accountCount = safeAccounts.length;
+        const itemCount = safeAccounts.reduce((total, account) =>
+            total + getNegativeBureauEntries(account).length, 0);
+        const accountNode = panel?.querySelector('#dpmax-account-count');
+        const itemNode = panel?.querySelector('#dpmax-item-count');
+        if (accountNode) accountNode.textContent = String(accountCount);
+        if (itemNode) itemNode.textContent = String(itemCount);
+    }
+
     /** Render normalized records only; presentation code does not parse source data. */
     function renderNegativeAccounts(accounts) {
         list.replaceChildren();
@@ -905,6 +920,7 @@
                     const payload = await requestApiJson(latestCreditReportsUrl, 'Credit report');
                     const {newest, rows, accounts} = getNegativeAccounts(payload);
                     window.__DP_MAX_NEGATIVE_ACCOUNTS__ = accounts;
+                    updateNegativeCounts(accounts);
                     countLabel.textContent = 'Source: API · Latest import: ' +
                         (newest.importedAt || 'date unavailable') + ' · ' +
                         rows.length + ' total accounts · ' + accounts.length + ' negative accounts';
@@ -914,6 +930,7 @@
                     const fallbackAccounts = extractNegativeAccountsFromDom();
                     if (fallbackAccounts.length) {
                         window.__DP_MAX_NEGATIVE_ACCOUNTS__ = fallbackAccounts;
+                        updateNegativeCounts(fallbackAccounts);
                         countLabel.textContent = 'Source: DOM fallback · ' +
                             fallbackAccounts.length + ' explicitly identified negative account(s) · API issue: ' +
                             apiError.message;
@@ -928,6 +945,7 @@
             const fallbackAccounts = extractNegativeAccountsFromDom();
             if (fallbackAccounts.length) {
                 window.__DP_MAX_NEGATIVE_ACCOUNTS__ = fallbackAccounts;
+                updateNegativeCounts(fallbackAccounts);
                 countLabel.textContent = 'Source: DOM fallback · ' +
                     fallbackAccounts.length + ' explicitly identified negative account(s).';
                 renderNegativeAccounts(fallbackAccounts);
@@ -936,6 +954,7 @@
             throw new Error('No credit-report API request has been observed, and no compatible account table with explicit negative indicators was found. Wait for the report to load, then reopen the panel.');
         } catch (error) {
             window.__DP_MAX_NEGATIVE_ACCOUNTS__ = [];
+            updateNegativeCounts([]);
             list.replaceChildren();
             const message = document.createElement('div');
             message.className = 'dpmax-empty';
