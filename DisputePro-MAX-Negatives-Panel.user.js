@@ -236,7 +236,7 @@
             <div id="dpmax-head"><strong>DisputePro MAX · Negative Items</strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
-                <button id="dpmax-copy-table" type="button">Copy All Accounts</button>
+                <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
                 <button id="dpmax-api-table" type="button">API Table (Temporary)</button>
             </div>
             <div id="dpmax-summary">Waiting for API responses…</div>
@@ -251,7 +251,7 @@
         panel.querySelector('#dpmax-api-table').addEventListener('click', loadApiTable);
         list = panel.querySelector('#dpmax-list');
         searchInput = panel.querySelector('#dpmax-search');
-        panel.querySelector('#dpmax-copy-table').addEventListener('click', () => copyTable(getVisibleGroups()));
+        panel.querySelector('#dpmax-copy-table').addEventListener('click', () => copyNegativeItems());
         countLabel = panel.querySelector('#dpmax-summary');
         panel.querySelector('#dpmax-close').addEventListener('click', () => panel.classList.remove('dp-open'));
         searchInput.addEventListener('input', render);
@@ -386,6 +386,7 @@
             }));
             const negativeAccounts = accounts.filter(account => account.isNegative === true ||
                 Object.values(account.bureaus || {}).some(bureau => bureau?.isNegative === true));
+            window.__DP_MAX_NEGATIVE_ACCOUNTS__ = negativeAccounts;
 
             status.textContent = 'Full credit-report response: ' + reports.length + ' report(s) found; using newest import ' +
                 (selectedReport?.importedAt || '(date unavailable)') + ' · ' +
@@ -542,6 +543,82 @@
         if (value === null || value === undefined) return '';
         if (typeof value === 'object') return JSON.stringify(value);
         return String(value);
+    }
+
+    function bureauCode(value) {
+        const raw = String(value || '').toUpperCase();
+        if (raw.includes('EQUIFAX') || raw === 'EQU') return 'EQU';
+        if (raw.includes('EXPERIAN') || raw === 'EXP' || raw === 'EX') return 'EXP';
+        if (raw.includes('TRANSUNION') || raw === 'TU') return 'TU';
+        return '';
+    }
+
+    function negativeType(account, bureauRecords) {
+        const candidates = [
+            account.itemType, account.negativeType, account.accountCategory,
+            account.accountType,
+            ...bureauRecords.flatMap(({data}) => [
+                data.itemType, data.negativeType, data.accountCondition,
+                data.typeDetail, data.accountCategory, data.accountType,
+                data.payStatusText, data.worstPayStatus, data.remarks
+            ])
+        ].filter(Boolean).map(value => String(value).replace(/[_-]+/g, ' ').toLowerCase());
+        const rules = [
+            ['Bankruptcy', /bankrupt/],
+            ['Foreclosure', /foreclos/],
+            ['Repossession', /repossession|repossess/],
+            ['Collection', /collection/],
+            ['Charge Off', /charge.?off|charged.?off/],
+            ['Late Payment', /late payment|past due|days late|delinquen/],
+            ['Public Record', /public record|judgment|tax lien/]
+        ];
+        for (const [label, pattern] of rules) {
+            if (candidates.some(value => pattern.test(value))) return label;
+        }
+        return candidates[0] ? candidates[0].replace(/\\b\\w/g, char => char.toUpperCase()) : 'Negative Item';
+    }
+
+    function copyNegativeItems() {
+        const accounts = window.__DP_MAX_NEGATIVE_ACCOUNTS__ || [];
+        if (!accounts.length) {
+            const button = panel.querySelector('#dpmax-copy-table');
+            button.textContent = 'Load API Table First';
+            setTimeout(() => { button.textContent = 'Copy Negative Items'; }, 1400);
+            return;
+        }
+        const bureauNames = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
+        const blocks = accounts.map(account => {
+            const bureaus = account.bureaus || {};
+            const bureauRecords = bureauNames
+                .filter(name => bureaus[name] && (bureaus[name].isNegative === true || account.isNegative === true))
+                .map(name => ({name, code: bureauCode(name), data: bureaus[name]}))
+                .filter(entry => entry.code);
+            const selected = bureauRecords.length ? bureauRecords : bureauNames
+                .filter(name => bureaus[name])
+                .map(name => ({name, code: bureauCode(name), data: bureaus[name]}));
+            const byNumber = new Map();
+            for (const entry of selected) {
+                const number = String(entry.data.accountNumber || account.accountNumber || '').trim();
+                if (!number) continue;
+                if (!byNumber.has(number)) byNumber.set(number, []);
+                byNumber.get(number).push(entry.code);
+            }
+            const numberLines = [...byNumber.entries()].map(([number, codes]) =>
+                number + '(' + [...new Set(codes)].join(' - ') + ')'
+            );
+            const balance = account.balance ?? selected.find(entry => entry.data.balance !== undefined && entry.data.balance !== null)?.data.balance ?? '—';
+            const type = negativeType(account, selected);
+            const coverage = [...new Set(selected.map(entry => entry.code))];
+            const bureauLabel = coverage.length === 3 ? '3BR' : coverage.join(' - ') || 'Unknown Bureau';
+            return [
+                account.name || selected.find(entry => entry.data.accountName)?.data.accountName || 'Unnamed creditor',
+                ...numberLines,
+                String(balance),
+                bureauLabel + ' - ' + type
+            ].join('\\n');
+        });
+        const button = panel.querySelector('#dpmax-copy-table');
+        copyText(blocks.join('\\n\\n'), button);
     }
 
     function copyTable(groups) {
