@@ -1046,17 +1046,31 @@
 
     function copyActiveView() {
         if (activeView === 'inquiries') {
-            const rows = latestInquiries.map(item => [
-                item.accountName || item.creditorName || 'Unknown creditor',
-                item.bureau || '',
-                inquiryType(item),
-                item.inquiryDate || item.date || item.dateReported || '',
-                item.status || '',
-                item.disputeReason || ''
-            ].join('\t'));
-            const value = ['Creditor\tBureau\tType\tDate\tStatus\tDispute Reason', ...rows].join('\n');
             if (!latestInquiries.length) return;
-            copyText(value, panel.querySelector('#dpmax-copy-table'));
+
+            const bureauOrder = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
+            const grouped = new Map(bureauOrder.map(bureau => [bureau, []]));
+
+            latestInquiries.forEach(item => {
+                const rawBureau = String(item?.bureau || '').trim();
+                const code = bureauCode(rawBureau);
+                const bureau = code === 'EQU' ? 'EQUIFAX' :
+                    code === 'EXP' ? 'EXPERIAN' :
+                    code === 'TU' ? 'TRANSUNION' : rawBureau.toUpperCase();
+                if (!bureau) return;
+                if (!grouped.has(bureau)) grouped.set(bureau, []);
+                const creditor = String(item?.accountName || item?.creditorName || '').trim();
+                const rawDate = item?.inquiryDate || item?.date || item?.dateReported || item?.createdAt || '';
+                const date = normalizeDate(rawDate);
+                if (creditor) grouped.get(bureau).push(creditor + (date ? ' ' + date : ''));
+            });
+
+            const sections = [...grouped.entries()]
+                .filter(([, entries]) => entries.length)
+                .map(([bureau, entries]) => bureau + ':\n' + entries.join('\n'));
+            if (!sections.length) return;
+
+            copyText(sections.join('\n\n'), panel.querySelector('#dpmax-copy-table'));
             return;
         }
         copyNegativeItems();
