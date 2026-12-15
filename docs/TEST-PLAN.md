@@ -1,0 +1,63 @@
+# Manual Regression Test Plan
+
+Run this checklist after changes to endpoint detection, response parsing, fallback extraction, classification, or rendering.
+
+## Test environment
+
+Use a test account or a client record authorized for the task. Avoid putting real consumer information into logs, screenshots, fixtures, or GitHub comments.
+
+## API path
+
+- [ ] Load a client report and confirm the website makes a successful credit-reports request.
+- [ ] Open the Negatives panel.
+- [ ] Confirm the status identifies **Source: API**.
+- [ ] Confirm the newest `importedAt` report is selected.
+- [ ] Confirm historical report snapshots are not counted as separate accounts.
+- [ ] Confirm account-level and bureau-level negative flags are both recognized.
+- [ ] Confirm bureau-specific account numbers remain associated with the correct bureau.
+- [ ] Confirm balance and negative classification display correctly.
+- [ ] Confirm the Copy button exports the same normalized records shown in the panel.
+
+## API failure behavior
+
+Where safely testable, simulate or inspect these conditions without changing production data:
+
+- [ ] No endpoint observed.
+- [ ] HTTP 401/403.
+- [ ] HTTP 404.
+- [ ] HTTP 429.
+- [ ] Request timeout.
+- [ ] Invalid JSON.
+- [ ] Valid JSON with an unexpected response envelope.
+- [ ] Valid report with an empty accounts array.
+
+Expected result: a clear status/error message, then conservative DOM fallback where possible. Never silently present an invalid API response as a valid empty report.
+
+## DOM fallback
+
+- [ ] Confirm a semantic table with account name, account number, and explicit negative evidence is recognized.
+- [ ] Confirm unrelated tables are ignored.
+- [ ] Confirm rows without an account name or account number are ignored.
+- [ ] Confirm rows without explicit negative evidence are ignored.
+- [ ] Confirm the panel status identifies **Source: DOM fallback**.
+- [ ] Confirm the limitation is understood: only rows currently rendered in the page can be extracted.
+
+## Existing feature regression
+
+- [ ] Launcher opens and closes the panel.
+- [ ] Opening the panel automatically loads the latest negative accounts.
+- [ ] Search field and existing panel controls remain present.
+- [ ] API Table still opens and displays account/bureau comparisons and payment history.
+- [ ] Dispute metadata remains separate from credit-report account data.
+- [ ] Copy Negative Items copies the displayed normalized account list.
+- [ ] No duplicate accounts appear from historical imports.
+
+## Release gate
+
+Do not release a version until:
+
+- JavaScript syntax validation passes.
+- The API and fallback paths have been tested on the live application.
+- Existing panel behavior has been regression-tested.
+- Any changed API schema assumptions are documented.
+- No consumer report data or authentication material is included in the commit.
