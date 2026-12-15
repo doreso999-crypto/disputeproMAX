@@ -122,7 +122,27 @@
         if (!newest || !Array.isArray(rows)) {
             throw new Error('Credit-report API schema changed: expected accounts[] in the newest report.');
         }
-        const inquiries = Array.isArray(newest.inquiries) ? newest.inquiries : [];
+        const nativeInquiries = Array.isArray(newest.inquiries) ? newest.inquiries : [];
+        const inquiryDisputes = Array.isArray(newest.disputeItems)
+            ? newest.disputeItems.filter(item =>
+                item && String(item.itemType || '').toUpperCase() === 'INQUIRY')
+            : [];
+        // Merge native inquiries with inquiry dispute records, without collapsing
+        // separate inquiries from the same creditor.
+        const inquiryMap = new Map();
+        for (const item of [...nativeInquiries, ...inquiryDisputes]) {
+            if (!item || typeof item !== 'object') continue;
+            const creditor = String(item.creditorName || item.accountName || '').trim().toLowerCase();
+            const bureau = String(item.bureau || '').trim().toUpperCase();
+            const date = String(item.inquiryDate || item.date || item.dateReported || '').trim();
+            const key = item.id
+                ? 'id:' + String(item.id)
+                : (creditor && bureau && date
+                    ? 'record:' + [creditor, bureau, date].join('|')
+                    : 'anonymous:' + String(inquiryMap.size));
+            if (!inquiryMap.has(key)) inquiryMap.set(key, item);
+        }
+        const inquiries = [...inquiryMap.values()];
         return {reports, newest, rows, inquiries};
     }
 
@@ -896,7 +916,7 @@
     }
 
     function inquiryType(item) {
-        const hardFlag = item?.aiRecommendation?.isHardInquiry ?? item?.isHardInquiry;
+        const hardFlag = item?.aiRecommendation?.isHardInquiry ?? item?.isHardInquiry ?? item?.isHard;
         if (typeof hardFlag === 'boolean') return hardFlag ? 'Hard Inquiry' : 'Soft Inquiry';
         const raw = String(item?.inquiryType || item?.type || '').toLowerCase();
         if (raw.includes('hard')) return 'Hard Inquiry';
@@ -909,7 +929,7 @@
         const query = (searchInput?.value || '').trim().toLowerCase();
         const visible = (Array.isArray(inquiries) ? inquiries : []).filter(item => {
             const searchable = [
-                item?.accountName, item?.bureau, item?.status, item?.disputeReason,
+                item?.accountName, item?.creditorName, item?.bureau, item?.status, item?.disputeReason,
                 item?.inquiryDate, item?.date, item?.dateReported, inquiryType(item)
             ].join(' ').toLowerCase();
             return searchable.includes(query);
@@ -919,7 +939,7 @@
             empty.className = 'dpmax-empty';
             empty.textContent = inquiries.length
                 ? 'No inquiries match your search.'
-                : 'No inquiry records found in reports[].inquiries[] for the newest report.';
+                : 'No inquiry records found in the newest report\'s inquiries or inquiry dispute records.';
             list.appendChild(empty);
             return;
         }
