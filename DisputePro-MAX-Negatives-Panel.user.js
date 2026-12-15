@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.8.0
+// @version      1.8.1
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -344,7 +344,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Negative Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.8.0</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Negative Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.8.1</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -496,8 +496,7 @@
                 __importedAt: selectedReport.importedAt || '',
                 __source: selectedReport.source || ''
             }));
-            const negativeAccounts = accounts.filter(account => account.isNegative === true ||
-                Object.values(account.bureaus || {}).some(bureau => bureau?.isNegative === true));
+            const negativeAccounts = accounts.filter(account => getNegativeBureauEntries(account).length > 0);
             window.__DP_MAX_NEGATIVE_ACCOUNTS__ = negativeAccounts;
 
             status.textContent = 'Full credit-report response: ' + reports.length + ' report(s) found; using newest import ' +
@@ -604,7 +603,7 @@
             if (!negativeAccounts.length) {
                 const note = document.createElement('div');
                 note.style.cssText = 'padding:12px;color:#aab8ca';
-                note.textContent = 'No accounts were marked negative at account or bureau level. The response contains ' + accounts.length + ' accounts.';
+                note.textContent = 'No bureau records contained negative indicators. The response contains ' + accounts.length + ' accounts.';
                 content.appendChild(note);
             }
 
@@ -664,12 +663,12 @@
 
     function negativeType(account, bureauRecords) {
         const candidates = [
-            account.itemType, account.negativeType, account.accountCategory,
-            account.accountType, account.__domNegativeType,
             ...bureauRecords.flatMap(({data}) => [
                 data.itemType, data.negativeType, data.accountCondition,
-                data.typeDetail, data.accountCategory, data.accountType,
-                data.payStatusText, data.worstPayStatus, data.remarks
+                data.condition, data.typeDetail, data.accountCategory,
+                data.accountType, data.payStatusText, data.payStatus,
+                data.paymentStatus, data.worstPayStatus, data.worstStatus,
+                data.remarks, data.comments
             ])
         ].filter(Boolean).map(value => String(value).replace(/[_-]+/g, ' ').toLowerCase());
         const rules = [
@@ -767,10 +766,57 @@
         return output;
     }
 
+    /**
+     * Classify each bureau independently. An account-level negative flag is
+     * deliberately not inherited by bureau records because one tradeline can
+     * be positive at one bureau and negative at another.
+     */
+    function bureauHasNegativeEvidence(bureau) {
+        if (!bureau || typeof bureau !== 'object') return false;
+        if (bureau.isNegative === true) return true;
+
+        const statusFields = [
+            bureau.itemType, bureau.negativeType, bureau.accountCondition,
+            bureau.condition, bureau.typeDetail, bureau.payStatusText,
+            bureau.payStatus, bureau.paymentStatus, bureau.worstPayStatus,
+            bureau.worstStatus, bureau.remarks, bureau.comments
+        ];
+        const negativePattern = /collection|charge.?off|charged.?off|late payment|past due|days late|delinquen|bankrupt|foreclos|repossession|public record|judgment|tax lien/i;
+        if (statusFields.some(value => value !== null && value !== undefined &&
+            negativePattern.test(String(value)))) return true;
+
+        // Positive late-count fields are bureau-specific evidence.
+        const lateFields = ['late30', 'late60', 'late90', 'daysLate', 'pastDue', 'pastDueAmount'];
+        if (lateFields.some(key => {
+            const value = bureau[key];
+            if (typeof value === 'number') return value > 0;
+            if (typeof value === 'string' && value.trim() !== '') {
+                const numeric = Number(value.replace(/[$,]/g, ''));
+                return Number.isFinite(numeric) && numeric > 0;
+            }
+            return false;
+        })) return true;
+
+        // Payment-history evidence is also evaluated only within this bureau.
+        const history = Array.isArray(bureau.history) ? bureau.history : [];
+        return history.some(entry => {
+            const status = String(entry?.status ?? '').trim();
+            return status !== '' && negativePattern.test(status);
+        });
+    }
+
+    function getNegativeBureauEntries(account) {
+        const bureauNames = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
+        const bureaus = account?.bureaus || {};
+        return bureauNames
+            .filter(name => bureauHasNegativeEvidence(bureaus[name]))
+            .map(name => ({code: bureauCode(name), data: bureaus[name]}))
+            .filter(entry => entry.code);
+    }
+
     function getNegativeAccounts(payload) {
         const {reports, newest, rows} = validateCreditReportsPayload(payload);
-        const accounts = rows.filter(account => account.isNegative === true ||
-            Object.values(account.bureaus || {}).some(bureau => bureau?.isNegative === true));
+        const accounts = rows.filter(account => getNegativeBureauEntries(account).length > 0);
         return {reports, newest, rows, accounts, source: 'API'};
     }
 
@@ -780,11 +826,7 @@
     function formatNegativeAccount(account) {
         const bureauNames = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
         const bureaus = account.bureaus || {};
-        const selected = bureauNames
-            .filter(name => bureaus[name] &&
-                (account.isNegative === true || bureaus[name].isNegative === true))
-            .map(name => ({code: bureauCode(name), data: bureaus[name]}))
-            .filter(entry => entry.code);
+        const selected = getNegativeBureauEntries(account);
 
         const bureauNumbers = selected.map(entry => ({
             code: entry.code,
