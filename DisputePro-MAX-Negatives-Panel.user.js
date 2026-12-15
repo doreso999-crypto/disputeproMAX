@@ -216,7 +216,7 @@
             return originalFetch.apply(this, args).then(response => {
                 try {
                     const url = response.url || requestUrl;
-                    captureApiEndpoint(url, requestMethod);
+                    if (response.ok) captureApiEndpoint(url, requestMethod);
                     if (response.ok && classifyApiEndpoint(url)) {
                         response.clone().text().then(body => {
                             try { handleObservedApiResponse(url, JSON.parse(body)); }
