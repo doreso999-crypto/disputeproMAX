@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.8.4
+// @version      1.8.5
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -123,14 +123,18 @@
             throw new Error('Credit-report API schema changed: expected accounts[] in the newest report.');
         }
         const nativeInquiries = Array.isArray(newest.inquiries) ? newest.inquiries : [];
+        const reportDataInquiries = Array.isArray(newest.analysis?.reportData?.inquiries)
+            ? newest.analysis.reportData.inquiries
+            : (Array.isArray(newest.reportData?.inquiries) ? newest.reportData.inquiries : []);
         const inquiryDisputes = Array.isArray(newest.disputeItems)
             ? newest.disputeItems.filter(item =>
                 item && String(item.itemType || '').toUpperCase() === 'INQUIRY')
             : [];
-        // Merge native inquiries with inquiry dispute records, without collapsing
-        // separate inquiries from the same creditor.
+        // SmartCredit stores native inquiries under analysis.reportData.inquiries;
+        // other report versions may expose them at the report root. Merge all
+        // supported locations without collapsing separate inquiries.
         const inquiryMap = new Map();
-        for (const item of [...nativeInquiries, ...inquiryDisputes]) {
+        for (const item of [...nativeInquiries, ...reportDataInquiries, ...inquiryDisputes]) {
             if (!item || typeof item !== 'object') continue;
             const creditor = String(item.creditorName || item.accountName || '').trim().toLowerCase();
             const bureau = String(item.bureau || '').trim().toUpperCase();
