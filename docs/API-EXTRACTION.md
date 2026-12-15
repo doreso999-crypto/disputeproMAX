@@ -45,16 +45,26 @@ The parser supports account arrays at either:
 - `reports[n].analysis.reportData.accounts[]`
 - `reports[n].reportData.accounts[]`
 
-The newest report is selected by `importedAt`. Historical imports are not combined, because they may contain duplicate tradelines from prior snapshots.
+The newest report is selected by `importedAt`. Historical imports are not combined, because they may contain duplicate tradelines from prior snapshots. The selected report must contain an `accounts[]` array at one of the supported paths; an empty array is valid, but a missing or malformed array is an error.
 
 ## Account selection
 
-An account is treated as negative when either condition is true:
+An account is included only when at least one bureau record in `account.bureaus` independently has negative evidence. A bureau-level `isNegative` boolean is authoritative in both directions. An explicit `false` is not overridden by descriptive fields. Account-level `isNegative` does not mark all bureaus negative. If the bureau flag is missing, only documented bureau-specific status, late-count, or payment-history evidence rules may qualify it.
 
-- `account.isNegative === true`
-- At least one bureau record in `account.bureaus` has `isNegative === true`
+## Inquiry source paths
 
-Missing or differently typed flags are not silently treated as true.
+Inquiry records are extracted only from the newest report. Supported locations are:
+
+- `reports[n].inquiries[]` (root-level provider records).
+- `reports[n].analysis.reportData.inquiries[]` (observed SmartCredit structure).
+- `reports[n].reportData.inquiries[]` (alternate report-data structure).
+- `reports[n].disputeItems[]` filtered to `itemType === "INQUIRY"` (case-insensitive).
+
+The parser combines these known locations and deduplicates by record ID, or by creditor/bureau/date when no ID exists. Other item types are excluded. The provider's `source` value is retained as provenance; it is not used to guess an unverified schema.
+
+## Client isolation
+
+The script extracts the client ID from the observed same-origin `/api/clients/{clientId}/...` request path. When a different client ID is observed, client-scoped endpoints, inquiry/account arrays, dispute observations, and counters are reset. Responses and in-flight loads associated with a previous client are ignored. A page-route change also invalidates the current state. The script does not merge account details across cached endpoints or client IDs.
 
 ## API request policy
 
@@ -80,6 +90,8 @@ The script does not add guessed authentication headers or attempt to bypass acce
 | Invalid JSON | Error page, HTML response, or API format change | Inspect response headers and sanitized body shape |
 | Missing `reports[]` | Response envelope changed | Update the validator and fixture |
 | Missing `accounts[]` | Report data path changed | Inspect the newest report object |
+| Inquiries missing for one provider | Provider uses another nesting path or field names | Inspect that provider's sanitized report structure and add a tested adapter/path |
+| Data appears to belong to a previous client | Client navigation or request lifecycle changed | Verify the client ID in the observed URL and confirm state-reset tests pass |
 | Empty account list | Valid report with no accounts, or changed account flags | Verify source response before changing filters |
 
 ## DOM fallback contract
