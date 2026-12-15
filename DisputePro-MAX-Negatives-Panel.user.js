@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.6.0
-// @description  Collect complete DisputePro dispute records from API responses and export every captured field.
+// @version      1.7.0
+// @description  Reads full credit-report account and bureau history data, with dispute metadata.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
 // @run-at       document-start
@@ -22,7 +22,7 @@
     ]);
     let responseCount = 0;
     let matchingPayloads = 0;
-    let panel, list, searchInput, countLabel, latestDisputesUrl = '';
+    let panel, list, searchInput, countLabel, latestDisputesUrl = '', latestCreditReportsUrl = '';
     const API_CACHE = new Map();
 
     const normalizeDate = value => {
@@ -102,6 +102,7 @@
                 try {
                     const url = response.url || String(args[0]?.url || args[0] || '');
                     if (response.ok && /\/api\/clients\/[^/]+\/disputes(?:\?|$)/i.test(url)) latestDisputesUrl = url;
+                    if (response.ok && /\/api\/clients\/[^/]+\/credit-reports(?:\?|$)/i.test(url)) latestCreditReportsUrl = url;
                     if (response.ok && /\/api\//i.test(url)) {
                         response.clone().text().then(text => {
                             try {
@@ -129,6 +130,7 @@
                 if (this.status < 200 || this.status >= 300) return;
                 const url = this.responseURL || this.__dpMaxUrl || '';
                 if (/\/api\/clients\/[^/]+\/disputes(?:\?|$)/i.test(url)) latestDisputesUrl = url;
+                if (/\/api\/clients\/[^/]+\/credit-reports(?:\?|$)/i.test(url)) latestCreditReportsUrl = url;
                 if (!/\/api\//i.test(url)) return;
                 let body = this.responseType === 'json' ? this.response : this.responseText;
                 body = maybeParse(body);
@@ -356,107 +358,151 @@
         const content = document.getElementById('dpmax-api-content');
         modal.classList.add('dp-visible');
         content.replaceChildren();
-        if (!latestDisputesUrl) {
-            status.textContent = 'No /api/clients/{clientId}/disputes request has been observed yet. Open the client disputes page, then try again.';
+
+        if (!latestCreditReportsUrl) {
+            status.textContent = 'No credit-reports request observed yet. Refresh the client report page, wait for it to load, then reopen this table.';
             return;
         }
-        status.textContent = 'Fetching the disputes endpoint directly…';
+
+        status.textContent = 'Fetching the full credit-report endpoint…';
         try {
-            const response = await fetch(latestDisputesUrl, { credentials: 'include' });
-            if (!response.ok) throw new Error('HTTP ' + response.status);
+            const response = await fetch(latestCreditReportsUrl, { credentials: 'include' });
+            if (!response.ok) throw new Error('Credit reports HTTP ' + response.status);
             const payload = await response.json();
-            const records = Array.isArray(payload.disputeItems) ? payload.disputeItems : [];
-            status.textContent = 'Live API response: ' + records.length + ' dispute records · scanning ' + API_CACHE.size + ' captured API responses for matching account details.';
-            if (!records.length) {
-                content.textContent = 'The API response did not contain a disputeItems array with records.';
+            const reports = Array.isArray(payload) ? payload : (Array.isArray(payload.reports) ? payload.reports : []);
+            const reportEntries = reports.map(report => ({
+                report,
+                accounts: report?.analysis?.reportData?.accounts || report?.reportData?.accounts || []
+            }));
+            const accounts = reportEntries.flatMap(entry => entry.accounts.map(account => ({
+                ...account,
+                __reportId: entry.report.id || '',
+                __importedAt: entry.report.importedAt || '',
+                __source: entry.report.source || ''
+            })));
+            const negativeAccounts = accounts.filter(account => account.isNegative === true ||
+                Object.values(account.bureaus || {}).some(bureau => bureau?.isNegative === true));
+
+            status.textContent = 'Full credit-report response: ' + reports.length + ' report(s), ' +
+                accounts.length + ' account(s), ' + negativeAccounts.length + ' negative account(s). ' +
+                'Showing account-level and bureau-specific data from analysis.reportData.accounts[].';
+
+            if (!accounts.length) {
+                content.textContent = 'The response loaded, but no accounts were found at reports[].analysis.reportData.accounts[].';
                 return;
             }
 
-            const groups = new Map();
-            for (const record of records) {
-                const key = accountKey(record);
-                if (!groups.has(key)) groups.set(key, []);
-                groups.get(key).push(record);
-            }
-            const bureauOrder = ['EQUIFAX','EXPERIAN','TRANSUNION'];
-            for (const [key, group] of groups) {
-                const title = document.createElement('div');
-                title.className = 'dpmax-api-title';
-                title.textContent = (group[0].accountName || 'Unnamed account') +
-                    (group[0].accountNumber ? ' · ' + group[0].accountNumber : '');
-                const wrap = document.createElement('section');
-                wrap.className = 'dpmax-api-account';
-                const merged = group.map(mergedAccountRecord);
-                const bureauOrder = ['EQUIFAX','EXPERIAN','TRANSUNION'];
+            const bureauOrder = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
+            const accountFields = [
+                ['Account name', 'name'], ['Account number', 'accountNumber'],
+                ['Account type', 'accountType'], ['Account category', 'accountCategory'],
+                ['Open status', 'isOpen'], ['Negative flag', 'isNegative'],
+                ['Creditor contact', 'creditorContact'], ['Report source', '__source'],
+                ['Imported at', '__importedAt'], ['Credit report ID', '__reportId']
+            ];
+            const bureauFields = [
+                ['Account name', 'accountName'], ['Account number', 'accountNumber'],
+                ['Account type', 'accountType'], ['Type detail', 'typeDetail'],
+                ['Condition', 'accountCondition'], ['Open/closed', 'openClosed'],
+                ['Payment status', 'payStatusText'], ['Worst payment status', 'worstPayStatus'],
+                ['Balance', 'balance'], ['Balance reported', 'balanceReported'],
+                ['Credit limit', 'creditLimit'], ['Credit limit reported', 'creditLimitReported'],
+                ['High balance', 'highBalance'], ['High credit reported', 'highCreditReported'],
+                ['Past due', 'pastDue'], ['Past due reported', 'pastDueReported'],
+                ['30-day lates', 'late30'], ['60-day lates', 'late60'], ['90-day lates', 'late90'],
+                ['Monthly payment', 'monthlyPayment'], ['Monthly payment reported', 'monthlyPaymentReported'],
+                ['Terms', 'terms'], ['Terms in months', 'termsMonths'],
+                ['Date opened', 'dateOpened'], ['Date closed', 'dateClosed'],
+                ['Date reported', 'dateReported'], ['Last payment date', 'lastPaymentDate'],
+                ['Date of first delinquency', 'dateOfFirstDelinquency'],
+                ['Responsibility', 'responsibility'], ['Designator', 'designator'],
+                ['Portfolio type', 'portfolioType'], ['Original creditor', 'originalCreditor'],
+                ['Subscriber code', 'subscriberCode'], ['Negative flag', 'isNegative'],
+                ['Late history reported', 'latesReported'], ['Remarks', 'remarks']
+            ];
+
+            const makeTable = (headers, rows) => {
                 const table = document.createElement('table');
                 table.className = 'dpmax-api-grid';
                 const thead = document.createElement('thead');
-                const headRow = document.createElement('tr');
-                for (const label of ['Field', ...bureauOrder]) {
-                    const th = document.createElement('th'); th.textContent = label; headRow.appendChild(th);
-                }
-                thead.appendChild(headRow); table.appendChild(thead);
+                const trh = document.createElement('tr');
+                headers.forEach(label => { const th = document.createElement('th'); th.textContent = label; trh.appendChild(th); });
+                thead.appendChild(trh); table.appendChild(thead);
                 const tbody = document.createElement('tbody');
-                const rowDefs = [...API_ROW_DEFS];
-                const hiddenKeys = new Set(['id','bureau','accountName','accountNumber','clientId','leadId','creditReportId','createdAt','updatedAt']);
-                for (const record of merged) {
-                    for (const field of Object.keys(record)) {
-                        if (!hiddenKeys.has(field) && !rowDefs.some(def => def[1].includes(field))) rowDefs.push([field,[field]]);
-                    }
-                }
-                const addRow = (label, values) => {
+                rows.forEach(row => {
                     const tr = document.createElement('tr');
-                    const labelCell = document.createElement('td'); labelCell.textContent = label; tr.appendChild(labelCell);
-                    for (const bureau of bureauOrder) {
-                        const td = document.createElement('td');
-                        const recordIndex = merged.findIndex(item => normalizedIdentity(item.bureau) === normalizedIdentity(bureau));
-                        const record = recordIndex >= 0 ? merged[recordIndex] : null;
-                        td.textContent = record ? displayApiValue(values(record, recordIndex)) : '—';
-                        tr.appendChild(td);
-                    }
+                    row.forEach(value => { const td = document.createElement('td'); td.textContent = displayApiValue(value); tr.appendChild(td); });
                     tbody.appendChild(tr);
-                };
-                for (const [label, aliases] of rowDefs) {
-                    addRow(label, record => {
-                        const field = aliases.find(alias => Object.prototype.hasOwnProperty.call(record, alias));
-                        return field ? record[field] : null;
-                    });
-                }
+                });
                 table.appendChild(tbody);
-                wrap.append(title,table);
+                return table;
+            };
 
-                // Payment-history data is rendered automatically when any captured
-                // API response supplies a recognized history property.
-                const historySection = document.createElement('div');
-                historySection.className = 'dpmax-history';
+            const renderFieldComparison = (definitions, account, bureaus) => {
+                const rows = definitions.map(([label, key]) => [
+                    label,
+                    ...bureauOrder.map(code => {
+                        const bureau = bureaus[code];
+                        return bureau && Object.prototype.hasOwnProperty.call(bureau, key) ? bureau[key] : '—';
+                    })
+                ]);
+                return makeTable(['Field', ...bureauOrder], rows);
+            };
+
+            negativeAccounts.forEach((account, index) => {
+                const wrap = document.createElement('section');
+                wrap.className = 'dpmax-api-account';
+                const title = document.createElement('div');
+                title.className = 'dpmax-api-title';
+                title.textContent = (account.name || 'Unnamed account') +
+                    (account.accountNumber ? ' · ' + account.accountNumber : '') +
+                    ' · ' + (account.isOpen ? 'Open' : 'Not marked open');
+                wrap.appendChild(title);
+
+                const accountRows = accountFields.map(([label, key]) => [label, account[key]]);
+                wrap.appendChild(makeTable(['Account-level field', 'Value'], accountRows));
+
+                const bureaus = account.bureaus || {};
+                wrap.appendChild(renderFieldComparison(bureauFields, account, bureaus));
+
                 const historyTitle = document.createElement('div');
                 historyTitle.className = 'dpmax-api-title';
-                historyTitle.textContent = 'Payment history';
-                historySection.appendChild(historyTitle);
-                let historyFound = false;
-                for (let i=0;i<merged.length;i++) {
-                    const history = findHistory(merged[i]);
-                    if (history === null) continue;
-                    historyFound = true;
-                    const bureauTitle = document.createElement('div');
-                    bureauTitle.className = 'dpmax-api-title';
-                    bureauTitle.textContent = group[i].bureau || 'Unknown bureau';
-                    const pre = document.createElement('pre');
-                    pre.style.cssText = 'padding:10px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#dce7f7';
-                    pre.textContent = displayApiValue(history);
-                    historySection.append(bureauTitle,pre);
-                }
-                if (!historyFound) {
-                    const missing = document.createElement('div');
-                    missing.style.cssText = 'padding:10px;color:#aab8ca';
-                    missing.textContent = 'No payment-history field was found in the API responses captured so far.';
-                    historySection.appendChild(missing);
-                }
-                wrap.appendChild(historySection);
+                historyTitle.textContent = 'Monthly payment history';
+                wrap.appendChild(historyTitle);
+                const historyRows = [];
+                bureauOrder.forEach(code => {
+                    const history = Array.isArray(bureaus[code]?.history) ? bureaus[code].history : [];
+                    if (!history.length) {
+                        historyRows.push([code, 'No history supplied']);
+                    } else {
+                        history.forEach(entry => historyRows.push([code, entry.date || '—', entry.status ?? '—']));
+                    }
+                });
+                wrap.appendChild(makeTable(['Bureau', 'Month', 'Reported status'], historyRows));
+
                 content.appendChild(wrap);
+            });
+
+            if (!negativeAccounts.length) {
+                const note = document.createElement('div');
+                note.style.cssText = 'padding:12px;color:#aab8ca';
+                note.textContent = 'No accounts were marked negative at account or bureau level. The response contains ' + accounts.length + ' accounts.';
+                content.appendChild(note);
+            }
+
+            // Keep dispute-specific fields available as a separate data source.
+            if (latestDisputesUrl) {
+                try {
+                    const disputeResponse = await fetch(latestDisputesUrl, { credentials: 'include' });
+                    if (disputeResponse.ok) {
+                        const disputePayload = await disputeResponse.json();
+                        const disputeItems = Array.isArray(disputePayload.disputeItems) ? disputePayload.disputeItems : [];
+                        status.textContent += ' Dispute metadata endpoint also returned ' + disputeItems.length + ' dispute record(s); it remains separate from the credit-report source.';
+                    }
+                } catch (_) {}
             }
         } catch (error) {
-            status.textContent = 'API request failed: ' + error.message;
+            status.textContent = 'Credit-report request failed: ' + error.message;
         }
     }
 
