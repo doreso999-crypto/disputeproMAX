@@ -1041,7 +1041,7 @@
                         countLabel.textContent = 'Source: DOM fallback · ' +
                             fallbackAccounts.length + ' explicitly identified negative account(s) · API issue: ' +
                             apiError.message;
-                        renderNegativeAccounts(fallbackAccounts);
+                        render();
                         return;
                     }
                     throw new Error(apiError.message +
@@ -1058,7 +1058,7 @@
                 updateNegativeCounts(fallbackAccounts);
                 countLabel.textContent = 'Source: DOM fallback · ' +
                     fallbackAccounts.length + ' explicitly identified negative account(s).';
-                renderNegativeAccounts(fallbackAccounts);
+                render();
                 return;
             }
             throw new Error('No credit-report API request has been observed, and no compatible account table with explicit negative indicators was found. Wait for the report to load, then reopen the panel.');
