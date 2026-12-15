@@ -243,7 +243,7 @@
                 <button id="dpmax-api-table" type="button">API Table (Temporary)</button>
             </div>
             <div id="dpmax-summary">Waiting for API responses…</div>
-            <div id="dpmax-list" aria-live="polite"><div class="dpmax-empty">Click Copy Negative Items to load and display the simplified account cards.</div></div>
+            <div id="dpmax-list" aria-live="polite"><div class="dpmax-empty">Negative accounts will appear automatically when the client report loads.</div></div>
             <div id="dpmax-foot">Exports every field captured from the API, including nested values. One row per bureau record; data stays in this tab.</div>
         `;
         const apiModal = document.createElement('section');
@@ -263,9 +263,20 @@
     }
 
     function cacheApiPayload(url, payload) {
-        // Keep JSON API responses in memory so detail data loaded by the app can
-        // be joined to the negative-item list without opening each account.
+        // Keep API responses for the temporary comparison table.
         API_CACHE.set(url, payload);
+        if (/\\/api\\/clients\\/[^/]+\\/credit-reports(?:\\?|$)/i.test(url)) {
+            const reports = Array.isArray(payload) ? payload : (Array.isArray(payload?.reports) ? payload.reports : []);
+            const newest = reports.slice().sort((a, b) =>
+                new Date(b?.importedAt || 0).getTime() - new Date(a?.importedAt || 0).getTime()
+            )[0];
+            const rows = newest?.analysis?.reportData?.accounts || newest?.reportData?.accounts || [];
+            window.__DP_MAX_NEGATIVE_ACCOUNTS__ = rows.filter(account =>
+                account.isNegative === true ||
+                Object.values(account.bureaus || {}).some(bureau => bureau?.isNegative === true)
+            );
+            render();
+        }
     }
 
     function flattenObjects(value, output = [], seen = new WeakSet(), depth = 0) {
@@ -581,39 +592,15 @@
         return 'Negative Item';
     }
 
-    async function copyNegativeItems() {
-        const button = panel.querySelector('#dpmax-copy-table');
-        button.disabled = true;
-        button.textContent = 'Preparing…';
-
-        try {
-            // Fetch the same full-report source directly. The user does not need
-            // to open API Table (Temporary) before generating the simplified list.
-            let accounts = window.__DP_MAX_NEGATIVE_ACCOUNTS__ || [];
-            if (latestCreditReportsUrl) {
-                const response = await fetch(latestCreditReportsUrl, { credentials: 'include' });
-                if (!response.ok) throw new Error('Credit report request failed: HTTP ' + response.status);
-                const payload = await response.json();
-                const reports = Array.isArray(payload) ? payload : (Array.isArray(payload.reports) ? payload.reports : []);
-                const newest = reports.slice().sort((a, b) =>
-                    new Date(b?.importedAt || 0).getTime() - new Date(a?.importedAt || 0).getTime()
-                )[0];
-                const rows = newest?.analysis?.reportData?.accounts || newest?.reportData?.accounts || [];
-                accounts = rows.filter(account => account.isNegative === true ||
-                    Object.values(account.bureaus || {}).some(bureau => bureau?.isNegative === true));
-                window.__DP_MAX_NEGATIVE_ACCOUNTS__ = accounts;
-            }
-            if (!accounts.length) throw new Error('No negative accounts found. Load the client credit report, then try again.');
-
-            const bureauNames = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
-        const blocks = accounts.map(account => {
+    function buildSimplifiedBlocks(accounts) {
+        const bureauNames = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
+        return accounts.map(account => {
             const bureaus = account.bureaus || {};
             const selected = bureauNames
                 .filter(name => bureaus[name] &&
                     (account.isNegative === true || bureaus[name].isNegative === true))
                 .map(name => ({code: bureauCode(name), data: bureaus[name]}))
                 .filter(entry => entry.code);
-
             const byNumber = new Map();
             for (const entry of selected) {
                 const number = String(entry.data.accountNumber || account.accountNumber || '').trim();
@@ -621,67 +608,76 @@
                 if (!byNumber.has(number)) byNumber.set(number, []);
                 byNumber.get(number).push(entry.code);
             }
-
             const numberLines = [...byNumber.entries()].map(([number, codes]) => {
                 const uniqueCodes = [...new Set(codes)];
-                // Only append bureau labels when the account number differs
-                // between bureaus. A shared number is printed on its own line.
                 return number + (byNumber.size > 1 ? ' (' + uniqueCodes.join(' - ') + ')' : '');
             });
-
             const rawBalance = account.balance ??
                 selected.find(entry => entry.data.balance !== undefined && entry.data.balance !== null)?.data.balance;
             const balance = rawBalance === undefined || rawBalance === null || rawBalance === ''
                 ? 'Balance unavailable'
                 : (typeof rawBalance === 'number'
-                    ? rawBalance.toLocaleString('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 2})
+                    ? rawBalance.toLocaleString('en-US', {style:'currency',currency:'USD',maximumFractionDigits:2})
                     : String(rawBalance));
             const type = negativeType(account, selected);
             const coverage = [...new Set(selected.map(entry => entry.code))];
             const bureauLabel = coverage.length === 3 ? '3BR' : coverage.join(' - ') || 'Unknown Bureau';
-
             return [
                 account.name || selected.find(entry => entry.data.accountName)?.data.accountName || 'Unnamed creditor',
                 ...numberLines,
                 balance,
                 bureauLabel + ' - ' + type
-            ].join('\n');
+            ].join('\\n');
         });
+    }
 
-            const simplifiedText = blocks.join('\n\n').trim();
-            // Render exactly one simplified card for each negative account.
-            list.replaceChildren();
-            accounts.forEach((account, index) => {
-                const card = document.createElement('article');
-                card.className = 'dpmax-simple-card';
-                const name = document.createElement('div');
-                name.className = 'dpmax-simple-name';
-                name.textContent = account.name || 'Unnamed creditor';
-                const details = document.createElement('div');
-                details.className = 'dpmax-simple-lines';
-                details.textContent = (blocks[index] || '').split('\\n').slice(1).join('\\n');
-                card.append(name, details);
-                list.appendChild(card);
-            });
+    function renderSimplifiedCards() {
+        if (!list) return;
+        const accounts = window.__DP_MAX_NEGATIVE_ACCOUNTS__ || [];
+        const blocks = buildSimplifiedBlocks(accounts);
+        window.__DP_MAX_NEGATIVE_TEXT__ = blocks.join('\\n\\n').trim();
+        list.replaceChildren();
+        if (!accounts.length) {
+            const empty = document.createElement('div');
+            empty.className = 'dpmax-empty';
+            empty.textContent = 'Waiting for the client credit report data…';
+            list.appendChild(empty);
+            return;
+        }
+        accounts.forEach((account, index) => {
+            const card = document.createElement('article');
+            card.className = 'dpmax-simple-card';
+            const details = document.createElement('div');
+            details.className = 'dpmax-simple-lines';
+            // Keep the creditor name inside the text block so the card and copied
+            // output have exactly the same line breaks and account details.
+            details.textContent = blocks[index] || '';
+            card.appendChild(details);
+            list.appendChild(card);
+        });
+    }
 
-            // Copy the same simplified account details shown in the individual cards.
-            await navigator.clipboard.writeText(simplifiedText);
+    async function copyNegativeItems() {
+        const button = panel.querySelector('#dpmax-copy-table');
+        const value = window.__DP_MAX_NEGATIVE_TEXT__ || '';
+        if (!value) {
+            button.textContent = 'No data loaded';
+            setTimeout(() => { button.textContent = 'Copy Negative Items'; }, 1200);
+            return;
+        }
+        button.disabled = true;
+        try {
+            await navigator.clipboard.writeText(value);
             button.textContent = 'Copied';
             button.classList.add('dp-copied');
-            setTimeout(() => {
-                button.textContent = 'Copy Negative Items';
-                button.classList.remove('dp-copied');
-                button.disabled = false;
-            }, 1200);
-        } catch (err) {
+        } catch (error) {
             button.textContent = 'Copy failed';
-            list.replaceChildren();
-            const errorCard = document.createElement('div');
-            errorCard.className = 'dpmax-empty';
-            errorCard.textContent = err.message || 'Unable to load negative accounts.';
-            list.appendChild(errorCard);
-            button.disabled = false;
         }
+        setTimeout(() => {
+            button.textContent = 'Copy Negative Items';
+            button.classList.remove('dp-copied');
+            button.disabled = false;
+        }, 1200);
     }
 
     function copyTable(groups) {
@@ -708,7 +704,7 @@
         if (!list.children.length) {
             const empty = document.createElement('div');
             empty.className = 'dpmax-empty';
-            empty.textContent = 'Click Copy Negative Items to load and display the simplified account cards.';
+            empty.textContent = 'Negative accounts will appear automatically when the client report loads.';
             list.appendChild(empty);
         }
         const button = panel.querySelector('#dpmax-copy-table');
