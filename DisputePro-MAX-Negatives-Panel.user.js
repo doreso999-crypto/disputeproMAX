@@ -30,8 +30,8 @@
     // =========================================================================
     // Reuse the active DisputePro session. Never store credentials or tokens.
     const API_CONFIG = Object.freeze({
-        creditReportsPath: /\/api\/clients\/[^/]+\/credit-reports$/i,
-        disputesPath: /\/api\/clients\/[^/]+\/disputes$/i,
+        creditReportsPath: /\/api\/clients\/[^/]+\/credit-reports\/?$/i,
+        disputesPath: /\/api\/clients\/[^/]+\/disputes\/?$/i,
         requestTimeoutMs: 20000,
         maxCachedResponses: 40
     });
@@ -67,8 +67,9 @@
      * Provides distinct errors for HTTP rejection, timeout, and schema/JSON issues.
      */
     async function requestApiJson(rawUrl, purpose = 'API request') {
-        if (!classifyApiEndpoint(rawUrl)) {
-            throw new Error(purpose + ': URL is not an allowed same-origin API endpoint.');
+        const endpointType = classifyApiEndpoint(rawUrl);
+        if (endpointType !== 'creditReports' && endpointType !== 'disputes') {
+            throw new Error(purpose + ': URL is not an approved credit-report or disputes endpoint.');
         }
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), API_CONFIG.requestTimeoutMs);
@@ -199,6 +200,10 @@
         if (!endpointType) return;
         cacheApiPayload(url, payload);
         if (endpointType === 'disputes') collect(payload);
+        else {
+            responseCount++;
+            updateStatus();
+        }
     }
 
     // Observe the application's fetch/XHR traffic without altering its results.
@@ -483,8 +488,8 @@
             // The endpoint can return multiple historical imports containing the same
             // tradelines. Use only the newest report so historical snapshots are not
             // counted or displayed as additional accounts.
-            const selectedReportAccounts = selectedReport.analysis.reportData.accounts ||
-                selectedReport.reportData.accounts;
+            const selectedReportAccounts = selectedReport?.analysis?.reportData?.accounts ||
+                selectedReport?.reportData?.accounts || [];
             const accounts = selectedReportAccounts.map(account => ({
                 ...account,
                 __reportId: selectedReport.id || '',
