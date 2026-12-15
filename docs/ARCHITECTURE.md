@@ -17,7 +17,7 @@ DisputePro page
     +--> Fetch/XHR observer
     |       |
     |       +--> Capture same-origin credit-reports/disputes endpoint URLs
-    |       +--> Cache a bounded number of observed API payloads
+    |       +--> Scope endpoint observations to the active client ID
     |
     +--> Negatives panel opened
             |
@@ -49,7 +49,7 @@ The userscript is intentionally kept as one file for straightforward Tampermonke
 | Module | Responsibilities |
 |---|---|
 | 01 — API configuration and request lifecycle | Endpoint allow-list, same-origin checks, timeout, authenticated JSON requests, schema validation |
-| 02 — API response observation | Passive fetch/XHR observation, endpoint capture, bounded response cache |
+| 02 — API response observation | Passive fetch/XHR observation, active-client endpoint capture, client-scoped dispute state |
 | 03 — Conservative DOM fallback | Semantic table inspection with strict column and negative-evidence requirements |
 | 04 — Classification and presentation | Bureau normalization, negative-type classification, account formatting, card rendering, copy |
 | 05 — Application bootstrap | Launcher, panel initialization, page startup |
@@ -64,8 +64,10 @@ API and DOM records are never merged. Mixing sources could create duplicates or 
 
 ## State and privacy
 
-- Endpoint URLs, API response cache, and account records exist in page memory only.
-- API cache is bounded by `API_CONFIG.maxCachedResponses`.
+- Endpoint URLs and report records exist in page memory only.
+- Client-specific state is cleared when the observed API client ID changes or the page route changes.
+- Responses from a previously active client are ignored. In-flight report loads are guarded by a client-generation counter so an older response cannot overwrite the new client's view.
+- The unused cross-endpoint payload cache and heuristic record-merging path are removed; account details are read from the selected report only.
 - Requests use `credentials: 'include'` to reuse the current authenticated session.
 - Requests are restricted to recognized same-origin DisputePro credit-report and disputes endpoints.
 - No credentials, authorization headers, cookies, or consumer report contents should be logged.
@@ -87,15 +89,19 @@ Do not silently convert an invalid API response into an empty account list. An e
 
 ## Change discipline
 
-When the website changes:
+When the website or a credit-monitoring provider changes:
 
 1. Inspect the Network request and response first.
 2. Confirm the endpoint still belongs to the current user's authorized session.
 3. Capture a sanitized response shape (remove names, account numbers, IDs, dates, and all other consumer data).
 4. Update endpoint detection or the response adapter in one place.
-5. Add a regression fixture using synthetic values.
-6. Run the manual test plan.
-7. Only then change the production userscript version.
+5. Add provider-specific synthetic regression fixtures.
+6. Run the automated test suite and manual test plan.
+7. Only then change the userscript version.
+
+## Automated verification
+
+The repository runs Node's built-in test runner through GitHub Actions on pushes and pull requests. Tests execute the actual userscript's extraction, classification, and export functions in a browser-like stub environment. They do not replace live DisputePro testing.
 
 ## Known limitations
 
