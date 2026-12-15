@@ -127,15 +127,15 @@ test('SmartCredit nested inquiries are extracted and historical imports are igno
             report({
                 source: 'SmartCredit',
                 analysis: {reportData: {accounts: [], inquiries: [
-                    {date: '2026-04-01', bureau: 'TRANSUNION', isHard: true, creditorName: 'CB/INDIGO'},
-                    {date: '2026-04-01', bureau: 'TRANSUNION', isHard: true, creditorName: 'TBOM/MILESTO'}
+                    {date: '2030-04-01', bureau: 'TRANSUNION', isHard: true, creditorName: 'SYNTHETIC BANK A'},
+                    {date: '2030-04-01', bureau: 'TRANSUNION', isHard: true, creditorName: 'SYNTHETIC BANK B'}
                 ]}}
             })
         ]
     };
     const parsed = api.validateCreditReportsPayload(payload);
     assert.equal(parsed.newest.source, 'SmartCredit');
-    assert.deepEqual(Array.from(parsed.inquiries, item => item.creditorName), ['CB/INDIGO', 'TBOM/MILESTO']);
+    assert.deepEqual(Array.from(parsed.inquiries, item => item.creditorName), ['SYNTHETIC BANK A', 'SYNTHETIC BANK B']);
 });
 
 test('IdentityIQ root inquiries and inquiry dispute items are supported; non-inquiries are excluded', () => {
@@ -207,7 +207,7 @@ test('bureau negative evidence is independent and explicit false is authoritativ
 test('negative account formatting contains real line breaks', () => {
     const {api} = createHarness();
     const formatted = api.formatNegativeAccount({
-        name: 'AMERICAN EXPRESS',
+        name: 'SYNTHETIC CREDITOR ALPHA',
         balance: 23546,
         bureaus: {
             EXPERIAN: {isNegative: true, accountNumber: '349993238057'},
@@ -215,7 +215,7 @@ test('negative account formatting contains real line breaks', () => {
             TRANSUNION: {isNegative: false}
         }
     });
-    assert.match(formatted.text, /AMERICAN EXPRESS\n/);
+    assert.match(formatted.text, /SYNTHETIC CREDITOR ALPHA\n/);
     assert.ok(formatted.text.includes('\n$23,546.00'));
     assert.ok(!formatted.text.includes('\\n'));
 });
@@ -291,10 +291,10 @@ test('inquiry clipboard export uses actual tabs and newlines', async () => {
     api.setPanel({querySelector() { return button; }});
     api.setActiveView('inquiries');
     api.setLatestInquiries([{
-        creditorName: 'CB/INDIGO',
+        creditorName: 'SYNTHETIC BANK A',
         bureau: 'TRANSUNION',
         isHard: true,
-        date: '2026-04-01'
+        date: '2030-04-01'
     }]);
     api.copyActiveView();
     await Promise.resolve();
@@ -318,12 +318,12 @@ test('Copy Negative Items exports account blocks with real line breaks', async (
     const button = {textContent: 'Copy Negative Items', classList: {add() {}, remove() {}}};
     api.setPanel({querySelector() { return button; }});
     api.setNegativeAccounts([
-        {name: 'AMERICAN EXPRESS', balance: 100, bureaus: {EXPERIAN: {isNegative: true, accountNumber: '111'}}},
-        {name: 'BELL BANK', balance: 200, bureaus: {EQUIFAX: {isNegative: true, accountNumber: '222'}}}
+        {name: 'SYNTHETIC CREDITOR ALPHA', balance: 100, bureaus: {EXPERIAN: {isNegative: true, accountNumber: '111'}}},
+        {name: 'SYNTHETIC CREDITOR BETA', balance: 200, bureaus: {EQUIFAX: {isNegative: true, accountNumber: '222'}}}
     ]);
     await api.copyNegativeItems();
-    assert.ok(harness.clipboardValue.includes('AMERICAN EXPRESS'));
-    assert.ok(harness.clipboardValue.includes('BELL BANK'));
+    assert.ok(harness.clipboardValue.includes('SYNTHETIC CREDITOR ALPHA'));
+    assert.ok(harness.clipboardValue.includes('SYNTHETIC CREDITOR BETA'));
     assert.ok(harness.clipboardValue.includes('\n\n'));
     assert.ok(!harness.clipboardValue.includes('\\n'));
 });
