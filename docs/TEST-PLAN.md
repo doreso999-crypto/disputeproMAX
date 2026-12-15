@@ -55,6 +55,8 @@ Use a test account or a client record authorized for the task. Avoid putting rea
 - [ ] Confirm a late response from client A cannot repopulate B's panel.
 - [ ] Confirm a route change clears captured endpoints and previous client data before the next client request.
 - [ ] Confirm no cross-endpoint account-detail merging occurs.
+- [ ] Confirm passive dispute observations are capped at 500 records.
+- [ ] Confirm a late response from a previous client is ignored after the active client changes.
 
 ## Clipboard integrity
 
