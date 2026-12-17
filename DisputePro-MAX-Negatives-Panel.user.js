@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.8.8
+// @version      1.8.9
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -753,6 +753,52 @@
         return '';
     }
 
+    function hasLatePaymentEvidence(bureau) {
+        if (!bureau || typeof bureau !== 'object') return false;
+
+        // Explicit bureau-level delinquency counters or past-due amounts.
+        // latesReported alone is not proof of a late payment.
+        const lateFields = ['late30', 'late60', 'late90', 'daysLate', 'pastDue', 'pastDueAmount', 'pastDueReported'];
+        const hasPositiveValue = value => {
+            if (typeof value === 'number') return Number.isFinite(value) && value > 0;
+            if (typeof value !== 'string' || !value.trim()) return false;
+            const numeric = Number(value.replace(/[$,]/g, '').trim());
+            return Number.isFinite(numeric) && numeric > 0;
+        };
+        if (lateFields.some(key => hasPositiveValue(bureau[key]))) return true;
+
+        const lateText = /late payment|\\b\\d+\\s+days? late\\b|past due|delinquen|late(?:\\s+|-)payment/i;
+        const statusFields = [
+            bureau.itemType, bureau.negativeType, bureau.accountCondition,
+            bureau.condition, bureau.payStatusText, bureau.payStatus,
+            bureau.paymentStatus, bureau.worstPayStatus, bureau.worstStatus,
+            bureau.remarks, bureau.comments
+        ];
+        if (statusFields.some(value => value !== null && value !== undefined &&
+            lateText.test(String(value)))) return true;
+
+        // Numeric payment-history codes are not mapped without a verified
+        // provider-specific code table. Only explicit textual late statuses count.
+        const history = Array.isArray(bureau.history) ? bureau.history : [];
+        return history.some(entry => {
+            const status = String(entry?.status ?? entry?.paymentStatus ?? entry?.payStatusText ?? '').trim();
+            return status !== '' && lateText.test(status);
+        });
+    }
+
+    function isClosedAccount(account, bureau) {
+        const status = String(bureau?.openClosed ?? account?.openClosed ?? '').trim().toLowerCase();
+        if (/^(closed|close|paid|paid.?closed)$/.test(status)) return true;
+        if (/^(open|active)$/.test(status)) return false;
+
+        if (typeof bureau?.isOpen === 'boolean') return !bureau.isOpen;
+        if (typeof account?.isOpen === 'boolean') return !account.isOpen;
+
+        const closeDate = bureau?.dateClosed ?? account?.dateClosed;
+        return closeDate !== null && closeDate !== undefined &&
+            String(closeDate).trim() !== '' && !/^0{4}-?0{2}-?0{2}$/.test(String(closeDate).trim());
+    }
+
     function negativeType(account, bureauRecords) {
         const candidates = [
             ...bureauRecords.flatMap(({data}) => [
@@ -763,21 +809,25 @@
                 data.remarks, data.comments
             ])
         ].filter(Boolean).map(value => String(value).replace(/[_-]+/g, ' ').toLowerCase());
+
+        // More severe derogatory categories take precedence over late-payment
+        // history when an account has multiple negative indicators.
         const rules = [
             ['Bankruptcy', /bankrupt/],
             ['Foreclosure', /foreclos/],
             ['Repossession', /repossession|repossess/],
             ['Collection', /collection/],
             ['Charge Off', /charge.?off|charged.?off/],
-            ['Late Payment', /late payment|past due|days late|delinquen/],
             ['Public Record', /public record|judgment|tax lien/]
         ];
         for (const [label, pattern] of rules) {
             if (candidates.some(value => pattern.test(value))) return label;
         }
+
+        const lateEntry = bureauRecords.find(({data}) => hasLatePaymentEvidence(data));
+        if (lateEntry) return isClosedAccount(account, lateEntry.data) ? 'LP Closed' : 'LP Open';
         return 'Negative Item';
     }
-
 
     // =========================================================================
     // MODULE 03 — CONSERVATIVE DOM FALLBACK
@@ -808,38 +858,26 @@
             );
             const nameIndex = findColumn([/account name/, /creditor name/, /^creditor$/, /^account$/]);
             const numberIndex = findColumn([/account number/, /account no/, /account #/, /^acct number$/]);
-            const balanceIndex = findColumn([/^balance$/, /current balance/]);
-            const bureauIndex = findColumn([/^bureau$/, /credit bureau/]);
-            const typeIndex = findColumn([/negative type/, /account type/, /account condition/, /^status$/, /remarks/]);
-            const negativeIndex = findColumn([/^negative$/, /is negative/, /negative flag/]);
-            if (nameIndex < 0 || numberIndex < 0 || (typeIndex < 0 && negativeIndex < 0)) continue;
+            const balanceIndex = fi    function bureauHasNegativeEvidence(bureau) {
+        if (!bureau || typeof bureau !== 'object') return false;
 
-            for (const row of table.querySelectorAll('tbody tr')) {
-                const cells = [...row.querySelectorAll('th,td')];
-                if (cells.length <= Math.max(nameIndex, numberIndex)) continue;
-                const valueAt = index => index >= 0 ? String(cells[index]?.textContent || '').trim() : '';
-                const name = valueAt(nameIndex);
-                const accountNumber = valueAt(numberIndex);
-                const typeText = valueAt(typeIndex);
-                const negativeText = valueAt(negativeIndex);
-                const explicitNegative = truthyPattern.test(negativeText);
-                const matchedType = negativePattern.test(typeText) ? typeText :
-                    (negativePattern.test(negativeText) ? negativeText : '');
-                if (!name || !accountNumber || (!explicitNegative && !matchedType)) continue;
+        // Check late-payment evidence before the provider boolean. Some records
+        // expose late counters/history while setting isNegative=false.
+        if (hasLatePaymentEvidence(bureau)) return true;
 
-                const bureau = bureauCode(valueAt(bureauIndex));
-                const key = [normalizedIdentity(name), normalizedIdentity(accountNumber), bureau].join('|');
-                if (seen.has(key)) continue;
-                seen.add(key);
+        // Preserve the provider's explicit flag for other classifications.
+        if (typeof bureau.isNegative === 'boolean') return bureau.isNegative;
 
-                const record = {
-                    name,
-                    accountNumber,
-                    balance: valueAt(balanceIndex),
-                    isNegative: true,
-                    __source: 'DOM fallback',
-                    __domNegativeType: matchedType || (explicitNegative ? 'Negative Item' : ''),
-                    bureaus: {}
+        const statusFields = [
+            bureau.itemType, bureau.negativeType, bureau.accountCondition,
+            bureau.condition, bureau.payStatusText,
+            bureau.payStatus, bureau.paymentStatus, bureau.worstPayStatus,
+            bureau.worstStatus, bureau.remarks, bureau.comments
+        ];
+        const negativePattern = /collection|charge.?off|charged.?off|bankrupt|foreclos|repossession|public record|judgment|tax lien/i;
+        return statusFields.some(value => value !== null && value !== undefined &&
+            negativePattern.test(String(value)));
+    }            bureaus: {}
                 };
                 if (bureau) {
                     const fullName = bureau === 'EQU' ? 'EQUIFAX' :
