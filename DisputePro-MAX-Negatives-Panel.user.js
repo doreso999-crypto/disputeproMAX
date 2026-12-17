@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.21
+// @version      1.9.22
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -1239,7 +1239,7 @@
         const balanceLines = groupedReportedValues(
             data => data.balance ?? data.currentBalance,
             value => typeof value === 'number'
-                ? value.toLocaleString('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 2})
+                ? value.toLocaleString('en-US', {style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2})
                 : String(value).trim().startsWith('$') ? String(value) : '$' + String(value),
             '$ -'
         );
@@ -1266,6 +1266,7 @@
             ...numberLines,
             '----------------',
             ...balanceLines,
+            '----------------',
             ...openedDateLines,
             '-----------------',
             typeLabel
