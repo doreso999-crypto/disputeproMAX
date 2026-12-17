@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.7
+// @version      1.9.8
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -506,7 +506,7 @@
             #dpmax-api-content{overflow:auto;padding:12px} .dpmax-api-account{margin-bottom:18px;border:1px solid #384456;border-radius:8px;overflow:auto}
             .dpmax-api-title{padding:9px 11px;background:#252f3e;font-weight:700;min-width:600px}
             .dpmax-api-grid{border-collapse:collapse;width:100%;min-width:680px;table-layout:fixed} .dpmax-api-grid th,.dpmax-api-grid td{padding:7px 9px;border:1px solid #303b4c;text-align:left;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}
-            .dpmax-api-grid th{background:#222b39;color:#cbd7e7;position:sticky;top:0}.dpmax-api-grid td:first-child{font-weight:600;color:#a9bad0;min-width:130px;width:22%}.dpmax-api-grid th:not(:first-child),.dpmax-api-grid td:not(:first-child){width:26%}.dpmax-inquiry-match{display:inline-block;margin-top:7px;padding:4px 7px;border-radius:5px;font-size:9px;font-weight:750;letter-spacing:.035em}.dpmax-match-connected{background:#18372d;color:#8fd5b2}.dpmax-match-potential{background:#3a3020;color:#e8c77f}.dpmax-match-unconnected{background:#252d39;color:#aab8c9}
+            .dpmax-api-grid th{background:#222b39;color:#cbd7e7;position:sticky;top:0}.dpmax-api-grid td:first-child{font-weight:600;color:#a9bad0;min-width:130px;width:22%}.dpmax-api-grid th:not(:first-child),.dpmax-api-grid td:not(:first-child){width:26%}.dpmax-inquiry-match{display:inline-block;margin-top:7px;padding:4px 7px;border-radius:5px;font-size:9px;font-weight:750;letter-spacing:.035em}.dpmax-match-connected{background:#18372d;color:#8fd5b2}.dpmax-match-unconnected{background:#252d39;color:#aab8c9}
 
             /* Focused overlay and centered application window */
             #dpmax-launcher{z-index:2147483644}
@@ -539,12 +539,16 @@
             .dpmax-diff-card header{display:flex;justify-content:space-between;gap:10px;padding:10px 13px;background:#202b3a;border-bottom:1px solid #354154}
             .dpmax-diff-name{font-weight:700;color:#e4ecf7;overflow-wrap:anywhere}
             .dpmax-diff-tag{flex:none;color:#e9c98a;font-size:10px;font-weight:700}
-            .dpmax-diff-table{width:100%;border-collapse:collapse;font-size:11px}
-            .dpmax-diff-table th,.dpmax-diff-table td{padding:9px 11px;border-bottom:1px solid #2c3849;text-align:left;vertical-align:top;overflow-wrap:anywhere}
-            .dpmax-diff-table th{color:#9fb2ca;background:#1a2431;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
-            .dpmax-diff-table tr:last-child td{border-bottom:0}
-            .dpmax-diff-field{color:#b9c9dc;font-weight:650;min-width:145px}
-            .dpmax-diff-value{color:#edf2f8}
+            /* Shared comparison-table design used by every data table. */
+            .dpmax-diff-table,.dpmax-api-grid{width:100%;border-collapse:collapse;font-size:11px}
+            .dpmax-diff-table th,.dpmax-diff-table td,.dpmax-api-grid th,.dpmax-api-grid td{padding:9px 11px;border:0;border-bottom:1px solid #2c3849;text-align:left;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}
+            .dpmax-diff-table th,.dpmax-api-grid th{color:#9fb2ca;background:#1a2431;font-size:10px;text-transform:uppercase;letter-spacing:.04em;position:sticky;top:0}
+            .dpmax-diff-table tr:last-child td,.dpmax-api-grid tr:last-child td{border-bottom:0}
+            .dpmax-diff-field,.dpmax-api-grid td:first-child{color:#b9c9dc;font-weight:650;min-width:145px}
+            .dpmax-diff-value,.dpmax-api-grid td:not(:first-child){color:#edf2f8}
+            .dpmax-api-grid{min-width:680px;table-layout:fixed}
+            .dpmax-api-grid td:first-child{width:22%}
+            .dpmax-api-grid th:not(:first-child),.dpmax-api-grid td:not(:first-child){width:26%}
             .dpmax-diff-note{padding:12px;color:#9aaabd;font-size:11px;line-height:1.5;border:1px solid #354154;border-radius:8px;margin-bottom:12px}
             #dpmax-api-status{padding:10px 18px;border-bottom:1px solid #303b4c;font-size:11px;line-height:1.6}
             #dpmax-api-content{padding:16px 18px 22px}
@@ -577,10 +581,8 @@
             .dpmax-open-row-negative{background:#301f25;border-color:#78404a;color:#ffd0d5}
 
             .dpmax-inquiry-card-connected{background:#142a25!important;border-color:#28684f!important}
-            .dpmax-inquiry-card-potential{background:#30291b!important;border-color:#80652e!important}
             .dpmax-inquiry-card-unconnected{background:#301f25!important;border-color:#78404a!important}
             .dpmax-match-connected{background:#1d6548;color:#c0f3d9}
-            .dpmax-match-potential{background:#76551d;color:#ffdf9a}
             .dpmax-match-unconnected{background:#773440;color:#ffd0d5}
             @media(max-width:640px){#dpmax-panel{width:calc(100vw - 20px);max-height:92vh}#dpmax-counts{gap:6px}.dpmax-count-card{padding:8px}.dpmax-count-value{font-size:19px}#dpmax-api-modal{width:calc(100vw - 16px);height:94vh}#dpmax-api-content{padding:10px}}
             @media(prefers-reduced-motion:reduce){#dpmax-backdrop{transition:none}}
@@ -612,7 +614,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.7</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.8</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -1445,7 +1447,7 @@
         }
         matches.sort((a,b) => b.level-a.level);
         if (matches.some(x => x.level >= 2)) return {status:'connected',matches:matches.filter(x => x.level >= 2)};
-        if (matches.length) return {status:'potential',matches};
+        if (matches.length) return {status:'unconnected',matches};
         return {status:'unconnected',matches:[]};
     }
 
@@ -1490,7 +1492,7 @@
         counts.textContent = datedExcluded + ' excluded by date · ' + allItems.length + ' total';
         const sortControls = document.createElement('div');
         sortControls.className = 'dpmax-inquiry-sort';
-        const statusOptions = [['all','All inquiries'],['connected','Connected'],['unconnected','Unconnected'],['potential','Potentially connected']];
+        const statusOptions = [['all','All inquiries'],['connected','Connected'],['unconnected','Unconnected']];
         const currentStatus = statusOptions.find(([value]) => value === inquiryStatusFilter) || statusOptions[0];
         const sortButton = document.createElement('button');
         sortButton.type = 'button';
@@ -1526,7 +1528,7 @@
             return;
         }
 
-        const statusRank = {connected:0,unconnected:1,potential:2};
+        const statusRank = {connected:0,unconnected:1};
         const relationshipByInquiry = new Map();
         const classifiedVisible = visible.map(item => {
             const relationship = matchInquiryToOpenAccount(item);
@@ -1580,7 +1582,7 @@
 
                 const marker=document.createElement('div');
                 marker.className='dpmax-inquiry-match dpmax-match-'+relationship.status;
-                marker.textContent=relationship.status==='connected'?'CONNECTED TO OPEN ACCOUNT':relationship.status==='potential'?'POTENTIAL OPEN-ACCOUNT MATCH':'UNCONNECTED';
+                marker.textContent=relationship.status==='connected'?'CONNECTED TO OPEN ACCOUNT':'UNCONNECTED';
                 if(relationship.matches.length)marker.title=relationship.matches.map(x=>x.name+' ('+x.bureau+') · '+x.reason).join(' | ');
                 card.append(name,dateLine,marker);
                 section.appendChild(card);
