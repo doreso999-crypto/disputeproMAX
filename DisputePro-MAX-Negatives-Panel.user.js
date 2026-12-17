@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.23
+// @version      1.9.24
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -428,7 +428,7 @@
         return originalXhrSend.apply(this, args);
     };
 
-    function copyText(value, button) {
+    function copyText(value, button, html = '') {
         if (!value) return;
         const done = () => {
             const previous = button.textContent;
@@ -439,9 +439,37 @@
                 button.classList.remove('dp-copied');
             }, 1000);
         };
-        if (navigator.clipboard?.writeText) {
+        if (html && navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
+            const item = new ClipboardItem({
+                'text/plain': new Blob([value], {type: 'text/plain'}),
+                'text/html': new Blob([html], {type: 'text/html'})
+            });
+            navigator.clipboard.write([item]).then(done).catch(() => {
+                if (navigator.clipboard?.writeText) navigator.clipboard.writeText(value).then(done).catch(() => legacyCopy(value, done));
+                else legacyCopy(value, done);
+            });
+        } else if (navigator.clipboard?.writeText) {
             navigator.clipboard.writeText(value).then(done).catch(() => legacyCopy(value, done));
         } else legacyCopy(value, done);
+    }
+
+    function escapeClipboardHtml(value) {
+        return String(value).replace(/[&<>"']/g, character => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[character]);
+    }
+
+    function negativeAccountsClipboard(accounts, extraLine = '') {
+        const plain = [];
+        const rich = [];
+        accounts.forEach(account => {
+            const formatted = formatNegativeAccount(account);
+            const lines = [formatted.name, ...(extraLine ? [extraLine(account)] : []), ...formatted.details.split('\n')];
+            plain.push(lines.join('\n'));
+            rich.push('<p><strong>' + escapeClipboardHtml(formatted.name) + '</strong><br>' +
+                lines.slice(1).map(escapeClipboardHtml).join('<br>') + '</p>');
+        });
+        return {plain: plain.join('\n\n'), html: '<html><body>' + rich.join('') + '</body></html>'};
     }
 
     function legacyCopy(value, done) {
@@ -1818,11 +1846,10 @@
 
     function copyActiveView() {
         if (activeView === 'new-negative-items') {
-            const text = getNewNegativeItems().map(({account,reportedDate}) => {
-                const formatted = formatNegativeAccount(account);
-                return [formatted.name, 'Date reported: ' + reportedDate, formatted.details].join('\n');
-            }).join('\n\n');
-            if (text) copyText(text, panel.querySelector('#dpmax-copy-table'));
+            const items = getNewNegativeItems();
+            const copied = negativeAccountsClipboard(items.map(item => item.account), account =>
+                'Date reported: ' + (items.find(item => item.account === account)?.reportedDate || ''));
+            if (copied.plain) copyText(copied.plain, panel.querySelector('#dpmax-copy-table'), copied.html);
             return;
         }
         if (activeView === 'new-hard-inquiries') {
@@ -2013,11 +2040,16 @@
         button.disabled = true;
         button.textContent = 'Copying…';
         try {
-            const simplifiedText = accounts.map(account => formatNegativeAccount(account).text).join('\n\n');
-            if (navigator.clipboard?.writeText) {
-                await navigator.clipboard.writeText(simplifiedText);
+            const copied = negativeAccountsClipboard(accounts);
+            if (navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
+                await navigator.clipboard.write([new ClipboardItem({
+                    'text/plain': new Blob([copied.plain], {type: 'text/plain'}),
+                    'text/html': new Blob([copied.html], {type: 'text/html'})
+                })]);
+            } else if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(copied.plain);
             } else {
-                legacyCopy(simplifiedText, () => {});
+                legacyCopy(copied.plain, () => {});
             }
             button.textContent = 'Copied';
             button.classList.add('dp-copied');
