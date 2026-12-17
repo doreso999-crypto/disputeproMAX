@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.12
+// @version      1.9.13
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -453,7 +453,7 @@
 
     function updateStatus() {
         const launcher = document.getElementById('dpmax-launcher');
-        if (launcher) launcher.textContent = 'DisputeProMAX v1.9.12';
+        if (launcher) launcher.textContent = 'Click me';
         if (countLabel) {
             countLabel.textContent = STORE.size
                 ? STORE.size + ' unique negative items · ' + responseCount + ' API responses inspected'
@@ -466,7 +466,7 @@
         if (!document.body || document.getElementById('dpmax-launcher')) return;
         const style = document.createElement('style');
         style.textContent = `
-            #dpmax-launcher{position:fixed;right:22px;bottom:22px;z-index:2147483646;border:0;border-radius:999px;padding:12px 17px;background:#2563eb;color:#fff;font:600 13px system-ui,sans-serif;box-shadow:0 5px 22px #0004;cursor:pointer}
+            #dpmax-launcher{position:fixed;right:22px;bottom:22px;z-index:2147483646;border:2px solid transparent;border-radius:999px;padding:12px 19px;background:linear-gradient(135deg,#2563eb,#6d28d9) padding-box,linear-gradient(110deg,#7dd3fc 0%,#fff 18%,#c084fc 38%,#f9a8d4 58%,#7dd3fc 78%,#fff 100%) border-box;background-size:100% 100%,240% 100%;background-position:0 0,0% 50%;color:#fff;font:750 13px system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 5px 22px #0005,0 0 14px #8b5cf655;cursor:pointer;animation:dpmax-border-shimmer 2.8s linear infinite;transition:transform .18s ease,box-shadow .18s ease}#dpmax-launcher:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 8px 26px #0006,0 0 20px #a78bfa99}#dpmax-launcher:active{transform:scale(.97)}@keyframes dpmax-border-shimmer{to{background-position:0 0,240% 50%}}@media(prefers-reduced-motion:reduce){#dpmax-launcher{animation:none}}
             #dpmax-panel{position:fixed;right:22px;bottom:78px;z-index:2147483647;width:min(760px,calc(100vw - 28px));max-height:min(88vh,900px);display:none;flex-direction:column;overflow:hidden;color:#e8edf5;background:#171b24;border:1px solid #343c4b;border-radius:12px;box-shadow:0 12px 42px #0008;font:13px/1.45 system-ui,sans-serif}
             #dpmax-panel.dp-open{display:flex}
             #dpmax-head{display:flex;align-items:center;justify-content:space-between;padding:14px 15px;background:#202633;border-bottom:1px solid #343c4b}
@@ -598,7 +598,7 @@
         const launcher = document.createElement('button');
         launcher.id = 'dpmax-launcher';
         launcher.type = 'button';
-        launcher.textContent = 'DisputeProMAX v1.9.12';
+        launcher.textContent = 'Click me';
         launcher.addEventListener('click', () => {
             const opening = !panel.classList.contains('dp-open');
             panel.classList.toggle('dp-open', opening);
@@ -620,7 +620,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.11</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.13</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -628,7 +628,7 @@
             </div>
             <div id="dpmax-tabs" role="tablist" aria-label="Data categories">
                 <button class="dpmax-tab dp-active" id="dpmax-tab-negatives" type="button" role="tab" aria-selected="true">Negatives</button>
-                <button class="dpmax-tab" id="dpmax-tab-inquiries" type="button" role="tab" aria-selected="false">Inquiries (0)</button>
+                <button class="dpmax-tab" id="dpmax-tab-inquiries" type="button" role="tab" aria-selected="false">Inquiries</button>
                 <button class="dpmax-tab" id="dpmax-tab-open" type="button" role="tab" aria-selected="false">Open Accounts</button>
             </div>
             <div id="dpmax-counts" aria-live="polite">
@@ -1258,7 +1258,7 @@
         const node = panel?.querySelector('#dpmax-inquiry-count');
         if (node) node.textContent = String(count);
         const tab = panel?.querySelector('#dpmax-tab-inquiries');
-        if (tab) tab.textContent = 'Inquiries (' + count + ')';
+        if (tab) tab.textContent = 'Inquiries';
     }
 
     function switchView(view) {
