@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.15
+// @version      1.9.16
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -27,12 +27,8 @@
     let latestInquiries = [];
     let inquiryExcludeFromDate = '';
     let inquiryStatusFilter = 'all';
-    const newHardInquirySince = (() => {
-        const date = new Date();
-        date.setDate(date.getDate() - 35);
-        return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
-    })();
-    let selectedNewHardInquirySince = newHardInquirySince;
+    let selectedNewHardInquirySince = '';
+    let selectedNewNegativeSince = '';
     let latestNegativeAccounts = [];
     let apiAccountsCache = [];
     let openAccountMatchIndex = [];
@@ -626,7 +622,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.15</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.16</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -636,6 +632,7 @@
                 <button class="dpmax-tab dp-active" id="dpmax-tab-negatives" type="button" role="tab" aria-selected="true">Negatives</button>
                 <button class="dpmax-tab" id="dpmax-tab-inquiries" type="button" role="tab" aria-selected="false">Inquiries</button>
                 <button class="dpmax-tab" id="dpmax-tab-new-hard-inquiries" type="button" role="tab" aria-selected="false">New Hard Inquiries</button>
+                <button class="dpmax-tab" id="dpmax-tab-new-negative-items" type="button" role="tab" aria-selected="false">New Negative Items</button>
                 <button class="dpmax-tab" id="dpmax-tab-open" type="button" role="tab" aria-selected="false">Open Accounts</button>
             </div>
             <div id="dpmax-counts" aria-live="polite">
@@ -668,6 +665,7 @@
         panel.querySelector('#dpmax-tab-negatives').addEventListener('click', () => switchView('negatives'));
         panel.querySelector('#dpmax-tab-inquiries').addEventListener('click', () => switchView('inquiries'));
         panel.querySelector('#dpmax-tab-new-hard-inquiries').addEventListener('click', () => switchView('new-hard-inquiries'));
+        panel.querySelector('#dpmax-tab-new-negative-items').addEventListener('click', () => switchView('new-negative-items'));
         panel.querySelector('#dpmax-tab-open').addEventListener('click', () => switchView('open'));
         countLabel = panel.querySelector('#dpmax-summary');
         panel.querySelector('#dpmax-close').addEventListener('click', () => {
@@ -1271,11 +1269,12 @@
     }
 
     function switchView(view) {
-        activeView = ['inquiries','new-hard-inquiries','open'].includes(view) ? view : 'negatives';
+        activeView = ['inquiries','new-hard-inquiries','new-negative-items','open'].includes(view) ? view : 'negatives';
         const tabs = [
             ['negatives', panel.querySelector('#dpmax-tab-negatives')],
             ['inquiries', panel.querySelector('#dpmax-tab-inquiries')],
             ['new-hard-inquiries', panel.querySelector('#dpmax-tab-new-hard-inquiries')],
+            ['new-negative-items', panel.querySelector('#dpmax-tab-new-negative-items')],
             ['open', panel.querySelector('#dpmax-tab-open')]
         ];
         tabs.forEach(([key, tab]) => {
@@ -1283,7 +1282,8 @@
             tab.setAttribute('aria-selected', String(activeView === key));
         });
         const copyButton = panel.querySelector('#dpmax-copy-table');
-        copyButton.textContent = activeView === 'new-hard-inquiries' ? 'Copy New Hard Inquiries' :
+        copyButton.textContent = activeView === 'new-negative-items' ? 'Copy New Negative Items' :
+            activeView === 'new-hard-inquiries' ? 'Copy New Hard Inquiries' :
             activeView === 'inquiries' ? 'Copy Inquiries' :
             activeView === 'open' ? 'Copy Open Accounts' : 'Copy Negative Items';
         render();
@@ -1489,12 +1489,92 @@
         return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0,10);
     }
 
+    function getDateDaysAgo(days) {
+        const date = new Date();
+        date.setHours(0, 0, 0, 0);
+        date.setDate(date.getDate() - days);
+        return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+    }
+
+    function negativeAccountReportedDate(account) {
+        const selected = getNegativeBureauEntries(account);
+        const dates = selected.map(entry => {
+            const raw = entry.data?.dateReported || entry.data?.reportedDate ||
+                account?.dateReported || account?.reportedDate || '';
+            return inquiryDateKey({dateReported: raw});
+        }).filter(Boolean).sort();
+        return dates.length ? dates[dates.length - 1] : '';
+    }
+
+    function getNewNegativeItems() {
+        const cutoff = selectedNewNegativeSince || getDateDaysAgo(35);
+        return (Array.isArray(latestNegativeAccounts) ? latestNegativeAccounts : [])
+            .map(account => ({account, reportedDate: negativeAccountReportedDate(account)}))
+            .filter(entry => entry.reportedDate && entry.reportedDate >= cutoff)
+            .sort((a,b) => b.reportedDate.localeCompare(a.reportedDate));
+    }
+
+    function renderNewNegativeItems() {
+        list.replaceChildren();
+        const controls = document.createElement('div');
+        controls.className = 'dpmax-inquiry-controls';
+        const dateLabel = document.createElement('label');
+        dateLabel.className = 'dpmax-inquiry-cutoff';
+        dateLabel.textContent = 'Last Disputed Date';
+        const dateInput = document.createElement('input');
+        dateInput.type = 'date';
+        dateInput.value = selectedNewNegativeSince;
+        dateInput.max = [new Date().getFullYear(), String(new Date().getMonth() + 1).padStart(2,'0'), String(new Date().getDate()).padStart(2,'0')].join('-');
+        dateInput.setAttribute('aria-label', 'Last disputed date for negative items');
+        dateInput.addEventListener('change', () => {
+            selectedNewNegativeSince = dateInput.value || '';
+            renderNewNegativeItems();
+        });
+        dateLabel.appendChild(dateInput);
+        const results = getNewNegativeItems();
+        const count = document.createElement('div');
+        count.className = 'dpmax-inquiry-counts';
+        count.textContent = results.length + ' new negative items · ' +
+            (selectedNewNegativeSince ? 'reported after ' + selectedNewNegativeSince : 'reported in the last 35 days');
+        controls.append(dateLabel, count);
+        list.appendChild(controls);
+
+        const query = (searchInput?.value || '').trim().toLowerCase();
+        const filtered = results.filter(({account, reportedDate}) => {
+            const formatted = formatNegativeAccount(account);
+            return [formatted.name, formatted.details, reportedDate].join(' ').toLowerCase().includes(query);
+        });
+        if (!filtered.length) {
+            const empty = document.createElement('div');
+            empty.className = 'dpmax-empty';
+            empty.textContent = results.length
+                ? 'No new negative items match your search.'
+                : 'No negative accounts have a reported date within the selected period.';
+            list.appendChild(empty);
+            return;
+        }
+        filtered.forEach(({account, reportedDate}) => {
+            const formatted = formatNegativeAccount(account);
+            const card = document.createElement('article');
+            card.className = 'dpmax-simple-card';
+            const name = document.createElement('div');
+            name.className = 'dpmax-simple-name';
+            name.textContent = formatted.name;
+            const details = document.createElement('div');
+            details.className = 'dpmax-simple-lines';
+            details.textContent = 'Date reported: ' + reportedDate + '\n' + formatted.details;
+            card.append(name, details);
+            list.appendChild(card);
+        });
+    }
+
     function getNewHardInquiries() {
         return (Array.isArray(latestInquiries) ? latestInquiries : []).filter(item => {
             if (inquiryType(item) !== 'Hard Inquiry') return false;
             const date = inquiryDateKey(item);
             // Only inquiries after the last-disputed date are considered new.
-            return Boolean(date) && date > selectedNewHardInquirySince;
+            const cutoff = selectedNewHardInquirySince || getDateDaysAgo(35);
+            return Boolean(date) && date >= cutoff;
         }).sort((a,b) => inquiryDateKey(b).localeCompare(inquiryDateKey(a)));
     }
 
@@ -1511,14 +1591,14 @@
         dateInput.max = [new Date().getFullYear(), String(new Date().getMonth() + 1).padStart(2,'0'), String(new Date().getDate()).padStart(2,'0')].join('-');
         dateInput.setAttribute('aria-label', 'Last disputed date');
         dateInput.addEventListener('change', () => {
-            selectedNewHardInquirySince = dateInput.value || newHardInquirySince;
+            selectedNewHardInquirySince = dateInput.value || '';
             renderNewHardInquiries();
         });
         dateLabel.appendChild(dateInput);
         const results = getNewHardInquiries();
         const count = document.createElement('div');
         count.className = 'dpmax-inquiry-counts';
-        count.textContent = results.length + ' new hard inquiries · after ' + selectedNewHardInquirySince;
+        count.textContent = results.length + ' new hard inquiries · ' + (selectedNewHardInquirySince ? 'after ' + selectedNewHardInquirySince : 'last 35 days');
         controls.append(dateLabel, count);
         list.appendChild(controls);
 
@@ -1721,6 +1801,14 @@
     }
 
     function copyActiveView() {
+        if (activeView === 'new-negative-items') {
+            const text = getNewNegativeItems().map(({account,reportedDate}) => {
+                const formatted = formatNegativeAccount(account);
+                return [formatted.name, 'Date reported: ' + reportedDate, formatted.details].join('\n');
+            }).join('\n\n');
+            if (text) copyText(text, panel.querySelector('#dpmax-copy-table'));
+            return;
+        }
         if (activeView === 'new-hard-inquiries') {
             const bureauOrder = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
             const groups = new Map(bureauOrder.map(bureau => [bureau, []]));
@@ -1947,7 +2035,9 @@
 
     function render() {
         if (!list) return;
-        if (activeView === 'new-hard-inquiries') {
+        if (activeView === 'new-negative-items') {
+            renderNewNegativeItems();
+        } else if (activeView === 'new-hard-inquiries') {
             renderNewHardInquiries();
         } else if (activeView === 'inquiries') {
             renderInquiries(latestInquiries);
@@ -1962,8 +2052,9 @@
             list.appendChild(empty);
         }
         const button = panel.querySelector('#dpmax-copy-table');
-        if (button) button.disabled = activeView === 'new-hard-inquiries'
-            ? getNewHardInquiries().length === 0
+        if (button) button.disabled = activeView === 'new-negative-items'
+            ? getNewNegativeItems().length === 0
+            : activeView === 'new-hard-inquiries' ? getNewHardInquiries().length === 0
             : activeView === 'inquiries' ? latestInquiries.length === 0
             : activeView === 'open' ? getPureOpenAccounts().length === 0
             : !(latestNegativeAccounts || []).length;
