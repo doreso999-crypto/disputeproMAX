@@ -1321,15 +1321,13 @@
             const normalized = normalizeCreditor(account.name);
             const compact = compactCreditor(account.name);
             const tokens = new Set(normalized.split(' ').filter(x => x.length > 2 && !CREDITOR_STOP_WORDS.has(x)));
-            const aliasGroups = new Set();
+            const exactAliasGroups = new Set();
+            const containedAliasGroups = new Set();
             CREDITOR_ALIAS_GROUPS.forEach((aliases, index) => {
-                if (aliases.some(alias => {
-                    const aliasNormalized = normalizeCreditor(alias);
-                    const aliasCompact = compactCreditor(alias);
-                    return compact === aliasCompact || normalized.includes(aliasNormalized);
-                })) aliasGroups.add(index);
+                if (aliases.some(alias => compactCreditor(alias) === compact)) exactAliasGroups.add(index);
+                if (aliases.some(alias => normalized.includes(normalizeCreditor(alias)))) containedAliasGroups.add(index);
             });
-            return {...account, normalized, compact, tokens, aliasGroups};
+            return {...account, normalized, compact, tokens, exactAliasGroups, containedAliasGroups};
         }).filter(account => account.normalized);
     }
 
@@ -1408,13 +1406,12 @@
             }
             if (!level) {
                 for (const group of inquiryAliasGroups) {
-                    if (account.aliasGroups.has(group)) {
+                    if (account.exactAliasGroups.has(group)) {
                         level = 3;
                         reason = 'Known abbreviation / alias';
                         break;
                     }
-                    const aliases = CREDITOR_ALIAS_GROUPS[group];
-                    if (aliases.some(alias => account.normalized.includes(normalizeCreditor(alias)))) {
+                    if (account.containedAliasGroups.has(group)) {
                         level = 2;
                         reason = 'Known creditor alias';
                         break;
