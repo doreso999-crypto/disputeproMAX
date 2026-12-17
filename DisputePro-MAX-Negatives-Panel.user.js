@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.9
+// @version      1.9.10
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -574,8 +574,14 @@
             .dpmax-inquiry-cutoff{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:#c7d4e5;font-size:11px;font-weight:650}
             .dpmax-inquiry-cutoff input{padding:7px 9px;color:#edf4ff;background:#0f1722;border:1px solid #465a73;border-radius:6px;font:12px system-ui;color-scheme:dark}
             .dpmax-inquiry-counts{color:#9eafc4;font-size:10px}
-            .dpmax-inquiry-sort{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:#9eafc4;font-size:10px}
-            .dpmax-inquiry-sort-button{padding:7px 11px;border:1px solid #46566c;border-radius:6px;background:#202b3a;color:#e5edf8;font:650 11px system-ui;cursor:pointer}.dpmax-inquiry-sort-button:hover{background:#2a3a4e;border-color:#7188a5}
+            .dpmax-inquiry-sort{position:relative;display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:#9eafc4;font-size:10px}
+            .dpmax-inquiry-sort-button{padding:7px 11px;border:1px solid #46566c;border-radius:6px;background:#202b3a;color:#e5edf8;font:650 11px system-ui;cursor:pointer}
+            .dpmax-inquiry-sort-button:hover,.dpmax-inquiry-sort-button[aria-expanded="true"]{background:#2a3a4e;border-color:#7188a5}
+            .dpmax-inquiry-sort-menu{position:absolute;z-index:20;right:0;top:calc(100% + 5px);min-width:180px;padding:5px;background:#1b2635;border:1px solid #46566c;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+            .dpmax-inquiry-sort-menu[hidden]{display:none}
+            .dpmax-inquiry-sort-option{display:block;width:100%;padding:9px 10px;border:0;border-radius:5px;background:transparent;color:#dce6f3;text-align:left;font:600 11px system-ui;cursor:pointer}
+            .dpmax-inquiry-sort-option:hover{background:#2a3a4e}
+            .dpmax-inquiry-sort-option[aria-checked="true"]{color:#a9d8c1;background:#203b34}
             .dpmax-open-row{display:block;min-width:0;margin:0 0 7px;padding:12px 13px;border:1px solid;border-radius:8px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
             .dpmax-open-row-positive{background:#142a25;border-color:#28684f;color:#bcebd3}
             .dpmax-open-row-negative{background:#301f25;border-color:#78404a;color:#ffd0d5}
@@ -614,7 +620,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.9</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.10</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -1202,13 +1208,17 @@
     function formatNegativeAccount(account) {
         const selected = getNegativeBureauEntries(account);
 
-        // Preserve the exact account number reported by each negative bureau.
-        // Never collapse identical numbers or substitute the account-level value:
-        // the bureau label must remain visible on every line.
-        const numberLines = selected.map(entry => {
-            const number = String(entry.data?.accountNumber ?? '').trim();
-            return (number || 'Account number unavailable') + ' (' + entry.code + ')';
+        // Combine bureau labels only when their reported account numbers
+        // are exactly identical. Different or truncated values stay separate.
+        const numbersByValue = new Map();
+        selected.forEach(entry => {
+            const number = String(entry.data?.accountNumber ?? '').trim() || 'Account number unavailable';
+            if (!numbersByValue.has(number)) numbersByValue.set(number, []);
+            numbersByValue.get(number).push(entry.code);
         });
+        const numberLines = [...numbersByValue.entries()].map(([number, codes]) =>
+            number + ' (' + codes.join(' - ') + ')'
+        );
 
         const rawBalance = account.balance ??
             selected.find(entry => entry.data.balance !== undefined && entry.data.balance !== null)?.data.balance;
@@ -1496,15 +1506,33 @@
         const sortButton = document.createElement('button');
         sortButton.type = 'button';
         sortButton.className = 'dpmax-inquiry-sort-button';
-        sortButton.textContent = 'Show: ' + currentStatus[1];
-        sortButton.setAttribute('aria-label','Change inquiry filter. Current filter: ' + currentStatus[1]);
-        sortButton.title = 'Click to cycle through inquiry filters';
-        sortButton.addEventListener('click',() => {
-            const currentIndex = statusOptions.findIndex(([value]) => value === inquiryStatusFilter);
-            inquiryStatusFilter = statusOptions[(currentIndex + 1) % statusOptions.length][0];
-            renderInquiries(latestInquiries);
+        sortButton.textContent = 'Show: ' + currentStatus[1] + ' ▾';
+        sortButton.setAttribute('aria-label','Choose inquiry display: ' + currentStatus[1]);
+        sortButton.setAttribute('aria-haspopup','menu');
+        sortButton.setAttribute('aria-expanded','false');
+        const sortMenu = document.createElement('div');
+        sortMenu.className = 'dpmax-inquiry-sort-menu';
+        sortMenu.setAttribute('role','menu');
+        sortMenu.hidden = true;
+        statusOptions.forEach(([value,label]) => {
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.className = 'dpmax-inquiry-sort-option';
+            option.setAttribute('role','menuitemradio');
+            option.setAttribute('aria-checked',String(inquiryStatusFilter === value));
+            option.textContent = (inquiryStatusFilter === value ? '✓ ' : '') + label;
+            option.addEventListener('click',() => {
+                inquiryStatusFilter = value;
+                renderInquiries(latestInquiries);
+            });
+            sortMenu.appendChild(option);
         });
-        sortControls.appendChild(sortButton);
+        sortButton.addEventListener('click',() => {
+            const opening = sortMenu.hidden;
+            sortMenu.hidden = !opening;
+            sortButton.setAttribute('aria-expanded',String(opening));
+        });
+        sortControls.append(sortButton,sortMenu);
         controls.append(cutoffLabel,counts,sortControls);
         list.appendChild(controls);
 
