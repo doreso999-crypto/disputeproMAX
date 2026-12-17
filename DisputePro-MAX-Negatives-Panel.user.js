@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.13
+// @version      1.9.14
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -27,6 +27,12 @@
     let latestInquiries = [];
     let inquiryExcludeFromDate = '';
     let inquiryStatusFilter = 'all';
+    const newHardInquirySince = (() => {
+        const date = new Date();
+        date.setDate(date.getDate() - 35);
+        return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+    })();
+    let selectedNewHardInquirySince = newHardInquirySince;
     let latestNegativeAccounts = [];
     let apiAccountsCache = [];
     let openAccountMatchIndex = [];
@@ -620,7 +626,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.13</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.14</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -629,6 +635,7 @@
             <div id="dpmax-tabs" role="tablist" aria-label="Data categories">
                 <button class="dpmax-tab dp-active" id="dpmax-tab-negatives" type="button" role="tab" aria-selected="true">Negatives</button>
                 <button class="dpmax-tab" id="dpmax-tab-inquiries" type="button" role="tab" aria-selected="false">Inquiries</button>
+                <button class="dpmax-tab" id="dpmax-tab-new-hard-inquiries" type="button" role="tab" aria-selected="false">New Hard Inquiries</button>
                 <button class="dpmax-tab" id="dpmax-tab-open" type="button" role="tab" aria-selected="false">Open Accounts</button>
             </div>
             <div id="dpmax-counts" aria-live="polite">
@@ -660,6 +667,7 @@
         panel.querySelector('#dpmax-copy-table').addEventListener('click', () => copyActiveView());
         panel.querySelector('#dpmax-tab-negatives').addEventListener('click', () => switchView('negatives'));
         panel.querySelector('#dpmax-tab-inquiries').addEventListener('click', () => switchView('inquiries'));
+        panel.querySelector('#dpmax-tab-new-hard-inquiries').addEventListener('click', () => switchView('new-hard-inquiries'));
         panel.querySelector('#dpmax-tab-open').addEventListener('click', () => switchView('open'));
         countLabel = panel.querySelector('#dpmax-summary');
         panel.querySelector('#dpmax-close').addEventListener('click', () => {
@@ -1227,8 +1235,9 @@
                 : number + ' (' + [...new Set(codes)].join(' - ') + ')'
         );
 
-        const rawBalance = account.balance ??
-            selected.find(entry => entry.data.balance !== undefined && entry.data.balance !== null)?.data.balance;
+        // selected is ordered Equifax, Experian, TransUnion.
+        const rawBalance = selected.find(entry => entry.data.balance !== undefined &&
+            entry.data.balance !== null && entry.data.balance !== '')?.data.balance ?? account.balance;
         const balance = rawBalance === undefined || rawBalance === null || rawBalance === ''
             ? 'Balance unavailable'
             : (typeof rawBalance === 'number'
@@ -1262,10 +1271,11 @@
     }
 
     function switchView(view) {
-        activeView = ['inquiries','open'].includes(view) ? view : 'negatives';
+        activeView = ['inquiries','new-hard-inquiries','open'].includes(view) ? view : 'negatives';
         const tabs = [
             ['negatives', panel.querySelector('#dpmax-tab-negatives')],
             ['inquiries', panel.querySelector('#dpmax-tab-inquiries')],
+            ['new-hard-inquiries', panel.querySelector('#dpmax-tab-new-hard-inquiries')],
             ['open', panel.querySelector('#dpmax-tab-open')]
         ];
         tabs.forEach(([key, tab]) => {
@@ -1273,7 +1283,8 @@
             tab.setAttribute('aria-selected', String(activeView === key));
         });
         const copyButton = panel.querySelector('#dpmax-copy-table');
-        copyButton.textContent = activeView === 'inquiries' ? 'Copy Inquiries' :
+        copyButton.textContent = activeView === 'new-hard-inquiries' ? 'Copy New Hard Inquiries' :
+            activeView === 'inquiries' ? 'Copy Inquiries' :
             activeView === 'open' ? 'Copy Open Accounts' : 'Copy Negative Items';
         render();
     }
@@ -1478,6 +1489,89 @@
         return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0,10);
     }
 
+    function getNewHardInquiries() {
+        return (Array.isArray(latestInquiries) ? latestInquiries : []).filter(item => {
+            if (inquiryType(item) !== 'Hard Inquiry') return false;
+            const date = inquiryDateKey(item);
+            // Only inquiries after the last-disputed date are considered new.
+            return Boolean(date) && date > selectedNewHardInquirySince;
+        }).sort((a,b) => inquiryDateKey(b).localeCompare(inquiryDateKey(a)));
+    }
+
+    function renderNewHardInquiries() {
+        list.replaceChildren();
+        const controls = document.createElement('div');
+        controls.className = 'dpmax-inquiry-controls';
+        const dateLabel = document.createElement('label');
+        dateLabel.className = 'dpmax-inquiry-cutoff';
+        dateLabel.textContent = 'Last Disputed Date';
+        const dateInput = document.createElement('input');
+        dateInput.type = 'date';
+        dateInput.value = selectedNewHardInquirySince;
+        dateInput.max = [new Date().getFullYear(), String(new Date().getMonth() + 1).padStart(2,'0'), String(new Date().getDate()).padStart(2,'0')].join('-');
+        dateInput.setAttribute('aria-label', 'Last disputed date');
+        dateInput.addEventListener('change', () => {
+            selectedNewHardInquirySince = dateInput.value || newHardInquirySince;
+            renderNewHardInquiries();
+        });
+        dateLabel.appendChild(dateInput);
+        const results = getNewHardInquiries();
+        const count = document.createElement('div');
+        count.className = 'dpmax-inquiry-counts';
+        count.textContent = results.length + ' new hard inquiries · after ' + selectedNewHardInquirySince;
+        controls.append(dateLabel, count);
+        list.appendChild(controls);
+
+        const query = (searchInput?.value || '').trim().toLowerCase();
+        const filtered = results.filter(item => [
+            item?.accountName, item?.creditorName, item?.bureau, inquiryDateKey(item)
+        ].join(' ').toLowerCase().includes(query));
+        if (!filtered.length) {
+            const empty = document.createElement('div');
+            empty.className = 'dpmax-empty';
+            empty.textContent = results.length
+                ? 'No new hard inquiries match your search.'
+                : 'No hard inquiries were found after the selected last-disputed date.';
+            list.appendChild(empty);
+            return;
+        }
+
+        const bureauOrder = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
+        const groups = new Map();
+        filtered.forEach(item => {
+            const raw = String(item?.bureau || '').trim();
+            const code = bureauCode(raw);
+            const bureau = code === 'EQU' ? 'EQUIFAX' : code === 'EXP' ? 'EXPERIAN' :
+                code === 'TU' ? 'TRANSUNION' : raw.toUpperCase() || 'BUREAU UNAVAILABLE';
+            if (!groups.has(bureau)) groups.set(bureau, []);
+            groups.get(bureau).push(item);
+        });
+        [...groups.keys()].sort((a,b) => {
+            const ai = bureauOrder.indexOf(a), bi = bureauOrder.indexOf(b);
+            return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi);
+        }).forEach(bureau => {
+            const section = document.createElement('section');
+            section.className = 'dpmax-inquiry-section';
+            const heading = document.createElement('h3');
+            heading.className = 'dpmax-inquiry-section-title';
+            heading.textContent = bureau;
+            section.appendChild(heading);
+            groups.get(bureau).forEach(item => {
+                const card = document.createElement('article');
+                card.className = 'dpmax-simple-card';
+                const name = document.createElement('div');
+                name.className = 'dpmax-simple-name';
+                name.textContent = String(item?.accountName || item?.creditorName || 'Creditor unavailable');
+                const date = document.createElement('div');
+                date.className = 'dpmax-simple-lines';
+                date.textContent = inquiryDateKey(item) + ' · Hard Inquiry';
+                card.append(name, date);
+                section.appendChild(card);
+            });
+            list.appendChild(section);
+        });
+    }
+
     function inquiryIsBeforeCutoff(item) {
         const key = inquiryDateKey(item);
         return !inquiryExcludeFromDate || (Boolean(key) && key < inquiryExcludeFromDate);
@@ -1627,6 +1721,21 @@
     }
 
     function copyActiveView() {
+        if (activeView === 'new-hard-inquiries') {
+            const bureauOrder = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
+            const groups = new Map(bureauOrder.map(bureau => [bureau, []]));
+            getNewHardInquiries().forEach(item => {
+                const code = bureauCode(String(item?.bureau || '').trim());
+                const bureau = code === 'EQU' ? 'EQUIFAX' : code === 'EXP' ? 'EXPERIAN' : code === 'TU' ? 'TRANSUNION' : '';
+                if (!bureau) return;
+                const creditor = String(item?.accountName || item?.creditorName || '').trim();
+                if (creditor) groups.get(bureau).push(creditor + ' ' + inquiryDateKey(item));
+            });
+            const output = [...groups.entries()].filter(([,rows]) => rows.length)
+                .map(([bureau,rows]) => bureau + ':\\n' + rows.join('\\n')).join('\\n\\n');
+            if (output) copyText(output, panel.querySelector('#dpmax-copy-table'));
+            return;
+        }
         if (activeView === 'open') {
             const rows = getPureOpenAccounts();
             const text = rows.map(item => [
@@ -1838,7 +1947,9 @@
 
     function render() {
         if (!list) return;
-        if (activeView === 'inquiries') {
+        if (activeView === 'new-hard-inquiries') {
+            renderNewHardInquiries();
+        } else if (activeView === 'inquiries') {
             renderInquiries(latestInquiries);
         } else if (activeView === 'open') {
             renderOpenAccounts();
@@ -1851,8 +1962,9 @@
             list.appendChild(empty);
         }
         const button = panel.querySelector('#dpmax-copy-table');
-        if (button) button.disabled = activeView === 'inquiries'
-            ? latestInquiries.length === 0
+        if (button) button.disabled = activeView === 'new-hard-inquiries'
+            ? getNewHardInquiries().length === 0
+            : activeView === 'inquiries' ? latestInquiries.length === 0
             : activeView === 'open' ? getPureOpenAccounts().length === 0
             : !(latestNegativeAccounts || []).length;
     }
