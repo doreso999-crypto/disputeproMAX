@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.4
+// @version      1.9.5
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -605,7 +605,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.4</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.5</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -614,6 +614,7 @@
             <div id="dpmax-tabs" role="tablist" aria-label="Data categories">
                 <button class="dpmax-tab dp-active" id="dpmax-tab-negatives" type="button" role="tab" aria-selected="true">Negatives</button>
                 <button class="dpmax-tab" id="dpmax-tab-inquiries" type="button" role="tab" aria-selected="false">Inquiries (0)</button>
+                <button class="dpmax-tab" id="dpmax-tab-open" type="button" role="tab" aria-selected="false">Open Accounts (0)</button>
             </div>
             <div id="dpmax-counts" aria-live="polite">
                 <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-account-count">—</span><span class="dpmax-count-label">Negative Accounts</span></div>
@@ -644,6 +645,7 @@
         panel.querySelector('#dpmax-copy-table').addEventListener('click', () => copyActiveView());
         panel.querySelector('#dpmax-tab-negatives').addEventListener('click', () => switchView('negatives'));
         panel.querySelector('#dpmax-tab-inquiries').addEventListener('click', () => switchView('inquiries'));
+        panel.querySelector('#dpmax-tab-open').addEventListener('click', () => switchView('open'));
         countLabel = panel.querySelector('#dpmax-summary');
         panel.querySelector('#dpmax-close').addEventListener('click', () => {
             panel.classList.remove('dp-open');
@@ -1234,15 +1236,19 @@
     }
 
     function switchView(view) {
-        activeView = view === 'inquiries' ? 'inquiries' : 'negatives';
-        const negativeTab = panel.querySelector('#dpmax-tab-negatives');
-        const inquiryTab = panel.querySelector('#dpmax-tab-inquiries');
-        negativeTab.classList.toggle('dp-active', activeView === 'negatives');
-        inquiryTab.classList.toggle('dp-active', activeView === 'inquiries');
-        negativeTab.setAttribute('aria-selected', String(activeView === 'negatives'));
-        inquiryTab.setAttribute('aria-selected', String(activeView === 'inquiries'));
+        activeView = ['inquiries','open'].includes(view) ? view : 'negatives';
+        const tabs = [
+            ['negatives', panel.querySelector('#dpmax-tab-negatives')],
+            ['inquiries', panel.querySelector('#dpmax-tab-inquiries')],
+            ['open', panel.querySelector('#dpmax-tab-open')]
+        ];
+        tabs.forEach(([key, tab]) => {
+            tab.classList.toggle('dp-active', activeView === key);
+            tab.setAttribute('aria-selected', String(activeView === key));
+        });
         const copyButton = panel.querySelector('#dpmax-copy-table');
-        copyButton.textContent = activeView === 'inquiries' ? 'Copy Inquiries' : 'Copy Negative Items';
+        copyButton.textContent = activeView === 'inquiries' ? 'Copy Inquiries' :
+            activeView === 'open' ? 'Copy Open Accounts' : 'Copy Negative Items';
         render();
     }
 
@@ -1286,17 +1292,76 @@
         const values=[account?.isOpen,account?.openClosed,account?.status,account?.accountStatus,bureau?.isOpen,bureau?.openClosed,bureau?.openStatus,bureau?.accountStatus,bureau?.status];
         return values.some(v=>v===true||/^(open|opened|active)$/i.test(String(v??'').trim()));
     }
-    function getOpenAccountNames(){
-        const result=[];
-        for(const account of apiAccountsCache){
-            for(const code of ['EQUIFAX','EXPERIAN','TRANSUNION']){
-                const bureau=account?.bureaus?.[code];
-                if(!bureau||!accountIsOpen(account,bureau))continue;
-                const name=account.name||account.accountName||bureau.accountName||bureau.creditorName||'';
-                if(name)result.push({name:String(name),bureau:code});
+    // Require an explicit open status and reject every derogatory classification.
+    // This excludes collections/charge-offs even when their status field says OPEN.
+    function getPureOpenAccounts() {
+        const result = [];
+        for (const account of apiAccountsCache) {
+            for (const code of ['EQUIFAX','EXPERIAN','TRANSUNION']) {
+                const bureau = account?.bureaus?.[code];
+                if (!bureau || !accountIsOpen(account,bureau)) continue;
+                const classification = negativeType(account,[{code:bureauCode(code),data:bureau}]);
+                if (classification !== 'Negative Item') continue;
+                const name = account.name || account.accountName || bureau.accountName || bureau.creditorName || '';
+                if (name) result.push({name:String(name),bureau:code,account,data:bureau});
             }
         }
         return result;
+    }
+
+    function getOpenAccountNames() {
+        return getPureOpenAccounts().map(({name,bureau}) => ({name,bureau}));
+    }
+
+    function renderOpenAccounts() {
+        list.replaceChildren();
+        const query = (searchInput?.value || '').trim().toLowerCase();
+        const accounts = getPureOpenAccounts().filter(item =>
+            [item.name,item.bureau,item.data.accountNumber,item.data.accountType,
+             item.data.balance,item.data.creditLimit,item.data.dateOpened]
+                .join(' ').toLowerCase().includes(query));
+        const summary = document.createElement('div');
+        summary.className = 'dpmax-inquiry-counts';
+        summary.style.cssText = 'padding:8px 2px 12px;color:#9eafc4;font-size:11px';
+        summary.textContent = accounts.length + ' qualifying open bureau records · collections, charge-offs, and other derogatory classifications excluded';
+        list.appendChild(summary);
+        if (!accounts.length) {
+            const empty = document.createElement('div');
+            empty.className = 'dpmax-empty';
+            empty.textContent = apiAccountsCache.length ? 'No pure open accounts found in the latest report.' :
+                'Open the panel and load the latest credit report to see open accounts.';
+            list.appendChild(empty);
+            return;
+        }
+        for (const code of ['EQUIFAX','EXPERIAN','TRANSUNION']) {
+            const rows = accounts.filter(item => item.bureau === code);
+            if (!rows.length) continue;
+            const heading = document.createElement('div');
+            heading.className = 'dpmax-simple-name';
+            heading.style.cssText = 'margin:12px 2px 7px;padding-bottom:6px;border-bottom:1px solid #394354;color:#aebfd5';
+            heading.textContent = code + ' (' + rows.length + ')';
+            list.appendChild(heading);
+            rows.forEach(item => {
+                const card = document.createElement('article');
+                card.className = 'dpmax-simple-card';
+                const name = document.createElement('div');
+                name.className = 'dpmax-simple-name';
+                name.textContent = item.name;
+                const details = document.createElement('div');
+                details.className = 'dpmax-simple-lines';
+                const fields = [
+                    ['Account #',item.data.accountNumber || item.account.accountNumber],
+                    ['Type',item.data.accountType || item.data.type],
+                    ['Balance',item.data.balance],
+                    ['Credit limit',item.data.creditLimit],
+                    ['Opened',item.data.dateOpened],
+                    ['Reported',item.data.dateReported]
+                ].filter(([,value]) => value !== undefined && value !== null && String(value).trim() !== '');
+                details.textContent = fields.map(([label,value]) => label + ': ' + displayApiValue(value)).join('\n') || 'Open status confirmed';
+                card.append(name,details);
+                list.appendChild(card);
+            });
+        }
     }
     function matchInquiryToOpenAccount(inquiry){
         const name=String(inquiry?.accountName||inquiry?.creditorName||inquiry?.subscriberName||inquiry?.name||'').trim();
@@ -1449,6 +1514,17 @@
     }
 
     function copyActiveView() {
+        if (activeView === 'open') {
+            const rows = getPureOpenAccounts();
+            const text = rows.map(item => [
+                item.bureau, item.name,
+                item.data.accountNumber || item.account.accountNumber || '',
+                item.data.accountType || item.data.type || '',
+                item.data.balance ?? ''
+            ].filter(Boolean).join(' | ')).join('\n');
+            if (text) copyText(text, panel.querySelector('#dpmax-copy-table'));
+            return;
+        }
         if (activeView === 'inquiries') {
             if (!latestInquiries.length) return;
 
@@ -1542,6 +1618,7 @@
                     const payload = await requestApiJson(requestUrl, 'Credit report');
                     if (requestGeneration !== clientGeneration || !isActiveClientUrl(requestUrl)) return;
                     const {newest, rows, accounts, inquiries} = getNegativeAccounts(payload);
+                    apiAccountsCache = rows;
                     latestInquiries = inquiries;
                     updateInquiryCount();
                     latestNegativeAccounts = accounts;
@@ -1649,6 +1726,8 @@
         if (!list) return;
         if (activeView === 'inquiries') {
             renderInquiries(latestInquiries);
+        } else if (activeView === 'open') {
+            renderOpenAccounts();
         } else if (Array.isArray(latestNegativeAccounts)) {
             renderNegativeAccounts(latestNegativeAccounts);
         } else if (!list.children.length) {
@@ -1660,6 +1739,7 @@
         const button = panel.querySelector('#dpmax-copy-table');
         if (button) button.disabled = activeView === 'inquiries'
             ? latestInquiries.length === 0
+            : activeView === 'open' ? getPureOpenAccounts().length === 0
             : !(latestNegativeAccounts || []).length;
     }
 
