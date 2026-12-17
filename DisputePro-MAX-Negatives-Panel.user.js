@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.3
+// @version      1.9.4
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -25,6 +25,7 @@
     let panel, list, searchInput, countLabel, latestDisputesUrl = '', latestCreditReportsUrl = '';
     let activeView = 'negatives';
     let latestInquiries = [];
+    let inquiryExcludeFromDate = '2026-01-01';
     let latestNegativeAccounts = [];
     let apiAccountsCache = [];
     let activeClientId = '';
@@ -556,6 +557,24 @@
             .dpmax-api-grid td:first-child{width:28%;min-width:130px;background:#1b2431;color:#aebed2;font-weight:650}
             .dpmax-api-grid tbody tr:nth-child(even) td:not(:first-child){background:#19212c}
             .dpmax-api-empty{padding:10px 12px;color:#8998ab;font-size:11px}
+            .dpmax-api-grid th{background:#263448!important;color:#e2ebf7;border-bottom:1px solid #50617a}
+            .dpmax-api-grid tbody tr:nth-child(odd) td{background:#182230}
+            .dpmax-api-grid tbody tr:nth-child(even) td{background:#222e3d}
+            .dpmax-api-grid tbody tr:hover td{background:#2a3a4e}
+            .dpmax-api-grid td:first-child{background:#202c3b;color:#d3dfed}
+            .dpmax-api-grid tbody tr:nth-child(even) td:first-child{background:#29384a}
+            .dpmax-inquiry-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 14px;padding:11px 12px;background:#151e2a;border:1px solid #35465b;border-radius:9px}
+            .dpmax-inquiry-cutoff{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:#c7d4e5;font-size:11px;font-weight:650}
+            .dpmax-inquiry-cutoff input{padding:7px 9px;color:#edf4ff;background:#0f1722;border:1px solid #465a73;border-radius:6px;font:12px system-ui;color-scheme:dark}
+            .dpmax-inquiry-counts{color:#9eafc4;font-size:10px}
+            .dpmax-inquiry-legend{display:flex;gap:7px;flex-wrap:wrap}
+            .dpmax-inquiry-legend span{padding:4px 7px;border-radius:5px;font-size:9px;font-weight:750;letter-spacing:.025em}
+            .dpmax-inquiry-card-connected{background:#142a25!important;border-color:#28684f!important}
+            .dpmax-inquiry-card-potential{background:#30291b!important;border-color:#80652e!important}
+            .dpmax-inquiry-card-unconnected{background:#301f25!important;border-color:#78404a!important}
+            .dpmax-match-connected{background:#1d6548;color:#c0f3d9}
+            .dpmax-match-potential{background:#76551d;color:#ffdf9a}
+            .dpmax-match-unconnected{background:#773440;color:#ffd0d5}
             @media(max-width:640px){#dpmax-panel{width:calc(100vw - 20px);max-height:92vh}#dpmax-counts{gap:6px}.dpmax-count-card{padding:8px}.dpmax-count-value{font-size:19px}#dpmax-api-modal{width:calc(100vw - 16px);height:94vh}#dpmax-api-content{padding:10px}}
             @media(prefers-reduced-motion:reduce){#dpmax-backdrop{transition:none}}
         `;
@@ -586,7 +605,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.2</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.4</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -1312,10 +1331,60 @@
         return {status:'unconnected',matches:[]};
     }
 
+    function inquiryDateKey(item) {
+        const raw = String(item?.inquiryDate || item?.date || item?.dateReported || item?.createdAt || '').trim();
+        if (!raw) return '';
+        const iso = raw.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);
+        if (iso) return iso[1] + '-' + iso[2] + '-' + iso[3];
+        const us = raw.match(/^(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4})$/);
+        if (us) return us[3] + '-' + us[1].padStart(2,'0') + '-' + us[2].padStart(2,'0');
+        const parsed = new Date(raw);
+        return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0,10);
+    }
+
+    function inquiryIsBeforeCutoff(item) {
+        const key = inquiryDateKey(item);
+        return !inquiryExcludeFromDate || !key || key < inquiryExcludeFromDate;
+    }
+
     function renderInquiries(inquiries) {
         list.replaceChildren();
         const query = (searchInput?.value || '').trim().toLowerCase();
-        const visible = (Array.isArray(inquiries) ? inquiries : []).filter(item => {
+        const allItems = Array.isArray(inquiries) ? inquiries : [];
+        const datedExcluded = allItems.filter(item => {
+            const key = inquiryDateKey(item);
+            return key && inquiryExcludeFromDate && key >= inquiryExcludeFromDate;
+        }).length;
+        const controls = document.createElement('div');
+        controls.className = 'dpmax-inquiry-controls';
+        const cutoffLabel = document.createElement('label');
+        cutoffLabel.className = 'dpmax-inquiry-cutoff';
+        cutoffLabel.textContent = 'Exclude inquiries on or after';
+        const cutoffInput = document.createElement('input');
+        cutoffInput.type = 'date';
+        cutoffInput.value = inquiryExcludeFromDate;
+        cutoffInput.setAttribute('aria-label','Exclude inquiries on or after this date');
+        cutoffInput.addEventListener('change', () => {
+            inquiryExcludeFromDate = cutoffInput.value || '';
+            renderInquiries(latestInquiries);
+        });
+        cutoffLabel.appendChild(cutoffInput);
+        const legend = document.createElement('div');
+        legend.className = 'dpmax-inquiry-legend';
+        [['Connected','#1d6548','#c0f3d9'],['Potential','#76551d','#ffdf9a'],['Unconnected','#773440','#ffd0d5']].forEach(([label,bg,color]) => {
+            const item = document.createElement('span');
+            item.textContent = label.toUpperCase();
+            item.style.cssText = 'background:'+bg+';color:'+color;
+            legend.appendChild(item);
+        });
+        const counts = document.createElement('div');
+        counts.className = 'dpmax-inquiry-counts';
+        counts.textContent = datedExcluded + ' excluded by date · ' + allItems.length + ' total';
+        controls.append(cutoffLabel,legend,counts);
+        list.appendChild(controls);
+
+        const visible = allItems.filter(item => {
+            if (!inquiryIsBeforeCutoff(item)) return false;
             const searchable = [
                 item?.accountName, item?.creditorName, item?.bureau,
                 item?.inquiryDate, item?.date, item?.dateReported, item?.createdAt
@@ -1359,7 +1428,7 @@
             groups.get(bureau).forEach(item => {
                 const relationship = matchInquiryToOpenAccount(item);
                 const card = document.createElement('article');
-                card.className = 'dpmax-simple-card';
+                card.className = 'dpmax-simple-card dpmax-inquiry-card-' + relationship.status;
 
                 const name = document.createElement('div');
                 name.className = 'dpmax-simple-name';
@@ -1389,7 +1458,8 @@
             const bureauOrder = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
             const grouped = new Map(bureauOrder.map(bureau => [bureau, []]));
 
-            latestInquiries.filter(item => matchInquiryToOpenAccount(item).status === 'unconnected').forEach(item => {
+            latestInquiries.filter(item => inquiryIsBeforeCutoff(item) &&
+                matchInquiryToOpenAccount(item).status === 'unconnected').forEach(item => {
                 const rawBureau = String(item?.bureau || '').trim();
                 const code = bureauCode(rawBureau);
                 const bureau = code === 'EQU' ? 'EQUIFAX' :
