@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.0
+// @version      1.9.1
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -501,6 +501,42 @@
             .dpmax-api-title{padding:9px 11px;background:#252f3e;font-weight:700;min-width:600px}
             .dpmax-api-grid{border-collapse:collapse;width:100%;min-width:680px} .dpmax-api-grid th,.dpmax-api-grid td{padding:7px 9px;border:1px solid #303b4c;text-align:left;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}
             .dpmax-api-grid th{background:#222b39;color:#cbd7e7;position:sticky;top:0}.dpmax-api-grid td:first-child{font-weight:600;color:#a9bad0;min-width:150px}
+
+            /* Focused overlay and centered application window */
+            #dpmax-backdrop{position:fixed;inset:0;z-index:2147483645;background:rgba(5,8,14,.68);backdrop-filter:blur(7px) saturate(.72);-webkit-backdrop-filter:blur(7px) saturate(.72);opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s ease}
+            #dpmax-backdrop.dp-visible{opacity:1;visibility:visible}
+            #dpmax-panel{left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(820px,calc(100vw - 32px));max-height:min(88vh,920px);border-radius:14px;border-color:#394456;box-shadow:0 28px 90px rgba(0,0,0,.58)}
+            #dpmax-head{padding:16px 18px;background:#1d2430}
+            #dpmax-head strong{letter-spacing:.01em}
+            #dpmax-tools{padding:12px 14px;gap:9px}
+            #dpmax-search{background:#111722;border-color:#3b4658}
+            #dpmax-search:focus{border-color:#7298d4;box-shadow:0 0 0 3px rgba(87,133,202,.16)}
+            #dpmax-copy-table,#dpmax-api-table,.dpmax-copy{transition:filter .15s ease,transform .15s ease}
+            #dpmax-copy-table:hover,#dpmax-api-table:hover,.dpmax-copy:hover{filter:brightness(1.12)}
+            #dpmax-tabs{padding-left:14px;gap:6px}
+            .dpmax-tab{border-radius:7px 7px 0 0;padding:8px 13px}
+            #dpmax-counts{padding:12px 14px 3px;gap:10px}
+            .dpmax-count-card{background:#1c2430;border-color:#354154}
+            #dpmax-list{padding:2px 14px 14px}
+            .dpmax-simple-card,.dpmax-item{background:#1c2430;border-color:#354154}
+            #dpmax-api-modal{inset:auto;left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(1120px,calc(100vw - 32px));height:min(88vh,900px);border-radius:14px;box-shadow:0 28px 90px rgba(0,0,0,.62)}
+            #dpmax-api-modal header{padding:15px 18px;background:#1d2430}
+            #dpmax-api-status{padding:10px 18px;border-bottom:1px solid #303b4c;font-size:11px;line-height:1.6}
+            #dpmax-api-content{padding:16px 18px 22px}
+            .dpmax-api-account{margin:0 0 18px;background:#151b25;border:1px solid #354154;border-radius:10px;overflow:hidden}
+            .dpmax-api-title{min-width:0;padding:12px 14px;background:#202a39;font-size:13px;letter-spacing:.01em}
+            .dpmax-api-section{padding:12px 14px 14px;border-top:1px solid #303b4c}
+            .dpmax-api-section-title{margin:0 0 9px;color:#cbd7e7;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em}
+            .dpmax-api-grid{min-width:0;width:100%;border:1px solid #303b4c;border-radius:7px;overflow:hidden;font-size:11px}
+            .dpmax-api-grid th,.dpmax-api-grid td{padding:8px 10px;border:0;border-bottom:1px solid #2a3545;border-right:1px solid #2a3545;white-space:normal;overflow-wrap:anywhere}
+            .dpmax-api-grid tr:last-child td{border-bottom:0}
+            .dpmax-api-grid th:last-child,.dpmax-api-grid td:last-child{border-right:0}
+            .dpmax-api-grid th{position:static;background:#222d3d;color:#d5dfed;font-weight:650}
+            .dpmax-api-grid td:first-child{width:28%;min-width:130px;background:#1b2431;color:#aebed2;font-weight:650}
+            .dpmax-api-grid tbody tr:nth-child(even) td:not(:first-child){background:#19212c}
+            .dpmax-api-empty{padding:10px 12px;color:#8998ab;font-size:11px}
+            @media(max-width:640px){#dpmax-panel{width:calc(100vw - 20px);max-height:92vh}#dpmax-counts{gap:6px}.dpmax-count-card{padding:8px}.dpmax-count-value{font-size:19px}#dpmax-api-modal{width:calc(100vw - 16px);height:94vh}#dpmax-api-content{padding:10px}}
+            @media(prefers-reduced-motion:reduce){#dpmax-backdrop{transition:none}}
         `;
         document.documentElement.appendChild(style);
 
@@ -511,13 +547,25 @@
         launcher.addEventListener('click', () => {
             const opening = !panel.classList.contains('dp-open');
             panel.classList.toggle('dp-open', opening);
+            backdrop.classList.toggle('dp-visible', opening);
             if (opening) loadNegativeItems();
+        });
+
+        const backdrop = document.createElement('div');
+        backdrop.id = 'dpmax-backdrop';
+        backdrop.addEventListener('click', () => {
+            const apiModal = document.getElementById('dpmax-api-modal');
+            if (apiModal.classList.contains('dp-visible')) apiModal.classList.remove('dp-visible');
+            else {
+                panel.classList.remove('dp-open');
+                backdrop.classList.remove('dp-visible');
+            }
         });
 
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.0</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.1</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -539,8 +587,16 @@
         const apiModal = document.createElement('section');
         apiModal.id = 'dpmax-api-modal';
         apiModal.innerHTML = '<header><strong>API Account Table · Temporary</strong><button id="dpmax-api-close" type="button" aria-label="Close">×</button></header><div id="dpmax-api-status">Waiting for the DisputePro disputes API endpoint…</div><div id="dpmax-api-content"></div>';
-        document.body.append(panel, launcher, apiModal);
+        document.body.append(backdrop, panel, launcher, apiModal);
         apiModal.querySelector('#dpmax-api-close').addEventListener('click', () => apiModal.classList.remove('dp-visible'));
+        document.addEventListener('keydown', event => {
+            if (event.key !== 'Escape') return;
+            if (apiModal.classList.contains('dp-visible')) apiModal.classList.remove('dp-visible');
+            else if (panel.classList.contains('dp-open')) {
+                panel.classList.remove('dp-open');
+                backdrop.classList.remove('dp-visible');
+            }
+        });
         panel.querySelector('#dpmax-api-table').addEventListener('click', loadApiTable);
         list = panel.querySelector('#dpmax-list');
         searchInput = panel.querySelector('#dpmax-search');
@@ -548,7 +604,10 @@
         panel.querySelector('#dpmax-tab-negatives').addEventListener('click', () => switchView('negatives'));
         panel.querySelector('#dpmax-tab-inquiries').addEventListener('click', () => switchView('inquiries'));
         countLabel = panel.querySelector('#dpmax-summary');
-        panel.querySelector('#dpmax-close').addEventListener('click', () => panel.classList.remove('dp-open'));
+        panel.querySelector('#dpmax-close').addEventListener('click', () => {
+            panel.classList.remove('dp-open');
+            backdrop.classList.remove('dp-visible');
+        });
         searchInput.addEventListener('input', render);
         updateStatus();
         render();
@@ -613,9 +672,6 @@
             const payload = await requestApiJson(requestUrl, 'Credit reports');
             if (requestGeneration !== clientGeneration || !isActiveClientUrl(requestUrl)) return;
             const {reports, newest: selectedReport} = validateCreditReportsPayload(payload);
-            // The endpoint can return multiple historical imports containing the same
-            // tradelines. Use only the newest report so historical snapshots are not
-            // counted or displayed as additional accounts.
             const selectedReportAccounts = selectedReport?.analysis?.reportData?.accounts ||
                 selectedReport?.reportData?.accounts || [];
             const accounts = selectedReportAccounts.map(account => ({
@@ -627,122 +683,140 @@
             const negativeAccounts = accounts.filter(account => getNegativeBureauEntries(account).length > 0);
             latestNegativeAccounts = negativeAccounts;
 
-            status.textContent = 'Full credit-report response: ' + reports.length + ' report(s) found; using newest import ' +
-                (selectedReport?.importedAt || '(date unavailable)') + ' · ' +
-                accounts.length + ' account(s), ' + negativeAccounts.length + ' negative account(s). ' +
-                'Showing account-level and bureau-specific data from the selected report only.';
+            status.textContent = 'Newest report · ' + (selectedReport?.importedAt || 'date unavailable') +
+                ' · ' + accounts.length + ' accounts · ' + negativeAccounts.length +
+                ' negative accounts · historical imports excluded.';
 
             if (!accounts.length) {
-                content.textContent = 'The response loaded, but no accounts were found at reports[].analysis.reportData.accounts[].';
+                content.textContent = 'The response loaded, but no accounts were found in the selected report.';
                 return;
             }
 
             const bureauOrder = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
-            const accountFields = [
-                ['Account name', 'name'], ['Account number', 'accountNumber'],
-                ['Account type', 'accountType'], ['Account category', 'accountCategory'],
-                ['Open status', 'isOpen'], ['Negative flag', 'isNegative'],
-                ['Creditor contact', 'creditorContact'], ['Report source', '__source'],
-                ['Imported at', '__importedAt'], ['Credit report ID', '__reportId']
+            const sections = [
+                {title:'Account identity', fields:[['Account name','accountName'],['Account number','accountNumber'],['Account type','accountType'],['Type detail','typeDetail'],['Portfolio type','portfolioType'],['Responsibility','responsibility'],['Designator','designator']]},
+                {title:'Account status', fields:[['Account condition','accountCondition'],['Open / closed','openClosed'],['Negative flag','isNegative'],['Payment status','payStatusText'],['Worst payment status','worstPayStatus']]},
+                {title:'Balances and limits', fields:[['Balance','balance'],['Balance reported','balanceReported'],['Credit limit','creditLimit'],['Credit limit reported','creditLimitReported'],['High balance','highBalance'],['High credit reported','highCreditReported'],['Past due','pastDue'],['Past due reported','pastDueReported'],['Monthly payment','monthlyPayment'],['Monthly payment reported','monthlyPaymentReported']]},
+                {title:'Payment history', fields:[['30-day lates','late30'],['60-day lates','late60'],['90-day lates','late90'],['Late history reported','latesReported'],['Terms','terms'],['Terms in months','termsMonths']]},
+                {title:'Dates', fields:[['Date opened','dateOpened'],['Date closed','dateClosed'],['Date reported','dateReported'],['Last payment date','lastPaymentDate'],['First delinquency','dateOfFirstDelinquency']]},
+                {title:'Reporting details', fields:[['Original creditor','originalCreditor'],['Subscriber code','subscriberCode'],['Remarks','remarks']]}
             ];
-            const bureauFields = [
-                ['Account name', 'accountName'], ['Account number', 'accountNumber'],
-                ['Account type', 'accountType'], ['Type detail', 'typeDetail'],
-                ['Condition', 'accountCondition'], ['Open/closed', 'openClosed'],
-                ['Payment status', 'payStatusText'], ['Worst payment status', 'worstPayStatus'],
-                ['Balance', 'balance'], ['Balance reported', 'balanceReported'],
-                ['Credit limit', 'creditLimit'], ['Credit limit reported', 'creditLimitReported'],
-                ['High balance', 'highBalance'], ['High credit reported', 'highCreditReported'],
-                ['Past due', 'pastDue'], ['Past due reported', 'pastDueReported'],
-                ['30-day lates', 'late30'], ['60-day lates', 'late60'], ['90-day lates', 'late90'],
-                ['Monthly payment', 'monthlyPayment'], ['Monthly payment reported', 'monthlyPaymentReported'],
-                ['Terms', 'terms'], ['Terms in months', 'termsMonths'],
-                ['Date opened', 'dateOpened'], ['Date closed', 'dateClosed'],
-                ['Date reported', 'dateReported'], ['Last payment date', 'lastPaymentDate'],
-                ['Date of first delinquency', 'dateOfFirstDelinquency'],
-                ['Responsibility', 'responsibility'], ['Designator', 'designator'],
-                ['Portfolio type', 'portfolioType'], ['Original creditor', 'originalCreditor'],
-                ['Subscriber code', 'subscriberCode'], ['Negative flag', 'isNegative'],
-                ['Late history reported', 'latesReported'], ['Remarks', 'remarks']
+            const accountFields = [
+                ['Account name','name'],['Account number','accountNumber'],['Account type','accountType'],
+                ['Account category','accountCategory'],['Open status','isOpen'],['Negative flag','isNegative'],
+                ['Report source','__source'],['Imported at','__importedAt'],['Credit report ID','__reportId']
             ];
 
             const makeTable = (headers, rows) => {
                 const table = document.createElement('table');
                 table.className = 'dpmax-api-grid';
                 const thead = document.createElement('thead');
-                const trh = document.createElement('tr');
-                headers.forEach(label => { const th = document.createElement('th'); th.textContent = label; trh.appendChild(th); });
-                thead.appendChild(trh); table.appendChild(thead);
+                const headerRow = document.createElement('tr');
+                headers.forEach(label => {
+                    const th = document.createElement('th');
+                    th.scope = 'col';
+                    th.textContent = label;
+                    headerRow.appendChild(th);
+                });
+                thead.appendChild(headerRow);
+                table.appendChild(thead);
                 const tbody = document.createElement('tbody');
                 rows.forEach(row => {
                     const tr = document.createElement('tr');
-                    row.forEach(value => { const td = document.createElement('td'); td.textContent = displayApiValue(value); tr.appendChild(td); });
+                    row.forEach(value => {
+                        const td = document.createElement('td');
+                        td.textContent = displayApiValue(value);
+                        tr.appendChild(td);
+                    });
                     tbody.appendChild(tr);
                 });
                 table.appendChild(tbody);
                 return table;
             };
 
-            const renderFieldComparison = (definitions, account, bureaus) => {
-                const rows = definitions.map(([label, key]) => [
-                    label,
-                    ...bureauOrder.map(code => {
-                        const bureau = bureaus[code];
-                        return bureau && Object.prototype.hasOwnProperty.call(bureau, key) ? bureau[key] : '—';
-                    })
-                ]);
-                return makeTable(['Field', ...bureauOrder], rows);
+            const addSection = (parent, heading, table) => {
+                const section = document.createElement('section');
+                section.className = 'dpmax-api-section';
+                const title = document.createElement('h3');
+                title.className = 'dpmax-api-section-title';
+                title.textContent = heading;
+                section.append(title, table);
+                parent.appendChild(section);
             };
 
-            negativeAccounts.forEach((account, index) => {
-                const wrap = document.createElement('section');
+            const hasValue = value => value !== undefined && value !== null && value !== '';
+            negativeAccounts.forEach(account => {
+                const wrap = document.createElement('article');
                 wrap.className = 'dpmax-api-account';
                 const title = document.createElement('div');
                 title.className = 'dpmax-api-title';
                 title.textContent = (account.name || 'Unnamed account') +
                     (account.accountNumber ? ' · ' + account.accountNumber : '') +
-                    ' · ' + (account.isOpen ? 'Open' : 'Not marked open');
+                    ' · ' + (account.isOpen === true ? 'Open' : account.isOpen === false ? 'Closed' : 'Status not supplied');
                 wrap.appendChild(title);
 
-                const accountRows = accountFields.map(([label, key]) => [label, account[key]]);
-                wrap.appendChild(makeTable(['Account-level field', 'Value'], accountRows));
+                const accountRows = accountFields
+                    .filter(([,key]) => hasValue(account[key]))
+                    .map(([label,key]) => [label,account[key]]);
+                addSection(wrap, 'Account-level information',
+                    makeTable(['Field','Value'], accountRows.length ? accountRows : [['No account-level fields supplied','—']]));
 
                 const bureaus = account.bureaus || {};
-                wrap.appendChild(renderFieldComparison(bureauFields, account, bureaus));
-
-                const historyTitle = document.createElement('div');
-                historyTitle.className = 'dpmax-api-title';
-                historyTitle.textContent = 'Monthly payment history';
-                wrap.appendChild(historyTitle);
-                const historyRows = [];
                 bureauOrder.forEach(code => {
-                    const history = Array.isArray(bureaus[code]?.history) ? bureaus[code].history : [];
-                    if (!history.length) {
-                        historyRows.push([code, 'No history supplied']);
-                    } else {
-                        history.forEach(entry => historyRows.push([code, entry.date || '—', entry.status ?? '—']));
+                    const bureau = bureaus[code];
+                    if (!bureau || typeof bureau !== 'object') return;
+                    const bureauSection = document.createElement('section');
+                    bureauSection.className = 'dpmax-api-section';
+                    const bureauTitle = document.createElement('h3');
+                    bureauTitle.className = 'dpmax-api-section-title';
+                    bureauTitle.textContent = code;
+                    bureauSection.appendChild(bureauTitle);
+
+                    sections.forEach(group => {
+                        const rows = group.fields
+                            .filter(([,key]) => hasValue(bureau[key]))
+                            .map(([label,key]) => [label,bureau[key]]);
+                        if (rows.length) {
+                            const groupTitle = document.createElement('h4');
+                            groupTitle.className = 'dpmax-api-section-title';
+                            groupTitle.style.cssText = 'margin:12px 0 7px;color:#899db8;font-size:10px';
+                            groupTitle.textContent = group.title;
+                            bureauSection.append(groupTitle, makeTable(['Field','Reported value'], rows));
+                        }
+                    });
+
+                    const history = Array.isArray(bureau.history) ? bureau.history : [];
+                    if (history.length) {
+                        const historyTitle = document.createElement('h4');
+                        historyTitle.className = 'dpmax-api-section-title';
+                        historyTitle.style.cssText = 'margin:12px 0 7px;color:#899db8;font-size:10px';
+                        historyTitle.textContent = 'Monthly payment history';
+                        const historyRows = history.map(entry => [
+                            entry?.date || entry?.month || '—',
+                            entry?.status ?? entry?.paymentStatus ?? entry?.payStatusText ?? '—'
+                        ]);
+                        bureauSection.append(historyTitle, makeTable(['Month','Reported status'], historyRows));
                     }
+                    wrap.appendChild(bureauSection);
                 });
-                wrap.appendChild(makeTable(['Bureau', 'Month', 'Reported status'], historyRows));
 
                 content.appendChild(wrap);
             });
 
             if (!negativeAccounts.length) {
                 const note = document.createElement('div');
-                note.style.cssText = 'padding:12px;color:#aab8ca';
-                note.textContent = 'No bureau records contained negative indicators. The response contains ' + accounts.length + ' accounts.';
+                note.className = 'dpmax-api-empty';
+                note.textContent = 'No bureau records contained negative indicators. The selected report contains ' + accounts.length + ' accounts.';
                 content.appendChild(note);
             }
 
-            // Keep dispute-specific fields available as a separate data source.
             if (latestDisputesUrl) {
                 const disputeUrl = latestDisputesUrl;
                 try {
                     const disputePayload = await requestApiJson(disputeUrl, 'Dispute metadata');
                     if (requestGeneration !== clientGeneration || !isActiveClientUrl(requestUrl)) return;
                     const disputeItems = Array.isArray(disputePayload.disputeItems) ? disputePayload.disputeItems : [];
-                    status.textContent += ' Dispute metadata endpoint also returned ' + disputeItems.length + ' dispute record(s); it remains separate from the credit-report source.';
+                    status.textContent += ' Disputes endpoint: ' + disputeItems.length + ' separate dispute record(s).';
                 } catch (_) {}
             }
         } catch (error) {
