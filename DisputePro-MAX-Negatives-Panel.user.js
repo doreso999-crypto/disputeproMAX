@@ -81,7 +81,6 @@
         responseCount = 0;
         matchingPayloads = 0;
         latestInquiries = [];
-        latestInquiries = [];
         latestNegativeAccounts = [];
         updateInquiryCount();
         updateNegativeCounts([]);
@@ -148,9 +147,31 @@
             if (declaredLength > API_CONFIG.maxResponseBytes) {
                 throw new Error(purpose + ': response exceeded the 25 MB safety limit.');
             }
-            const body = await response.text();
-            if (body.length > API_CONFIG.maxResponseBytes) {
-                throw new Error(purpose + ': response exceeded the 25 MB safety limit.');
+            let body = '';
+            if (response.body?.getReader) {
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let receivedBytes = 0;
+                try {
+                    while (true) {
+                        const {done, value} = await reader.read();
+                        if (done) break;
+                        receivedBytes += value.byteLength;
+                        if (receivedBytes > API_CONFIG.maxResponseBytes) {
+                            await reader.cancel();
+                            throw new Error(purpose + ': response exceeded the 25 MB safety limit.');
+                        }
+                        body += decoder.decode(value, {stream: true});
+                    }
+                    body += decoder.decode();
+                } finally {
+                    reader.releaseLock();
+                }
+            } else {
+                body = await response.text();
+                if (new TextEncoder().encode(body).byteLength > API_CONFIG.maxResponseBytes) {
+                    throw new Error(purpose + ': response exceeded the 25 MB safety limit.');
+                }
             }
             try {
                 return JSON.parse(body);
@@ -1183,7 +1204,6 @@
                     if (requestGeneration !== clientGeneration || !isActiveClientUrl(requestUrl)) return;
                     const {newest, rows, accounts, inquiries} = getNegativeAccounts(payload);
                     latestInquiries = inquiries;
-                    latestInquiries = inquiries;
                     updateInquiryCount();
                     latestNegativeAccounts = accounts;
                     updateNegativeCounts(accounts);
@@ -1194,7 +1214,6 @@
                     return;
                 } catch (apiError) {
                     if (requestGeneration !== clientGeneration) return;
-                    latestInquiries = [];
                     latestInquiries = [];
                     updateInquiryCount();
                     const fallbackAccounts = extractNegativeAccountsFromDom();
@@ -1213,7 +1232,6 @@
             }
 
             latestInquiries = [];
-            latestInquiries = [];
             updateInquiryCount();
             const fallbackAccounts = extractNegativeAccountsFromDom();
             if (fallbackAccounts.length) {
@@ -1228,7 +1246,6 @@
         } catch (error) {
             if (requestGeneration !== clientGeneration) return;
             latestNegativeAccounts = [];
-            latestInquiries = [];
             latestInquiries = [];
             updateInquiryCount();
             updateNegativeCounts([]);
