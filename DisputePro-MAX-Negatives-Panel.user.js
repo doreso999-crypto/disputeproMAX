@@ -503,6 +503,7 @@
             .dpmax-api-grid th{background:#222b39;color:#cbd7e7;position:sticky;top:0}.dpmax-api-grid td:first-child{font-weight:600;color:#a9bad0;min-width:150px}
 
             /* Focused overlay and centered application window */
+            #dpmax-launcher{z-index:2147483644}
             #dpmax-backdrop{position:fixed;inset:0;z-index:2147483645;background:rgba(5,8,14,.68);backdrop-filter:blur(7px) saturate(.72);-webkit-backdrop-filter:blur(7px) saturate(.72);opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s ease}
             #dpmax-backdrop.dp-visible{opacity:1;visibility:visible}
             #dpmax-panel{left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(820px,calc(100vw - 32px));max-height:min(88vh,920px);border-radius:14px;border-color:#394456;box-shadow:0 28px 90px rgba(0,0,0,.58)}
