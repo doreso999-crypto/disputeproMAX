@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.11
+// @version      1.9.12
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -453,7 +453,7 @@
 
     function updateStatus() {
         const launcher = document.getElementById('dpmax-launcher');
-        if (launcher) launcher.textContent = 'Negatives (' + STORE.size + ')';
+        if (launcher) launcher.textContent = 'DisputeProMAX v1.9.12';
         if (countLabel) {
             countLabel.textContent = STORE.size
                 ? STORE.size + ' unique negative items · ' + responseCount + ' API responses inspected'
@@ -598,7 +598,7 @@
         const launcher = document.createElement('button');
         launcher.id = 'dpmax-launcher';
         launcher.type = 'button';
-        launcher.textContent = 'Negatives (0)';
+        launcher.textContent = 'DisputeProMAX v1.9.12';
         launcher.addEventListener('click', () => {
             const opening = !panel.classList.contains('dp-open');
             panel.classList.toggle('dp-open', opening);
