@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.26
+// @version      1.9.27
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -1315,19 +1315,13 @@
         const typeLabel = uniqueTypes.length <= 1
             ? bureauLabel + ' - ' + (uniqueTypes[0] || 'Negative Item')
             : bureauTypes.map(entry => entry.code + ' - ' + entry.type).join(' / ');
-        const bureauStatusLines = isMfsn ? displayEntries.map(entry =>
-            entry.code + ' - ' + (entry.data.isNegative === true ? 'Negative' :
-                entry.data.isNegative === false ? 'Not negative' : 'Status unavailable')
-        ) : [];
         const name = account.name || displayEntries.find(entry => entry.data.accountName)?.data.accountName || 'Unnamed creditor';
 
         const sections = [
             name,
-            ...(isMfsn ? ['MFSN account flag: Negative'] : []),
             ...numberLines,
             ...balanceLines,
             ...openedDateLines,
-            ...bureauStatusLines,
             ...(selected.length ? [typeLabel] : [])
         ];
 
