@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.6
+// @version      1.9.7
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -571,7 +571,7 @@
             .dpmax-inquiry-cutoff input{padding:7px 9px;color:#edf4ff;background:#0f1722;border:1px solid #465a73;border-radius:6px;font:12px system-ui;color-scheme:dark}
             .dpmax-inquiry-counts{color:#9eafc4;font-size:10px}
             .dpmax-inquiry-sort{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:#9eafc4;font-size:10px}
-            .dpmax-inquiry-sort select{padding:7px 10px;border:1px solid #46566c;border-radius:6px;background:#202b3a;color:#e5edf8;font:650 11px system-ui;cursor:pointer}
+            .dpmax-inquiry-sort-button{padding:7px 11px;border:1px solid #46566c;border-radius:6px;background:#202b3a;color:#e5edf8;font:650 11px system-ui;cursor:pointer}.dpmax-inquiry-sort-button:hover{background:#2a3a4e;border-color:#7188a5}
             .dpmax-open-row{display:block;min-width:0;margin:0 0 7px;padding:12px 13px;border:1px solid;border-radius:8px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
             .dpmax-open-row-positive{background:#142a25;border-color:#28684f;color:#bcebd3}
             .dpmax-open-row-negative{background:#301f25;border-color:#78404a;color:#ffd0d5}
@@ -612,7 +612,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.5</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.7</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -1353,24 +1353,33 @@
                 const name = String(account.name || account.accountName || bureau.accountName || bureau.creditorName || '').trim();
                 if (!name) continue;
                 const accountNumber = String(bureau.accountNumber || account.accountNumber || '').trim();
+                const digits = accountNumber.replace(/\D/g,'');
+                const normalizedName = normalizeCreditor(name);
                 const classification = negativeType(account,[{code:bureauCode(code),data:bureau}]);
                 const positive = classification === 'Negative Item';
-                const key = accountNumber
-                    ? normalizeCreditor(name) + '|' + accountNumber
-                    : normalizeCreditor(name) + '|NO_ACCOUNT_NUMBER|' + code;
-                let item = grouped.get(key);
+                if (!grouped.has(normalizedName)) grouped.set(normalizedName,[]);
+                const candidates = grouped.get(normalizedName);
+                // Bureaus sometimes truncate the same account number. Merge
+                // only exact matches or exact prefix matches of at least 8 digits.
+                let item = digits ? candidates.find(candidate => {
+                    if (!candidate.digits) return false;
+                    const shorter = Math.min(candidate.digits.length,digits.length);
+                    return candidate.digits === digits ||
+                        (shorter >= 8 && (candidate.digits.startsWith(digits) || digits.startsWith(candidate.digits)));
+                }) : null;
                 if (!item) {
-                    item = {name,accountNumber,bureaus:[],positive:true};
-                    grouped.set(key,item);
+                    item = {name,accountNumber,digits,bureaus:[],positive:true};
+                    candidates.push(item);
+                } else if (digits.length > item.digits.length) {
+                    item.accountNumber = accountNumber;
+                    item.digits = digits;
                 }
                 if (!item.bureaus.includes(code)) item.bureaus.push(code);
-                // If any bureau reports derogatory information, keep the
-                // combined row red rather than hiding that bureau's status.
                 item.positive = item.positive && positive;
             }
         }
 
-        const accounts = [...grouped.values()]
+        const accounts = [...grouped.values()].flat()
             .filter(item => [item.name,item.accountNumber,...item.bureaus].join(' ').toLowerCase().includes(query))
             .sort((a,b) => a.name.localeCompare(b.name));
 
@@ -1479,25 +1488,24 @@
         const counts = document.createElement('div');
         counts.className = 'dpmax-inquiry-counts';
         counts.textContent = datedExcluded + ' excluded by date · ' + allItems.length + ' total';
-        const sortControls = document.createElement('label');
+        const sortControls = document.createElement('div');
         sortControls.className = 'dpmax-inquiry-sort';
-        const sortLabel = document.createElement('span');
-        sortLabel.textContent = 'Show:';
-        const sortSelect = document.createElement('select');
-        sortSelect.setAttribute('aria-label','Filter inquiries by connection status');
-        [['all','All inquiries'],['connected','Connected'],['unconnected','Unconnected'],['potential','Potentially connected']].forEach(([value,label]) => {
-            const option = document.createElement('option');
-            option.value = value;
-            option.textContent = label;
-            option.selected = inquiryStatusFilter === value;
-            sortSelect.appendChild(option);
-        });
-        sortSelect.addEventListener('change',() => {
-            inquiryStatusFilter = sortSelect.value;
+        const statusOptions = [['all','All inquiries'],['connected','Connected'],['unconnected','Unconnected'],['potential','Potentially connected']];
+        const currentStatus = statusOptions.find(([value]) => value === inquiryStatusFilter) || statusOptions[0];
+        const sortButton = document.createElement('button');
+        sortButton.type = 'button';
+        sortButton.className = 'dpmax-inquiry-sort-button';
+        sortButton.textContent = 'Show: ' + currentStatus[1];
+        sortButton.setAttribute('aria-label','Change inquiry filter. Current filter: ' + currentStatus[1]);
+        sortButton.title = 'Click to cycle through inquiry filters';
+        sortButton.addEventListener('click',() => {
+            const currentIndex = statusOptions.findIndex(([value]) => value === inquiryStatusFilter);
+            inquiryStatusFilter = statusOptions[(currentIndex + 1) % statusOptions.length][0];
             renderInquiries(latestInquiries);
         });
-        sortControls.append(sortLabel,sortSelect);
-        controls.append(cutoffLabel,counts,sortControls);        list.appendChild(controls);
+        sortControls.appendChild(sortButton);
+        controls.append(cutoffLabel,counts,sortControls);
+        list.appendChild(controls);
 
         const visible = allItems.filter(item => {
             if (!inquiryIsBeforeCutoff(item)) return false;
