@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.8
+// @version      1.9.9
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -614,7 +614,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.8</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.9</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -1202,14 +1202,13 @@
     function formatNegativeAccount(account) {
         const selected = getNegativeBureauEntries(account);
 
-        const bureauNumbers = selected.map(entry => ({
-            code: entry.code,
-            number: String(entry.data.accountNumber || account.accountNumber || '').trim()
-        })).filter(entry => entry.number);
-        const uniqueNumbers = new Set(bureauNumbers.map(entry => entry.number));
-        const numberLines = uniqueNumbers.size > 1
-            ? bureauNumbers.map(entry => entry.number + ' (' + entry.code + ')')
-            : [...uniqueNumbers];
+        // Preserve the exact account number reported by each negative bureau.
+        // Never collapse identical numbers or substitute the account-level value:
+        // the bureau label must remain visible on every line.
+        const numberLines = selected.map(entry => {
+            const number = String(entry.data?.accountNumber ?? '').trim();
+            return (number || 'Account number unavailable') + ' (' + entry.code + ')';
+        });
 
         const rawBalance = account.balance ??
             selected.find(entry => entry.data.balance !== undefined && entry.data.balance !== null)?.data.balance;
