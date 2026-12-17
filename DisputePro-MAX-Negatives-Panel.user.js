@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.16
+// @version      1.9.17
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -622,7 +622,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.16</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.17</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -1510,7 +1510,7 @@
         const cutoff = selectedNewNegativeSince || getDateDaysAgo(35);
         return (Array.isArray(latestNegativeAccounts) ? latestNegativeAccounts : [])
             .map(account => ({account, reportedDate: negativeAccountReportedDate(account)}))
-            .filter(entry => entry.reportedDate && entry.reportedDate >= cutoff)
+            .filter(entry => entry.reportedDate && (selectedNewNegativeSince ? entry.reportedDate > cutoff : entry.reportedDate >= cutoff))
             .sort((a,b) => b.reportedDate.localeCompare(a.reportedDate));
     }
 
@@ -1574,7 +1574,7 @@
             const date = inquiryDateKey(item);
             // Only inquiries after the last-disputed date are considered new.
             const cutoff = selectedNewHardInquirySince || getDateDaysAgo(35);
-            return Boolean(date) && date >= cutoff;
+            return Boolean(date) && (selectedNewHardInquirySince ? date > cutoff : date >= cutoff);
         }).sort((a,b) => inquiryDateKey(b).localeCompare(inquiryDateKey(a)));
     }
 
