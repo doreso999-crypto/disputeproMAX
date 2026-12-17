@@ -55,7 +55,7 @@ test('userscript has no remote dependency directives', () => {
 test('cross-bureau discrepancy scanner compares supported bureau fields safely', () => {
   assert.match(source, /function renderCrossBureauDiscrepancies\(\)/);
   assert.match(source, /const bureauOrder = \['EQUIFAX', 'EXPERIAN', 'TRANSUNION'\]/);
-  assert.match(source, /normalizeComparisonValue\(bureau\[key\], key\)/);
+  assert.match(source, /normalizeComparisonValue\(bureaus\[code\]\[key\], key\)/);
   assert.match(source, /new Set\(values\.map\(item => item\.normalized\)\)/);
   assert.match(source, /Missing fields are not treated as mismatches/);
   assert.match(source, /not proof of inaccurate reporting/);
