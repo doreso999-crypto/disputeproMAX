@@ -23,6 +23,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Run security regression tests
+        run: node --test tests/security.test.mjs
+
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
         with:
