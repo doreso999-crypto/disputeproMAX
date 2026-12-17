@@ -1265,7 +1265,7 @@
     const compactCreditor=value=>normalizeCreditor(value).replace(/\\s/g,'');
     function accountIsOpen(account,bureau){
         const values=[account?.isOpen,account?.openClosed,account?.status,account?.accountStatus,bureau?.isOpen,bureau?.openClosed,bureau?.openStatus,bureau?.accountStatus,bureau?.status];
-        return values.some(v=>v===true||/^(open|opened|active|current)$/i.test(String(v??'').trim()));
+        return values.some(v=>v===true||/^(open|opened|active)$/i.test(String(v??'').trim()));
     }
     function getOpenAccountNames(){
         const result=[];
