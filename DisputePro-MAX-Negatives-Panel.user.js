@@ -1351,10 +1351,7 @@
         list.replaceChildren();
         const query = (searchInput?.value || '').trim().toLowerCase();
         const allItems = Array.isArray(inquiries) ? inquiries : [];
-        const datedExcluded = allItems.filter(item => {
-            const key = inquiryDateKey(item);
-            return key && inquiryExcludeFromDate && key >= inquiryExcludeFromDate;
-        }).length;
+        const datedExcluded = allItems.filter(item => !inquiryIsBeforeCutoff(item)).length;
         const controls = document.createElement('div');
         controls.className = 'dpmax-inquiry-controls';
         const cutoffLabel = document.createElement('label');
