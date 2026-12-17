@@ -84,6 +84,7 @@
         matchingPayloads = 0;
         latestInquiries = [];
         latestNegativeAccounts = [];
+        apiAccountsCache = [];
         updateInquiryCount();
         updateNegativeCounts([]);
         updateStatus();
