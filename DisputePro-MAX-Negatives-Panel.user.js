@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.20
+// @version      1.9.21
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -622,7 +622,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.20</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.21</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -1213,44 +1213,41 @@
     // =========================================================================
     function formatNegativeAccount(account) {
         const selected = getNegativeBureauEntries(account);
-        const allBureaus = ['EQU', 'EXP', 'TU'];
-        const allSelectedBureaus = allBureaus.every(code =>
-            selected.some(entry => entry.code === code)
-        );
 
-        // Group identical reported values and show the bureau labels only
-        // when the value is not shared by every bureau reporting this account.
-        function groupedReportedValues(getValue, formatValue = value => String(value)) {
+        function groupedReportedValues(getValue, formatValue = value => String(value), missingValue = '-') {
             const groups = new Map();
             selected.forEach(entry => {
                 const raw = getValue(entry.data);
-                const value = raw === undefined || raw === null || String(raw).trim() === ''
-                    ? '-'
-                    : formatValue(raw);
+                const missing = raw === undefined || raw === null || String(raw).trim() === '';
+                const value = missing ? missingValue : formatValue(raw);
                 if (!groups.has(value)) groups.set(value, []);
                 groups.get(value).push(entry.code);
             });
 
             return [...groups.entries()].map(([value, codes]) => {
                 const uniqueCodes = [...new Set(codes)];
-                const sharedByAll = uniqueCodes.length === selected.length &&
-                    selected.length > 0;
+                const sharedByAll = uniqueCodes.length === selected.length && selected.length > 0;
                 return sharedByAll ? value : value + ' (' + uniqueCodes.join(' - ') + ')';
             });
         }
 
         const numberLines = groupedReportedValues(
-            data => data.accountNumber ?? data.account
+            data => data.accountNumber ?? data.account,
+            value => String(value),
+            '-'
         );
         const balanceLines = groupedReportedValues(
             data => data.balance ?? data.currentBalance,
             value => typeof value === 'number'
                 ? value.toLocaleString('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 2})
-                : String(value)
+                : String(value).trim().startsWith('$') ? String(value) : '$' + String(value),
+            '$ -'
         );
         const openedDateLines = groupedReportedValues(
-            data => data.dateOpened ?? data.openedDate
-        );
+            data => data.dateOpened ?? data.openedDate,
+            value => String(value),
+            '-'
+        ).map(line => 'Opened: ' + line);
 
         const coverage = [...new Set(selected.map(entry => entry.code))];
         const bureauLabel = coverage.length === 3 ? '3BR' : coverage.join(' - ') || 'Unknown Bureau';
@@ -1264,10 +1261,20 @@
             : bureauTypes.map(entry => entry.code + ' - ' + entry.type).join(' / ');
         const name = account.name || selected.find(entry => entry.data.accountName)?.data.accountName || 'Unnamed creditor';
 
+        const sections = [
+            name,
+            ...numberLines,
+            '----------------',
+            ...balanceLines,
+            ...openedDateLines,
+            '-----------------',
+            typeLabel
+        ];
+
         return {
             name,
-            text: [name, ...numberLines, ...balanceLines, ...openedDateLines, typeLabel].join('\\n'),
-            details: [...numberLines, ...balanceLines, ...openedDateLines, typeLabel].join('\\n')
+            text: sections.join('\n'),
+            details: sections.slice(1).join('\n')
         };
     }
 
