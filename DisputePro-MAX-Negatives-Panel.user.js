@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.19
+// @version      1.9.20
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -622,7 +622,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.19</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.20</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -1213,34 +1213,45 @@
     // =========================================================================
     function formatNegativeAccount(account) {
         const selected = getNegativeBureauEntries(account);
-
-        // Combine bureau labels only when their reported account numbers
-        // are exactly identical. Different or truncated values stay separate.
-        const numbersByValue = new Map();
-        selected.forEach(entry => {
-            const number = String(entry.data?.accountNumber ?? '').trim() || 'Account number unavailable';
-            if (!numbersByValue.has(number)) numbersByValue.set(number, []);
-            numbersByValue.get(number).push(entry.code);
-        });
-        const allBureausShareOneNumber =
-            numbersByValue.size === 1 &&
-            numbersByValue.keys().next().value !== 'Account number unavailable' &&
-            new Set(selected.map(entry => entry.code)).size === 3 &&
-            ['EQU', 'EXP', 'TU'].every(code => selected.some(entry => entry.code === code));
-        const numberLines = [...numbersByValue.entries()].map(([number, codes]) =>
-            allBureausShareOneNumber
-                ? number
-                : number + ' (' + [...new Set(codes)].join(' - ') + ')'
+        const allBureaus = ['EQU', 'EXP', 'TU'];
+        const allSelectedBureaus = allBureaus.every(code =>
+            selected.some(entry => entry.code === code)
         );
 
-        // selected is ordered Equifax, Experian, TransUnion.
-        const rawBalance = selected.find(entry => entry.data.balance !== undefined &&
-            entry.data.balance !== null && entry.data.balance !== '')?.data.balance ?? account.balance;
-        const balance = rawBalance === undefined || rawBalance === null || rawBalance === ''
-            ? 'Balance unavailable'
-            : (typeof rawBalance === 'number'
-                ? rawBalance.toLocaleString('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 2})
-                : String(rawBalance));
+        // Group identical reported values and show the bureau labels only
+        // when the value is not shared by every bureau reporting this account.
+        function groupedReportedValues(getValue, formatValue = value => String(value)) {
+            const groups = new Map();
+            selected.forEach(entry => {
+                const raw = getValue(entry.data);
+                const value = raw === undefined || raw === null || String(raw).trim() === ''
+                    ? '-'
+                    : formatValue(raw);
+                if (!groups.has(value)) groups.set(value, []);
+                groups.get(value).push(entry.code);
+            });
+
+            return [...groups.entries()].map(([value, codes]) => {
+                const uniqueCodes = [...new Set(codes)];
+                const sharedByAll = uniqueCodes.length === selected.length &&
+                    selected.length > 0;
+                return sharedByAll ? value : value + ' (' + uniqueCodes.join(' - ') + ')';
+            });
+        }
+
+        const numberLines = groupedReportedValues(
+            data => data.accountNumber ?? data.account
+        );
+        const balanceLines = groupedReportedValues(
+            data => data.balance ?? data.currentBalance,
+            value => typeof value === 'number'
+                ? value.toLocaleString('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 2})
+                : String(value)
+        );
+        const openedDateLines = groupedReportedValues(
+            data => data.dateOpened ?? data.openedDate
+        );
+
         const coverage = [...new Set(selected.map(entry => entry.code))];
         const bureauLabel = coverage.length === 3 ? '3BR' : coverage.join(' - ') || 'Unknown Bureau';
         const bureauTypes = selected.map(entry => ({
@@ -1255,8 +1266,8 @@
 
         return {
             name,
-            text: [name, ...numberLines, balance, typeLabel].join('\n'),
-            details: [...numberLines, balance, typeLabel].join('\n')
+            text: [name, ...numberLines, ...balanceLines, ...openedDateLines, typeLabel].join('\\n'),
+            details: [...numberLines, ...balanceLines, ...openedDateLines, typeLabel].join('\\n')
         };
     }
 
