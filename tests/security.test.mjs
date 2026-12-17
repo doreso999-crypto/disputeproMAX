@@ -51,3 +51,14 @@ test('userscript has no remote dependency directives', () => {
   const header = source.slice(0, source.indexOf('// ==/UserScript=='));
   assert.doesNotMatch(header, /^\s*\/\/ @(?:require|resource|connect)\b/m);
 });
+
+test('cross-bureau discrepancy scanner compares supported bureau fields safely', () => {
+  assert.match(source, /function renderCrossBureauDiscrepancies\(\)/);
+  assert.match(source, /const bureauOrder = \['EQUIFAX', 'EXPERIAN', 'TRANSUNION'\]/);
+  assert.match(source, /normalizeComparisonValue\(bureau\[key\], key\)/);
+  assert.match(source, /new Set\(values\.map\(item => item\.normalized\)\)/);
+  assert.match(source, /Missing fields are not treated as mismatches/);
+  assert.match(source, /not proof of inaccurate reporting/);
+  assert.match(source, /cell\.textContent = entry \? displayApiValue\(entry\.raw\) : 'Not reported'/);
+  assert.match(source, /apiAccountsCache = accounts/);
+});
