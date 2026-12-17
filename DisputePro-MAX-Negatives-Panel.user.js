@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.8.8
+// @version      1.9.27
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -25,6 +25,13 @@
     let panel, list, searchInput, countLabel, latestDisputesUrl = '', latestCreditReportsUrl = '';
     let activeView = 'negatives';
     let latestInquiries = [];
+    let inquiryExcludeFromDate = '';
+    let inquiryStatusFilter = 'all';
+    let selectedNewHardInquirySince = '';
+    let selectedNewNegativeSince = '';
+    let latestNegativeAccounts = [];
+    let apiAccountsCache = [];
+    let openAccountMatchIndex = [];
     let activeClientId = '';
     let clientGeneration = 0;
     let lastPageRoute = location.pathname + location.search + location.hash;
@@ -37,7 +44,8 @@
         creditReportsPath: /\/api\/clients\/[^/]+\/credit-reports\/?$/i,
         disputesPath: /\/api\/clients\/[^/]+\/disputes\/?$/i,
         requestTimeoutMs: 20000,
-        maxStoredDisputeItems: 500
+        maxStoredDisputeItems: 500,
+        maxResponseBytes: 25 * 1024 * 1024
     });
 
     /**
@@ -50,7 +58,7 @@
             if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) return null;
             if (API_CONFIG.creditReportsPath.test(url.pathname)) return 'creditReports';
             if (API_CONFIG.disputesPath.test(url.pathname)) return 'disputes';
-            return 'api';
+            return null;
         } catch (_) {
             return null;
         }
@@ -62,7 +70,9 @@
             if (url.origin !== location.origin) return '';
             const parts = url.pathname.split('/');
             if (parts[1]?.toLowerCase() !== 'api' || parts[2]?.toLowerCase() !== 'clients' || !parts[3]) return '';
-            return decodeURIComponent(parts[3]);
+            const clientId = decodeURIComponent(parts[3]);
+            if (!clientId || clientId === '.' || clientId === '..' || /[\\/\\\\]/.test(clientId)) return '';
+            return clientId;
         } catch (_) {
             return '';
         }
@@ -77,8 +87,9 @@
         responseCount = 0;
         matchingPayloads = 0;
         latestInquiries = [];
-        window.__DP_MAX_INQUIRIES__ = [];
-        window.__DP_MAX_NEGATIVE_ACCOUNTS__ = [];
+        latestNegativeAccounts = [];
+        apiAccountsCache = [];
+        openAccountMatchIndex = [];
         updateInquiryCount();
         updateNegativeCounts([]);
         updateStatus();
@@ -118,10 +129,17 @@
         if (endpointType !== 'creditReports' && endpointType !== 'disputes') {
             throw new Error(purpose + ': URL is not an approved credit-report or disputes endpoint.');
         }
+        if (!isActiveClientUrl(rawUrl)) {
+            throw new Error(purpose + ': request does not belong to the currently selected client.');
+        }
+        const requestUrl = new URL(rawUrl, location.href);
+        if (requestUrl.origin !== location.origin || requestUrl.username || requestUrl.password) {
+            throw new Error(purpose + ': request URL failed same-origin validation.');
+        }
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), API_CONFIG.requestTimeoutMs);
         try {
-            const response = await fetch(rawUrl, {
+            const response = await fetch(requestUrl.href, {
                 method: 'GET',
                 credentials: 'include',
                 cache: 'no-store',
@@ -133,7 +151,36 @@
                     (response.status === 401 || response.status === 403 ? ' (session or permission rejected)' :
                     response.status === 429 ? ' (rate limited)' : ''));
             }
-            const body = await response.text();
+            const declaredLength = Number(response.headers.get('content-length') || 0);
+            if (declaredLength > API_CONFIG.maxResponseBytes) {
+                throw new Error(purpose + ': response exceeded the 25 MB safety limit.');
+            }
+            let body = '';
+            if (response.body?.getReader) {
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let receivedBytes = 0;
+                try {
+                    while (true) {
+                        const {done, value} = await reader.read();
+                        if (done) break;
+                        receivedBytes += value.byteLength;
+                        if (receivedBytes > API_CONFIG.maxResponseBytes) {
+                            await reader.cancel();
+                            throw new Error(purpose + ': response exceeded the 25 MB safety limit.');
+                        }
+                        body += decoder.decode(value, {stream: true});
+                    }
+                    body += decoder.decode();
+                } finally {
+                    reader.releaseLock();
+                }
+            } else {
+                body = await response.text();
+                if (new TextEncoder().encode(body).byteLength > API_CONFIG.maxResponseBytes) {
+                    throw new Error(purpose + ': response exceeded the 25 MB safety limit.');
+                }
+            }
             try {
                 return JSON.parse(body);
             } catch (_) {
@@ -381,7 +428,7 @@
         return originalXhrSend.apply(this, args);
     };
 
-    function copyText(value, button) {
+    function copyText(value, button, html = '') {
         if (!value) return;
         const done = () => {
             const previous = button.textContent;
@@ -392,9 +439,37 @@
                 button.classList.remove('dp-copied');
             }, 1000);
         };
-        if (navigator.clipboard?.writeText) {
+        if (html && navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
+            const item = new ClipboardItem({
+                'text/plain': new Blob([value], {type: 'text/plain'}),
+                'text/html': new Blob([html], {type: 'text/html'})
+            });
+            navigator.clipboard.write([item]).then(done).catch(() => {
+                if (navigator.clipboard?.writeText) navigator.clipboard.writeText(value).then(done).catch(() => legacyCopy(value, done));
+                else legacyCopy(value, done);
+            });
+        } else if (navigator.clipboard?.writeText) {
             navigator.clipboard.writeText(value).then(done).catch(() => legacyCopy(value, done));
         } else legacyCopy(value, done);
+    }
+
+    function escapeClipboardHtml(value) {
+        return String(value).replace(/[&<>"']/g, character => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[character]);
+    }
+
+    function negativeAccountsClipboard(accounts, extraLine = '') {
+        const plain = [];
+        const rich = [];
+        accounts.forEach(account => {
+            const formatted = formatNegativeAccount(account);
+            const lines = [formatted.name, ...(extraLine ? [extraLine(account)] : []), ...formatted.details.split('\n')];
+            plain.push(lines.join('\n'));
+            rich.push('<p><strong>' + escapeClipboardHtml(formatted.name) + '</strong><br>' +
+                lines.slice(1).map(escapeClipboardHtml).join('<br>') + '</p>');
+        });
+        return {plain: plain.join('\n\n'), html: '<html><body>' + rich.join('') + '</body></html>'};
     }
 
     function legacyCopy(value, done) {
@@ -408,7 +483,7 @@
 
     function updateStatus() {
         const launcher = document.getElementById('dpmax-launcher');
-        if (launcher) launcher.textContent = 'Negatives (' + STORE.size + ')';
+        if (launcher) launcher.textContent = 'Click me';
         if (countLabel) {
             countLabel.textContent = STORE.size
                 ? STORE.size + ' unique negative items · ' + responseCount + ' API responses inspected'
@@ -421,8 +496,8 @@
         if (!document.body || document.getElementById('dpmax-launcher')) return;
         const style = document.createElement('style');
         style.textContent = `
-            #dpmax-launcher{position:fixed;right:22px;bottom:22px;z-index:2147483646;border:0;border-radius:999px;padding:12px 17px;background:#2563eb;color:#fff;font:600 13px system-ui,sans-serif;box-shadow:0 5px 22px #0004;cursor:pointer}
-            #dpmax-panel{position:fixed;right:22px;bottom:78px;z-index:2147483647;width:min(760px,calc(100vw - 28px));max-height:min(88vh,900px);display:none;flex-direction:column;overflow:hidden;color:#e8edf5;background:#171b24;border:1px solid #343c4b;border-radius:12px;box-shadow:0 12px 42px #0008;font:13px/1.45 system-ui,sans-serif}
+            #dpmax-launcher{position:fixed;right:22px;bottom:22px;z-index:2147483646;border:2px solid transparent;border-radius:999px;padding:12px 19px;background:linear-gradient(135deg,#2563eb,#6d28d9) padding-box,linear-gradient(110deg,#7dd3fc 0%,#fff 18%,#c084fc 38%,#f9a8d4 58%,#7dd3fc 78%,#fff 100%) border-box;background-size:100% 100%,240% 100%;background-position:0 0,0% 50%;color:#fff;font:750 13px system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 5px 22px #0005,0 0 14px #8b5cf655;cursor:pointer;animation:dpmax-border-shimmer 2.8s linear infinite;transition:transform .18s ease,box-shadow .18s ease}#dpmax-launcher:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 8px 26px #0006,0 0 20px #a78bfa99}#dpmax-launcher:active{transform:scale(.97)}@keyframes dpmax-border-shimmer{to{background-position:0 0,240% 50%}}@media(prefers-reduced-motion:reduce){#dpmax-launcher{animation:none}}
+            #dpmax-panel{position:fixed;right:22px;bottom:78px;z-index:2147483647;width:min(760px,calc(100vw - 28px));height:min(860px,92vh);display:none;flex-direction:column;overflow:hidden;color:#e8edf5;background:#171b24;border:1px solid #343c4b;border-radius:12px;box-shadow:0 12px 42px #0008;font:13px/1.45 system-ui,sans-serif}
             #dpmax-panel.dp-open{display:flex}
             #dpmax-head{display:flex;align-items:center;justify-content:space-between;padding:14px 15px;background:#202633;border-bottom:1px solid #343c4b}
             #dpmax-head strong{font-size:14px}
@@ -434,7 +509,7 @@
             #dpmax-search{min-width:0;padding:9px 10px;color:#e8edf5;background:#10141c;border:1px solid #394354;border-radius:7px;outline:none}
             #dpmax-search{flex:1;min-width:180px}#dpmax-copy-table{padding:8px 11px;color:#fff;background:#315fba;border:0;border-radius:7px;cursor:pointer;font-size:11px;font-weight:600;white-space:nowrap}#dpmax-copy-table:disabled{opacity:.45;cursor:not-allowed}
             #dpmax-summary{padding:8px 13px;color:#9eabbc;font-size:11px;line-height:1.6}#dpmax-counts{display:flex;gap:9px;padding:10px 13px 2px} .dpmax-count-card{flex:1;min-width:0;padding:10px 12px;background:#202633;border:1px solid #343e4e;border-radius:8px}.dpmax-count-value{display:block;color:#f5f7fb;font-size:22px;font-weight:750;line-height:1.2;font-variant-numeric:tabular-nums}.dpmax-count-label{display:block;margin-top:4px;color:#9eabbc;font-size:10px;text-transform:uppercase;letter-spacing:.05em}
-            #dpmax-list{overflow-y:auto;padding:0 10px 10px}
+            #dpmax-list{flex:1;min-height:0;overflow-y:auto;padding:0 10px 10px}
             .dpmax-simple-card{margin:0 0 9px;padding:12px;background:#202633;border:1px solid #343e4e;border-radius:9px}
             .dpmax-simple-name{margin:0 0 7px;color:#f5f7fb;font-size:13px;font-weight:700}
             .dpmax-simple-lines{color:#dce5f2;font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -460,25 +535,122 @@
             #dpmax-api-close{background:transparent;color:#fff;border:0;font-size:22px;cursor:pointer}#dpmax-api-status{padding:8px 14px;color:#aab8ca}
             #dpmax-api-content{overflow:auto;padding:12px} .dpmax-api-account{margin-bottom:18px;border:1px solid #384456;border-radius:8px;overflow:auto}
             .dpmax-api-title{padding:9px 11px;background:#252f3e;font-weight:700;min-width:600px}
-            .dpmax-api-grid{border-collapse:collapse;width:100%;min-width:680px} .dpmax-api-grid th,.dpmax-api-grid td{padding:7px 9px;border:1px solid #303b4c;text-align:left;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}
-            .dpmax-api-grid th{background:#222b39;color:#cbd7e7;position:sticky;top:0}.dpmax-api-grid td:first-child{font-weight:600;color:#a9bad0;min-width:150px}
+            .dpmax-api-grid{border-collapse:collapse;width:100%;min-width:680px;table-layout:fixed} .dpmax-api-grid th,.dpmax-api-grid td{padding:7px 9px;border:1px solid #303b4c;text-align:left;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}
+            .dpmax-api-grid th{background:#222b39;color:#cbd7e7;position:sticky;top:0}.dpmax-api-grid td:first-child{font-weight:600;color:#a9bad0;min-width:130px;width:22%}.dpmax-api-grid th:not(:first-child),.dpmax-api-grid td:not(:first-child){width:26%}.dpmax-inquiry-match{display:inline-block;margin-top:7px;padding:4px 7px;border-radius:5px;font-size:9px;font-weight:750;letter-spacing:.035em}.dpmax-match-connected{background:#18372d;color:#8fd5b2}.dpmax-match-unconnected{background:#252d39;color:#aab8c9}
+
+            /* Focused overlay and centered application window */
+            #dpmax-launcher{z-index:2147483644}
+            #dpmax-backdrop{position:fixed;inset:0;z-index:2147483645;background:rgba(5,8,14,.40);backdrop-filter:blur(3px) saturate(.9);-webkit-backdrop-filter:blur(3px) saturate(.9);opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s ease}
+            #dpmax-backdrop.dp-visible{opacity:1;visibility:visible}
+            #dpmax-panel{left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(820px,calc(100vw - 32px));max-height:min(88vh,920px);border-radius:14px;border-color:#394456;box-shadow:0 28px 90px rgba(0,0,0,.58)}
+            #dpmax-head{padding:16px 18px;background:#1d2430}
+            #dpmax-head strong{letter-spacing:.01em}
+            #dpmax-tools{padding:12px 14px;gap:9px}
+            #dpmax-search{background:#111722;border-color:#3b4658}
+            #dpmax-search:focus{border-color:#7298d4;box-shadow:0 0 0 3px rgba(87,133,202,.16)}
+            #dpmax-copy-table,#dpmax-api-table,.dpmax-copy{transition:filter .15s ease,transform .15s ease}
+            #dpmax-copy-table:hover,#dpmax-api-table:hover,.dpmax-copy:hover{filter:brightness(1.12)}
+            #dpmax-tabs{padding-left:14px;gap:6px}
+            .dpmax-tab{border-radius:7px 7px 0 0;padding:8px 13px}
+            #dpmax-counts{padding:12px 14px 3px;gap:10px}
+            .dpmax-count-card{background:#1c2430;border-color:#354154}
+            #dpmax-list{padding:2px 14px 14px}
+            .dpmax-simple-card,.dpmax-item{background:#1c2430;border-color:#354154}
+            #dpmax-api-modal{inset:auto;left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(1120px,calc(100vw - 32px));height:min(88vh,900px);border-radius:14px;box-shadow:0 28px 90px rgba(0,0,0,.62)}
+            #dpmax-api-modal header{padding:15px 18px;background:#1d2430}
+            #dpmax-api-actions{display:flex;align-items:center;gap:8px}
+            #dpmax-api-compare{padding:7px 11px;border:1px solid #526b8c;border-radius:7px;background:#263951;color:#e3edfa;font:600 11px system-ui;cursor:pointer}
+            #dpmax-api-compare:hover{background:#304968}
+            .dpmax-diff-summary{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+            .dpmax-diff-stat{padding:9px 12px;border:1px solid #354154;border-radius:8px;background:#1b2431;min-width:120px}
+            .dpmax-diff-stat strong{display:block;font-size:19px;color:#e7eef8}
+            .dpmax-diff-stat span{font-size:10px;color:#9aabc0}
+            .dpmax-diff-card{margin:0 0 12px;border:1px solid #39475b;border-radius:9px;background:#151d28;overflow:hidden}
+            .dpmax-diff-card header{display:flex;justify-content:space-between;gap:10px;padding:10px 13px;background:#202b3a;border-bottom:1px solid #354154}
+            .dpmax-diff-name{font-weight:700;color:#e4ecf7;overflow-wrap:anywhere}
+            .dpmax-diff-tag{flex:none;color:#e9c98a;font-size:10px;font-weight:700}
+            /* Shared comparison-table design used by every data table. */
+            .dpmax-diff-table,.dpmax-api-grid{width:100%;border-collapse:collapse;font-size:11px}
+            .dpmax-diff-table th,.dpmax-diff-table td,.dpmax-api-grid th,.dpmax-api-grid td{padding:9px 11px;border:0;border-bottom:1px solid #2c3849;text-align:left;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}
+            .dpmax-diff-table th,.dpmax-api-grid th{color:#9fb2ca;background:#1a2431;font-size:10px;text-transform:uppercase;letter-spacing:.04em;position:sticky;top:0}
+            .dpmax-diff-table tr:last-child td,.dpmax-api-grid tr:last-child td{border-bottom:0}
+            .dpmax-diff-field,.dpmax-api-grid td:first-child{color:#b9c9dc;font-weight:650;min-width:145px}
+            .dpmax-diff-value,.dpmax-api-grid td:not(:first-child){color:#edf2f8}
+            .dpmax-api-grid{min-width:680px;table-layout:fixed}
+            .dpmax-api-grid td:first-child{width:22%}
+            .dpmax-api-grid th:not(:first-child),.dpmax-api-grid td:not(:first-child){width:26%}
+            .dpmax-diff-note{padding:12px;color:#9aaabd;font-size:11px;line-height:1.5;border:1px solid #354154;border-radius:8px;margin-bottom:12px}
+            #dpmax-api-status{padding:10px 18px;border-bottom:1px solid #303b4c;font-size:11px;line-height:1.6}
+            #dpmax-api-content{padding:16px 18px 22px}
+            .dpmax-api-account{margin:0 0 18px;background:#151b25;border:1px solid #354154;border-radius:10px;overflow:hidden}
+            .dpmax-api-title{min-width:0;padding:12px 14px;background:#202a39;font-size:13px;letter-spacing:.01em}
+            .dpmax-api-section{padding:12px 14px 14px;border-top:1px solid #303b4c}
+            .dpmax-api-section-title{margin:0 0 9px;color:#cbd7e7;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em}
+            .dpmax-api-grid{min-width:0;width:100%;border:1px solid #303b4c;border-radius:7px;overflow:hidden;font-size:11px}
+            .dpmax-api-grid th,.dpmax-api-grid td{padding:8px 10px;border:0;border-bottom:1px solid #2a3545;border-right:1px solid #2a3545;white-space:normal;overflow-wrap:anywhere}
+            .dpmax-api-grid tr:last-child td{border-bottom:0}
+            .dpmax-api-grid th:last-child,.dpmax-api-grid td:last-child{border-right:0}
+            .dpmax-api-grid th{position:static;background:#222d3d;color:#d5dfed;font-weight:650}
+            .dpmax-api-grid td:first-child{width:28%;min-width:130px;background:#1b2431;color:#aebed2;font-weight:650}
+            .dpmax-api-grid tbody tr:nth-child(even) td:not(:first-child){background:#19212c}
+            .dpmax-api-empty{padding:10px 12px;color:#8998ab;font-size:11px}
+            .dpmax-api-grid th{background:#263448!important;color:#e2ebf7;border-bottom:1px solid #50617a}
+            .dpmax-api-grid tbody tr:nth-child(odd) td{background:#182230}
+            .dpmax-api-grid tbody tr:nth-child(even) td{background:#222e3d}
+            .dpmax-api-grid tbody tr:hover td{background:#2a3a4e}
+            .dpmax-api-grid td:first-child{background:#202c3b;color:#d3dfed}
+            .dpmax-api-grid tbody tr:nth-child(even) td:first-child{background:#29384a}
+            .dpmax-inquiry-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 14px;padding:11px 12px;background:#151e2a;border:1px solid #35465b;border-radius:9px}
+            .dpmax-inquiry-cutoff{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:#c7d4e5;font-size:11px;font-weight:650}
+            .dpmax-inquiry-cutoff input{padding:7px 9px;color:#edf4ff;background:#0f1722;border:1px solid #465a73;border-radius:6px;font:12px system-ui;color-scheme:dark}
+            .dpmax-inquiry-counts{color:#9eafc4;font-size:10px}
+            .dpmax-inquiry-sort{position:relative;display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:#9eafc4;font-size:10px}
+            .dpmax-inquiry-sort-button{padding:7px 11px;border:1px solid #46566c;border-radius:6px;background:#202b3a;color:#e5edf8;font:650 11px system-ui;cursor:pointer}
+            .dpmax-inquiry-sort-button:hover,.dpmax-inquiry-sort-button[aria-expanded="true"]{background:#2a3a4e;border-color:#7188a5}
+            .dpmax-inquiry-sort-menu{position:absolute;z-index:20;right:0;top:calc(100% + 5px);min-width:180px;padding:5px;background:#1b2635;border:1px solid #46566c;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+            .dpmax-inquiry-sort-menu[hidden]{display:none}
+            .dpmax-inquiry-sort-option{display:block;width:100%;padding:9px 10px;border:0;border-radius:5px;background:transparent;color:#dce6f3;text-align:left;font:600 11px system-ui;cursor:pointer}
+            .dpmax-inquiry-sort-option:hover{background:#2a3a4e}
+            .dpmax-inquiry-sort-option[aria-checked="true"]{color:#a9d8c1;background:#203b34}
+            .dpmax-open-row{display:block;min-width:0;margin:0 0 7px;padding:12px 13px;border:1px solid;border-radius:8px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+            .dpmax-open-row-positive{background:#142a25;border-color:#28684f;color:#bcebd3}
+            .dpmax-open-row-negative{background:#301f25;border-color:#78404a;color:#ffd0d5}
+
+            .dpmax-inquiry-card-connected{background:#142a25!important;border-color:#28684f!important}
+            .dpmax-inquiry-card-unconnected{background:#301f25!important;border-color:#78404a!important}
+            .dpmax-match-connected{background:#1d6548;color:#c0f3d9}
+            .dpmax-match-unconnected{background:#773440;color:#ffd0d5}
+            @media(max-width:640px){#dpmax-panel{width:calc(100vw - 20px);max-height:92vh}#dpmax-counts{gap:6px}.dpmax-count-card{padding:8px}.dpmax-count-value{font-size:19px}#dpmax-api-modal{width:calc(100vw - 16px);height:94vh}#dpmax-api-content{padding:10px}}
+            @media(prefers-reduced-motion:reduce){#dpmax-backdrop{transition:none}}
         `;
         document.documentElement.appendChild(style);
 
         const launcher = document.createElement('button');
         launcher.id = 'dpmax-launcher';
         launcher.type = 'button';
-        launcher.textContent = 'Negatives (0)';
+        launcher.textContent = 'Click me';
         launcher.addEventListener('click', () => {
             const opening = !panel.classList.contains('dp-open');
             panel.classList.toggle('dp-open', opening);
+            backdrop.classList.toggle('dp-visible', opening);
             if (opening) loadNegativeItems();
+        });
+
+        const backdrop = document.createElement('div');
+        backdrop.id = 'dpmax-backdrop';
+        backdrop.addEventListener('click', () => {
+            const apiModal = document.getElementById('dpmax-api-modal');
+            if (apiModal.classList.contains('dp-visible')) apiModal.classList.remove('dp-visible');
+            else {
+                panel.classList.remove('dp-open');
+                backdrop.classList.remove('dp-visible');
+            }
         });
 
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.8.8</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.21</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -486,7 +658,10 @@
             </div>
             <div id="dpmax-tabs" role="tablist" aria-label="Data categories">
                 <button class="dpmax-tab dp-active" id="dpmax-tab-negatives" type="button" role="tab" aria-selected="true">Negatives</button>
-                <button class="dpmax-tab" id="dpmax-tab-inquiries" type="button" role="tab" aria-selected="false">Inquiries (0)</button>
+                <button class="dpmax-tab" id="dpmax-tab-inquiries" type="button" role="tab" aria-selected="false">Inquiries</button>
+                <button class="dpmax-tab" id="dpmax-tab-new-hard-inquiries" type="button" role="tab" aria-selected="false">New Hard Inquiries</button>
+                <button class="dpmax-tab" id="dpmax-tab-new-negative-items" type="button" role="tab" aria-selected="false">New Negative Items</button>
+                <button class="dpmax-tab" id="dpmax-tab-open" type="button" role="tab" aria-selected="false">Open Accounts</button>
             </div>
             <div id="dpmax-counts" aria-live="polite">
                 <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-account-count">—</span><span class="dpmax-count-label">Negative Accounts</span></div>
@@ -499,17 +674,32 @@
         `;
         const apiModal = document.createElement('section');
         apiModal.id = 'dpmax-api-modal';
-        apiModal.innerHTML = '<header><strong>API Account Table · Temporary</strong><button id="dpmax-api-close" type="button" aria-label="Close">×</button></header><div id="dpmax-api-status">Waiting for the DisputePro disputes API endpoint…</div><div id="dpmax-api-content"></div>';
-        document.body.append(panel, launcher, apiModal);
+        apiModal.innerHTML = '<header><strong>Credit Report Data</strong><div id="dpmax-api-actions"><button id="dpmax-api-compare" type="button">Compare bureaus</button><button id="dpmax-api-close" type="button" aria-label="Close">×</button></div></header><div id="dpmax-api-status">Waiting for the DisputePro disputes API endpoint…</div><div id="dpmax-api-content"></div>';
+        document.body.append(backdrop, panel, launcher, apiModal);
         apiModal.querySelector('#dpmax-api-close').addEventListener('click', () => apiModal.classList.remove('dp-visible'));
+        apiModal.querySelector('#dpmax-api-compare').addEventListener('click', renderCrossBureauDiscrepancies);
+        document.addEventListener('keydown', event => {
+            if (event.key !== 'Escape') return;
+            if (apiModal.classList.contains('dp-visible')) apiModal.classList.remove('dp-visible');
+            else if (panel.classList.contains('dp-open')) {
+                panel.classList.remove('dp-open');
+                backdrop.classList.remove('dp-visible');
+            }
+        });
         panel.querySelector('#dpmax-api-table').addEventListener('click', loadApiTable);
         list = panel.querySelector('#dpmax-list');
         searchInput = panel.querySelector('#dpmax-search');
         panel.querySelector('#dpmax-copy-table').addEventListener('click', () => copyActiveView());
         panel.querySelector('#dpmax-tab-negatives').addEventListener('click', () => switchView('negatives'));
         panel.querySelector('#dpmax-tab-inquiries').addEventListener('click', () => switchView('inquiries'));
+        panel.querySelector('#dpmax-tab-new-hard-inquiries').addEventListener('click', () => switchView('new-hard-inquiries'));
+        panel.querySelector('#dpmax-tab-new-negative-items').addEventListener('click', () => switchView('new-negative-items'));
+        panel.querySelector('#dpmax-tab-open').addEventListener('click', () => switchView('open'));
         countLabel = panel.querySelector('#dpmax-summary');
-        panel.querySelector('#dpmax-close').addEventListener('click', () => panel.classList.remove('dp-open'));
+        panel.querySelector('#dpmax-close').addEventListener('click', () => {
+            panel.classList.remove('dp-open');
+            backdrop.classList.remove('dp-visible');
+        });
         searchInput.addEventListener('input', render);
         updateStatus();
         render();
@@ -574,9 +764,6 @@
             const payload = await requestApiJson(requestUrl, 'Credit reports');
             if (requestGeneration !== clientGeneration || !isActiveClientUrl(requestUrl)) return;
             const {reports, newest: selectedReport} = validateCreditReportsPayload(payload);
-            // The endpoint can return multiple historical imports containing the same
-            // tradelines. Use only the newest report so historical snapshots are not
-            // counted or displayed as additional accounts.
             const selectedReportAccounts = selectedReport?.analysis?.reportData?.accounts ||
                 selectedReport?.reportData?.accounts || [];
             const accounts = selectedReportAccounts.map(account => ({
@@ -585,130 +772,244 @@
                 __importedAt: selectedReport.importedAt || '',
                 __source: selectedReport.source || ''
             }));
+            apiAccountsCache = accounts;
+            rebuildOpenAccountMatchIndex();
             const negativeAccounts = accounts.filter(account => getNegativeBureauEntries(account).length > 0);
-            window.__DP_MAX_NEGATIVE_ACCOUNTS__ = negativeAccounts;
+            latestNegativeAccounts = negativeAccounts;
 
-            status.textContent = 'Full credit-report response: ' + reports.length + ' report(s) found; using newest import ' +
-                (selectedReport?.importedAt || '(date unavailable)') + ' · ' +
-                accounts.length + ' account(s), ' + negativeAccounts.length + ' negative account(s). ' +
-                'Showing account-level and bureau-specific data from the selected report only.';
+            status.textContent = 'Newest report · ' + (selectedReport?.importedAt || 'date unavailable') +
+                ' · ' + accounts.length + ' accounts · ' + negativeAccounts.length +
+                ' negative accounts · historical imports excluded.';
 
             if (!accounts.length) {
-                content.textContent = 'The response loaded, but no accounts were found at reports[].analysis.reportData.accounts[].';
+                content.textContent = 'The response loaded, but no accounts were found in the selected report.';
                 return;
             }
 
             const bureauOrder = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
-            const accountFields = [
-                ['Account name', 'name'], ['Account number', 'accountNumber'],
-                ['Account type', 'accountType'], ['Account category', 'accountCategory'],
-                ['Open status', 'isOpen'], ['Negative flag', 'isNegative'],
-                ['Creditor contact', 'creditorContact'], ['Report source', '__source'],
-                ['Imported at', '__importedAt'], ['Credit report ID', '__reportId']
+            const sections = [
+                {title:'Account identity',fields:[['Account name','accountName'],['Account type','accountType'],['Type detail','typeDetail'],['Portfolio type','portfolioType'],['Responsibility','responsibility'],['Designator','designator']]},
+                {title:'Account status',fields:[['Account condition','accountCondition'],['Open / closed','openClosed'],['Negative flag','isNegative'],['Payment status','payStatusText'],['Worst payment status','worstPayStatus']]},
+                {title:'Balances and limits',fields:[['Balance','balance'],['Balance reported','balanceReported'],['Credit limit','creditLimit'],['Credit limit reported','creditLimitReported'],['High balance','highBalance'],['High credit reported','highCreditReported'],['Past due','pastDue'],['Past due reported','pastDueReported'],['Monthly payment','monthlyPayment'],['Monthly payment reported','monthlyPaymentReported']]},
+                {title:'Payment history totals',fields:[['30-day lates','late30'],['60-day lates','late60'],['90-day lates','late90'],['Late history reported','latesReported'],['Terms','terms'],['Terms in months','termsMonths']]},
+                {title:'Dates',fields:[['Date opened','dateOpened'],['Date closed','dateClosed'],['Date reported','dateReported'],['Last payment date','lastPaymentDate'],['First delinquency','dateOfFirstDelinquency']]},
+                {title:'Reporting details',fields:[['Original creditor','originalCreditor'],['Subscriber code','subscriberCode'],['Remarks','remarks']]}
             ];
-            const bureauFields = [
-                ['Account name', 'accountName'], ['Account number', 'accountNumber'],
-                ['Account type', 'accountType'], ['Type detail', 'typeDetail'],
-                ['Condition', 'accountCondition'], ['Open/closed', 'openClosed'],
-                ['Payment status', 'payStatusText'], ['Worst payment status', 'worstPayStatus'],
-                ['Balance', 'balance'], ['Balance reported', 'balanceReported'],
-                ['Credit limit', 'creditLimit'], ['Credit limit reported', 'creditLimitReported'],
-                ['High balance', 'highBalance'], ['High credit reported', 'highCreditReported'],
-                ['Past due', 'pastDue'], ['Past due reported', 'pastDueReported'],
-                ['30-day lates', 'late30'], ['60-day lates', 'late60'], ['90-day lates', 'late90'],
-                ['Monthly payment', 'monthlyPayment'], ['Monthly payment reported', 'monthlyPaymentReported'],
-                ['Terms', 'terms'], ['Terms in months', 'termsMonths'],
-                ['Date opened', 'dateOpened'], ['Date closed', 'dateClosed'],
-                ['Date reported', 'dateReported'], ['Last payment date', 'lastPaymentDate'],
-                ['Date of first delinquency', 'dateOfFirstDelinquency'],
-                ['Responsibility', 'responsibility'], ['Designator', 'designator'],
-                ['Portfolio type', 'portfolioType'], ['Original creditor', 'originalCreditor'],
-                ['Subscriber code', 'subscriberCode'], ['Negative flag', 'isNegative'],
-                ['Late history reported', 'latesReported'], ['Remarks', 'remarks']
-            ];
-
-            const makeTable = (headers, rows) => {
-                const table = document.createElement('table');
-                table.className = 'dpmax-api-grid';
-                const thead = document.createElement('thead');
-                const trh = document.createElement('tr');
-                headers.forEach(label => { const th = document.createElement('th'); th.textContent = label; trh.appendChild(th); });
-                thead.appendChild(trh); table.appendChild(thead);
-                const tbody = document.createElement('tbody');
-                rows.forEach(row => {
-                    const tr = document.createElement('tr');
-                    row.forEach(value => { const td = document.createElement('td'); td.textContent = displayApiValue(value); tr.appendChild(td); });
-                    tbody.appendChild(tr);
-                });
-                table.appendChild(tbody);
-                return table;
+            const accountFields=[['Account name','name'],['Account type','accountType'],['Account category','accountCategory'],['Open status','isOpen'],['Negative flag','isNegative'],['Report source','__source'],['Imported at','__importedAt'],['Credit report ID','__reportId']];
+            const hasValue=value=>value!==undefined&&value!==null&&value!=='';
+            const makeTable=(headers,rows)=>{
+                const table=document.createElement('table'); table.className='dpmax-api-grid';
+                const thead=document.createElement('thead'),hr=document.createElement('tr');
+                headers.forEach(label=>{const th=document.createElement('th');th.scope='col';th.textContent=label;hr.appendChild(th);});
+                thead.appendChild(hr);table.appendChild(thead);
+                const tbody=document.createElement('tbody');
+                rows.forEach(row=>{const tr=document.createElement('tr');row.forEach(value=>{const td=document.createElement('td');td.textContent=displayApiValue(value);tr.appendChild(td);});tbody.appendChild(tr);});
+                table.appendChild(tbody);return table;
             };
-
-            const renderFieldComparison = (definitions, account, bureaus) => {
-                const rows = definitions.map(([label, key]) => [
-                    label,
-                    ...bureauOrder.map(code => {
-                        const bureau = bureaus[code];
-                        return bureau && Object.prototype.hasOwnProperty.call(bureau, key) ? bureau[key] : '—';
-                    })
-                ]);
-                return makeTable(['Field', ...bureauOrder], rows);
+            const addSection=(parent,heading,table)=>{
+                const section=document.createElement('section');section.className='dpmax-api-section';
+                const title=document.createElement('h3');title.className='dpmax-api-section-title';title.textContent=heading;
+                section.append(title,table);parent.appendChild(section);
             };
-
-            negativeAccounts.forEach((account, index) => {
-                const wrap = document.createElement('section');
-                wrap.className = 'dpmax-api-account';
-                const title = document.createElement('div');
-                title.className = 'dpmax-api-title';
-                title.textContent = (account.name || 'Unnamed account') +
-                    (account.accountNumber ? ' · ' + account.accountNumber : '') +
-                    ' · ' + (account.isOpen ? 'Open' : 'Not marked open');
-                wrap.appendChild(title);
-
-                const accountRows = accountFields.map(([label, key]) => [label, account[key]]);
-                wrap.appendChild(makeTable(['Account-level field', 'Value'], accountRows));
-
-                const bureaus = account.bureaus || {};
-                wrap.appendChild(renderFieldComparison(bureauFields, account, bureaus));
-
-                const historyTitle = document.createElement('div');
-                historyTitle.className = 'dpmax-api-title';
-                historyTitle.textContent = 'Monthly payment history';
-                wrap.appendChild(historyTitle);
-                const historyRows = [];
-                bureauOrder.forEach(code => {
-                    const history = Array.isArray(bureaus[code]?.history) ? bureaus[code].history : [];
-                    if (!history.length) {
-                        historyRows.push([code, 'No history supplied']);
-                    } else {
-                        history.forEach(entry => historyRows.push([code, entry.date || '—', entry.status ?? '—']));
-                    }
+            const getNumber=(account,code)=>String(account.bureaus?.[code]?.accountNumber??account.accountNumber??'').trim();
+            const normNumber=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+            accounts.forEach(account=>{
+                const records=bureauOrder.map(code=>({code,data:account.bureaus?.[code]})).filter(x=>x.data&&typeof x.data==='object');
+                const groups=new Map();
+                records.forEach(entry=>{
+                    const num=getNumber(account,entry.code),key=normNumber(num)||'__missing_'+entry.code;
+                    if(!groups.has(key))groups.set(key,{number:num,entries:[]});
+                    groups.get(key).entries.push(entry);
                 });
-                wrap.appendChild(makeTable(['Bureau', 'Month', 'Reported status'], historyRows));
-
-                content.appendChild(wrap);
+                // Split only when all three bureaus supply distinct account numbers.
+                const split=records.length===3&&groups.size===3&&[...groups.values()].every(g=>g.number);
+                const views=split?[...groups.values()]:[{number:'',entries:records}];
+                views.forEach(group=>{
+                    const wrap=document.createElement('article');wrap.className='dpmax-api-account';
+                    const short=code=>code==='EXPERIAN'?'EXP':code==='EQUIFAX'?'EQU':'TU';
+                    const nums=group.entries.map(x=>getNumber(account,x.code)).filter(Boolean);
+                    const commonNum=group.number||(nums[0]||'');
+                    const bureauLabel=group.entries.map(x=>short(x.code)).join(' - ');
+                    const title=document.createElement('div');title.className='dpmax-api-title';
+                    title.textContent=(account.name||account.accountName||'Unnamed account')+(commonNum?' · '+commonNum:'')+(bureauLabel?' · '+bureauLabel:'')+' · '+(account.isOpen===true?'Open':account.isOpen===false?'Closed':'Status not supplied');
+                    wrap.appendChild(title);
+                    const accountRows=accountFields.filter(([,key])=>hasValue(account[key])).map(([label,key])=>[label,account[key]]);
+                    if(commonNum)accountRows.splice(1,0,['Account number',commonNum]);
+                    if(accountRows.length)addSection(wrap,'Account-level information',makeTable(['Field','Value'],accountRows));
+                    sections.forEach(section=>{
+                        const rows=section.fields.map(([label,key])=>[label,...bureauOrder.map(code=>{
+                            const entry=group.entries.find(x=>x.code===code);return entry&&hasValue(entry.data[key])?entry.data[key]:'—';
+                        })]).filter(row=>row.slice(1).some(value=>value!=='—'));
+                        if(rows.length)addSection(wrap,section.title,makeTable(['Field','EQUIFAX','EXPERIAN','TRANSUNION'],rows));
+                    });
+                    const history=group.entries.map(entry=>{
+                        const items=Array.isArray(entry.data.history)?entry.data.history:[];
+                        const dates=items.map(x=>String(x?.date||x?.month||'—'));
+                        const codes=items.map(x=>String(x?.status??x?.paymentStatus??x?.payStatusText??'—'));
+                        return [short(entry.code),dates.join(' · ')||'—',codes.join(' · ')||'—'];
+                    }).filter(row=>row[1]!=='—'||row[2]!=='—');
+                    if(history.length)addSection(wrap,'Monthly payment history · three bureau rows',makeTable(['Bureau','Months / dates','Payment codes'],history));
+                    content.appendChild(wrap);
+                });
             });
+            if(!negativeAccounts.length){const note=document.createElement('div');note.className='dpmax-api-empty';note.textContent='No bureau records contained negative indicators. The selected report contains '+accounts.length+' accounts.';content.appendChild(note);}
 
-            if (!negativeAccounts.length) {
-                const note = document.createElement('div');
-                note.style.cssText = 'padding:12px;color:#aab8ca';
-                note.textContent = 'No bureau records contained negative indicators. The response contains ' + accounts.length + ' accounts.';
-                content.appendChild(note);
-            }
-
-            // Keep dispute-specific fields available as a separate data source.
             if (latestDisputesUrl) {
                 const disputeUrl = latestDisputesUrl;
                 try {
                     const disputePayload = await requestApiJson(disputeUrl, 'Dispute metadata');
                     if (requestGeneration !== clientGeneration || !isActiveClientUrl(requestUrl)) return;
                     const disputeItems = Array.isArray(disputePayload.disputeItems) ? disputePayload.disputeItems : [];
-                    status.textContent += ' Dispute metadata endpoint also returned ' + disputeItems.length + ' dispute record(s); it remains separate from the credit-report source.';
+                    status.textContent += ' Disputes endpoint: ' + disputeItems.length + ' separate dispute record(s).';
                 } catch (_) {}
             }
         } catch (error) {
             if (requestGeneration !== clientGeneration) return;
             status.textContent = 'Credit-report request failed: ' + error.message;
+        }
+    }
+
+
+    function normalizeComparisonValue(value, field) {
+        if (value === null || value === undefined || value === '') return '';
+        if (typeof value === 'boolean') return value ? 'true' : 'false';
+        const raw = String(value).trim();
+        if (!raw) return '';
+        if (/balance|limit|pastdue|payment|highbalance|late/i.test(field)) {
+            const numeric = Number(raw.replace(/[$,\s]/g, '').replace(/^\((.*)\)$/, '-$1'));
+            if (Number.isFinite(numeric)) return String(numeric);
+        }
+        if (/date|delinquency/i.test(field)) {
+            const timestamp = Date.parse(raw);
+            if (Number.isFinite(timestamp)) return new Date(timestamp).toISOString().slice(0,10);
+        }
+        return raw.toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function renderCrossBureauDiscrepancies() {
+        const content = document.getElementById('dpmax-api-content');
+        const status = document.getElementById('dpmax-api-status');
+        content.replaceChildren();
+        const bureauOrder = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
+        const fields = [
+            ['Balance','balance'],
+            ['Credit limit','creditLimit'],
+            ['High balance','highBalance'],
+            ['Past due','pastDue'],
+            ['Monthly payment','monthlyPayment'],
+            ['Account status','accountCondition'],
+            ['Payment status','payStatusText'],
+            ['Account type','accountType'],
+            ['Date opened','dateOpened'],
+            ['Date closed','dateClosed'],
+            ['Date reported','dateReported'],
+            ['Last payment date','lastPaymentDate'],
+            ['First delinquency date','dateOfFirstDelinquency'],
+            ['30-day late count','late30'],
+            ['60-day late count','late60'],
+            ['90-day late count','late90']
+        ];
+        const differences = [];
+        let comparableAccounts = 0;
+        for (const account of apiAccountsCache) {
+            const bureaus = account?.bureaus || {};
+            const available = bureauOrder.filter(code => bureaus[code] && typeof bureaus[code] === 'object');
+            if (available.length < 2) continue;
+            comparableAccounts++;
+            const mismatches = [];
+            for (const [label,key] of fields) {
+                const values = available.map(code => ({
+                    code,
+                    raw: bureaus[code][key],
+                    normalized: normalizeComparisonValue(bureaus[code][key], key)
+                })).filter(item => item.normalized !== '');
+                if (values.length < 2) continue;
+                const distinct = new Set(values.map(item => item.normalized));
+                if (distinct.size > 1) mismatches.push({label,values});
+            }
+            if (mismatches.length) differences.push({account,mismatches,available});
+        }
+
+        const totalFlags = differences.reduce((sum,item) => sum + item.mismatches.length, 0);
+        status.textContent = 'Cross-bureau comparison · ' + comparableAccounts +
+            ' accounts with at least two bureau records · ' + differences.length +
+            ' accounts with differences · ' + totalFlags + ' field differences.';
+        const note = document.createElement('div');
+        note.className = 'dpmax-diff-note';
+        note.textContent = 'This scanner compares values supplied in the same account record across bureaus. Missing fields are not treated as mismatches. A difference is a review flag, not proof of inaccurate reporting; confirm the underlying report and account identity before disputing.';
+        content.appendChild(note);
+
+        const stats = document.createElement('div');
+        stats.className = 'dpmax-diff-summary';
+        const addStat = (value,label) => {
+            const card = document.createElement('div');
+            card.className = 'dpmax-diff-stat';
+            const strong = document.createElement('strong');
+            strong.textContent = String(value);
+            const caption = document.createElement('span');
+            caption.textContent = label;
+            card.append(strong,caption);
+            stats.appendChild(card);
+        };
+        addStat(apiAccountsCache.length,'Accounts scanned');
+        addStat(comparableAccounts,'Comparable accounts');
+        addStat(differences.length,'Accounts flagged');
+        addStat(totalFlags,'Field differences');
+        content.appendChild(stats);
+
+        if (!differences.length) {
+            const empty = document.createElement('div');
+            empty.className = 'dpmax-api-empty';
+            empty.textContent = comparableAccounts
+                ? 'No differences found among the compared fields.'
+                : 'No accounts contained data from at least two bureaus. The scanner needs multiple bureau records for a comparison.';
+            content.appendChild(empty);
+            return;
+        }
+
+        for (const result of differences) {
+            const card = document.createElement('article');
+            card.className = 'dpmax-diff-card';
+            const header = document.createElement('header');
+            const name = document.createElement('span');
+            name.className = 'dpmax-diff-name';
+            name.textContent = result.account.name || result.account.accountName || 'Unnamed account';
+            const tag = document.createElement('span');
+            tag.className = 'dpmax-diff-tag';
+            tag.textContent = result.mismatches.length + ' DIFFERENCE' + (result.mismatches.length === 1 ? '' : 'S');
+            header.append(name,tag);
+            card.appendChild(header);
+
+            const table = document.createElement('table');
+            table.className = 'dpmax-diff-table';
+            const thead = document.createElement('thead');
+            const headRow = document.createElement('tr');
+            ['Field',...result.available].forEach(label => {
+                const th = document.createElement('th');
+                th.textContent = label;
+                headRow.appendChild(th);
+            });
+            thead.appendChild(headRow);
+            table.appendChild(thead);
+            const tbody = document.createElement('tbody');
+            result.mismatches.forEach(mismatch => {
+                const row = document.createElement('tr');
+                const labelCell = document.createElement('td');
+                labelCell.className = 'dpmax-diff-field';
+                labelCell.textContent = mismatch.label;
+                row.appendChild(labelCell);
+                result.available.forEach(code => {
+                    const cell = document.createElement('td');
+                    cell.className = 'dpmax-diff-value';
+                    const entry = mismatch.values.find(item => item.code === code);
+                    cell.textContent = entry ? displayApiValue(entry.raw) : 'Not reported';
+                    row.appendChild(cell);
+                });
+                tbody.appendChild(row);
+            });
+            table.appendChild(tbody);
+            card.appendChild(table);
+            content.appendChild(card);
         }
     }
 
@@ -753,6 +1054,46 @@
         return '';
     }
 
+    function hasLatePaymentEvidence(bureau) {
+        if (!bureau || typeof bureau !== 'object') return false;
+        const lateFields = ['late30', 'late60', 'late90', 'daysLate', 'pastDue', 'pastDueAmount', 'pastDueReported'];
+        const hasPositiveValue = value => {
+            if (typeof value === 'number') return Number.isFinite(value) && value > 0;
+            if (typeof value !== 'string' || !value.trim()) return false;
+            const numeric = Number(value.replace(/[$,]/g, '').trim());
+            return Number.isFinite(numeric) && numeric > 0;
+        };
+        if (lateFields.some(key => hasPositiveValue(bureau[key]))) return true;
+
+        const lateText = /late payment|\b\d+\s+days? late\b|past due|delinquen|late(?:\s+|-)payment/i;
+        const statusFields = [
+            bureau.itemType, bureau.negativeType, bureau.accountCondition,
+            bureau.condition, bureau.payStatusText, bureau.payStatus,
+            bureau.paymentStatus, bureau.worstPayStatus, bureau.worstStatus,
+            bureau.remarks, bureau.comments
+        ];
+        if (statusFields.some(value => value !== null && value !== undefined &&
+            lateText.test(String(value)))) return true;
+
+        // Numeric payment-history codes remain unmapped until verified for the source.
+        const history = Array.isArray(bureau.history) ? bureau.history : [];
+        return history.some(entry => {
+            const status = String(entry?.status ?? entry?.paymentStatus ?? entry?.payStatusText ?? '').trim();
+            return status !== '' && lateText.test(status);
+        });
+    }
+
+    function isClosedAccount(account, bureau) {
+        const status = String(bureau?.openClosed ?? account?.openClosed ?? '').trim().toLowerCase();
+        if (/^(closed|close|paid|paid.?closed)$/.test(status)) return true;
+        if (/^(open|active)$/.test(status)) return false;
+        if (typeof bureau?.isOpen === 'boolean') return !bureau.isOpen;
+        if (typeof account?.isOpen === 'boolean') return !account.isOpen;
+        const closeDate = bureau?.dateClosed ?? account?.dateClosed;
+        return closeDate !== null && closeDate !== undefined &&
+            String(closeDate).trim() !== '' && !/^0{4}-?0{2}-?0{2}$/.test(String(closeDate).trim());
+    }
+
     function negativeType(account, bureauRecords) {
         const candidates = [
             ...bureauRecords.flatMap(({data}) => [
@@ -769,12 +1110,13 @@
             ['Repossession', /repossession|repossess/],
             ['Collection', /collection/],
             ['Charge Off', /charge.?off|charged.?off/],
-            ['Late Payment', /late payment|past due|days late|delinquen/],
             ['Public Record', /public record|judgment|tax lien/]
         ];
         for (const [label, pattern] of rules) {
             if (candidates.some(value => pattern.test(value))) return label;
         }
+        const lateEntry = bureauRecords.find(({data}) => hasLatePaymentEvidence(data));
+        if (lateEntry) return isClosedAccount(account, lateEntry.data) ? 'LP Closed' : 'LP Open';
         return 'Negative Item';
     }
 
@@ -863,11 +1205,19 @@
      * deliberately not inherited by bureau records because one tradeline can
      * be positive at one bureau and negative at another.
      */
-    function bureauHasNegativeEvidence(bureau) {
+    function bureauHasNegativeEvidence(bureau, account) {
         if (!bureau || typeof bureau !== 'object') return false;
 
-        // The API's bureau-level boolean is authoritative in both directions.
-        // Do not override an explicit false with ambiguous descriptive fields.
+        // MyFreeScoreNow supplies an explicit isNegative flag on each bureau
+        // record. Treat false as authoritative: remarks can mention old
+        // delinquencies even when that bureau currently classifies the record
+        // as non-negative. Do not use the account-level flag for this decision.
+        const reportSource = String(account?.__reportSource || '').toLowerCase();
+        if (reportSource.includes('myfreescore') && typeof bureau.isNegative === 'boolean') {
+            return bureau.isNegative;
+        }
+
+        if (hasLatePaymentEvidence(bureau)) return true;
         if (typeof bureau.isNegative === 'boolean') return bureau.isNegative;
 
         const statusFields = [
@@ -876,42 +1226,39 @@
             bureau.payStatus, bureau.paymentStatus, bureau.worstPayStatus,
             bureau.worstStatus, bureau.remarks, bureau.comments
         ];
-        const negativePattern = /collection|charge.?off|charged.?off|late payment|past due|days late|delinquen|bankrupt|foreclos|repossession|public record|judgment|tax lien/i;
-        if (statusFields.some(value => value !== null && value !== undefined &&
-            negativePattern.test(String(value)))) return true;
-
-        // Positive late-count fields are bureau-specific evidence.
-        const lateFields = ['late30', 'late60', 'late90', 'daysLate', 'pastDue', 'pastDueAmount'];
-        if (lateFields.some(key => {
-            const value = bureau[key];
-            if (typeof value === 'number') return value > 0;
-            if (typeof value === 'string' && value.trim() !== '') {
-                const numeric = Number(value.replace(/[$,]/g, ''));
-                return Number.isFinite(numeric) && numeric > 0;
-            }
-            return false;
-        })) return true;
-
-        // Payment-history evidence is also evaluated only within this bureau.
-        const history = Array.isArray(bureau.history) ? bureau.history : [];
-        return history.some(entry => {
-            const status = String(entry?.status ?? '').trim();
-            return status !== '' && negativePattern.test(status);
-        });
+        const negativePattern = /collection|charge.?off|charged.?off|bankrupt|foreclos|repossession|public record|judgment|tax lien/i;
+        return statusFields.some(value => value !== null && value !== undefined &&
+            negativePattern.test(String(value)));
     }
 
-    function getNegativeBureauEntries(account) {
+    function getBureauEntries(account) {
         const bureauNames = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
         const bureaus = account?.bureaus || {};
         return bureauNames
-            .filter(name => bureauHasNegativeEvidence(bureaus[name]))
-            .map(name => ({code: bureauCode(name), data: bureaus[name]}))
+            .filter(name => bureaus[name] && typeof bureaus[name] === 'object')
+            .map(name => ({code: bureauCode(name), name, data: bureaus[name]}))
             .filter(entry => entry.code);
     }
 
+    function getNegativeBureauEntries(account) {
+        return getBureauEntries(account)
+            .filter(entry => bureauHasNegativeEvidence(entry.data, account));
+    }
+
     function getNegativeAccounts(payload) {
-        const {reports, newest, rows, inquiries} = validateCreditReportsPayload(payload);
-        const accounts = rows.filter(account => getNegativeBureauEntries(account).length > 0);
+        const {reports, newest, rows: sourceRows, inquiries} = validateCreditReportsPayload(payload);
+        // Keep report-source context on each normalized row so source-specific
+        // rules remain isolated from the IdentityIQ/SmartCredit classifiers.
+        const rows = sourceRows.map(account => ({
+            ...account,
+            __reportSource: String(newest.source || '')
+        }));
+        const isMfsn = String(newest.source || '').toLowerCase().includes('myfreescore');
+        // MFSN's account-level flag defines the source's negative-account list.
+        // Bureau flags remain independent and are displayed without being inherited.
+        const accounts = rows.filter(account => isMfsn
+            ? account.isNegative === true
+            : getNegativeBureauEntries(account).length > 0);
         return {reports, newest, rows, accounts, inquiries, source: 'API'};
     }
 
@@ -920,32 +1267,68 @@
     // =========================================================================
     function formatNegativeAccount(account) {
         const selected = getNegativeBureauEntries(account);
+        const isMfsn = String(account?.__reportSource || '').toLowerCase().includes('myfreescore');
+        const displayEntries = isMfsn ? getBureauEntries(account) : selected;
 
-        const bureauNumbers = selected.map(entry => ({
-            code: entry.code,
-            number: String(entry.data.accountNumber || account.accountNumber || '').trim()
-        })).filter(entry => entry.number);
-        const uniqueNumbers = new Set(bureauNumbers.map(entry => entry.number));
-        const numberLines = uniqueNumbers.size > 1
-            ? bureauNumbers.map(entry => entry.number + ' (' + entry.code + ')')
-            : [...uniqueNumbers];
+        function groupedReportedValues(getValue, formatValue = value => String(value), missingValue = '-') {
+            const groups = new Map();
+            displayEntries.forEach(entry => {
+                const raw = getValue(entry.data);
+                const missing = raw === undefined || raw === null || String(raw).trim() === '';
+                const value = missing ? missingValue : formatValue(raw);
+                if (!groups.has(value)) groups.set(value, []);
+                groups.get(value).push(entry.code);
+            });
 
-        const rawBalance = account.balance ??
-            selected.find(entry => entry.data.balance !== undefined && entry.data.balance !== null)?.data.balance;
-        const balance = rawBalance === undefined || rawBalance === null || rawBalance === ''
-            ? 'Balance unavailable'
-            : (typeof rawBalance === 'number'
-                ? rawBalance.toLocaleString('en-US', {style: 'currency', currency: 'USD', maximumFractionDigits: 2})
-                : String(rawBalance));
-        const type = negativeType(account, selected);
+            return [...groups.entries()].map(([value, codes]) => {
+                const uniqueCodes = [...new Set(codes)];
+                const sharedByAll = uniqueCodes.length === displayEntries.length && displayEntries.length > 0;
+                return sharedByAll ? value : value + ' (' + uniqueCodes.join(' - ') + ')';
+            });
+        }
+
+        const numberLines = groupedReportedValues(
+            data => data.accountNumber ?? data.account,
+            value => String(value),
+            '-'
+        );
+        const balanceLines = groupedReportedValues(
+            data => data.balance ?? data.currentBalance,
+            value => typeof value === 'number'
+                ? value.toLocaleString('en-US', {style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2})
+                : String(value).trim().startsWith('$') ? String(value) : '$' + String(value),
+            '$ -'
+        );
+        const openedDateLines = groupedReportedValues(
+            data => data.dateOpened ?? data.openedDate,
+            value => String(value),
+            '-'
+        ).map(line => 'Opened: ' + line);
+
         const coverage = [...new Set(selected.map(entry => entry.code))];
         const bureauLabel = coverage.length === 3 ? '3BR' : coverage.join(' - ') || 'Unknown Bureau';
-        const name = account.name || selected.find(entry => entry.data.accountName)?.data.accountName || 'Unnamed creditor';
+        const bureauTypes = selected.map(entry => ({
+            code: entry.code,
+            type: negativeType(account, [entry])
+        }));
+        const uniqueTypes = [...new Set(bureauTypes.map(entry => entry.type))];
+        const typeLabel = uniqueTypes.length <= 1
+            ? bureauLabel + ' - ' + (uniqueTypes[0] || 'Negative Item')
+            : bureauTypes.map(entry => entry.code + ' - ' + entry.type).join(' / ');
+        const name = account.name || displayEntries.find(entry => entry.data.accountName)?.data.accountName || 'Unnamed creditor';
+
+        const sections = [
+            name,
+            ...numberLines,
+            ...balanceLines,
+            ...openedDateLines,
+            ...(selected.length ? [typeLabel] : [])
+        ];
 
         return {
             name,
-            text: [name, ...numberLines, balance, bureauLabel + ' - ' + type].join('\n'),
-            details: [...numberLines, balance, bureauLabel + ' - ' + type].join('\n')
+            text: sections.join('\n'),
+            details: sections.slice(1).join('\n')
         };
     }
 
@@ -954,19 +1337,27 @@
         const node = panel?.querySelector('#dpmax-inquiry-count');
         if (node) node.textContent = String(count);
         const tab = panel?.querySelector('#dpmax-tab-inquiries');
-        if (tab) tab.textContent = 'Inquiries (' + count + ')';
+        if (tab) tab.textContent = 'Inquiries';
     }
 
     function switchView(view) {
-        activeView = view === 'inquiries' ? 'inquiries' : 'negatives';
-        const negativeTab = panel.querySelector('#dpmax-tab-negatives');
-        const inquiryTab = panel.querySelector('#dpmax-tab-inquiries');
-        negativeTab.classList.toggle('dp-active', activeView === 'negatives');
-        inquiryTab.classList.toggle('dp-active', activeView === 'inquiries');
-        negativeTab.setAttribute('aria-selected', String(activeView === 'negatives'));
-        inquiryTab.setAttribute('aria-selected', String(activeView === 'inquiries'));
+        activeView = ['inquiries','new-hard-inquiries','new-negative-items','open'].includes(view) ? view : 'negatives';
+        const tabs = [
+            ['negatives', panel.querySelector('#dpmax-tab-negatives')],
+            ['inquiries', panel.querySelector('#dpmax-tab-inquiries')],
+            ['new-hard-inquiries', panel.querySelector('#dpmax-tab-new-hard-inquiries')],
+            ['new-negative-items', panel.querySelector('#dpmax-tab-new-negative-items')],
+            ['open', panel.querySelector('#dpmax-tab-open')]
+        ];
+        tabs.forEach(([key, tab]) => {
+            tab.classList.toggle('dp-active', activeView === key);
+            tab.setAttribute('aria-selected', String(activeView === key));
+        });
         const copyButton = panel.querySelector('#dpmax-copy-table');
-        copyButton.textContent = activeView === 'inquiries' ? 'Copy Inquiries' : 'Copy Negative Items';
+        copyButton.textContent = activeView === 'new-negative-items' ? 'Copy New Negative Items' :
+            activeView === 'new-hard-inquiries' ? 'Copy New Hard Inquiries' :
+            activeView === 'inquiries' ? 'Copy Inquiries' :
+            activeView === 'open' ? 'Copy Open Accounts' : 'Copy Negative Items';
         render();
     }
 
@@ -979,10 +1370,427 @@
         return 'Type unavailable';
     }
 
+    // Compare inquiries only with accounts positively identified as open.
+    const CREDITOR_ALIAS_GROUPS = [
+        ['capital one','capitalone','cap1','cap one','capital one bank'],
+        ['chase','jpmorgan chase','jp morgan chase','jpmcb','jpmorgan','chase bank'],
+        ['citi','citibank','citicards','cbna','citicards cbna'],
+        ['bank of america','bofa','boa','bankamericard','bank of america na'],
+        ['wells fargo','wellsfargo','wf bank'],
+        ['discover','discover bank','discover financial','dfs'],
+        ['american express','amex','americanexpress'],
+        ['synchrony','synchrony bank','syncb','synchrony financial'],
+        ['comenity','comenity bank','comenity capital'],
+        ['barclays','barclaycard','barclays bank'],
+        ['navy federal','navyfederal','nfcu'],
+        ['usaa','usaa federal savings bank'],
+        ['pnc','pnc bank'],['us bank','usbank','u.s. bank'],['td bank','td bank usa'],
+        ['citizens bank','citizens financial'],['fifth third','53 bank'],['regions bank','regions'],
+        ['truist','bb&t','suntrust'],['penfed','pentagon federal'],['ally','ally financial','ally bank'],
+        ['gm financial','general motors financial','gmf'],['toyota financial','toyota motor credit','tmcc'],
+        ['honda financial','american honda finance','ahfc'],['hyundai capital','hyundai motor finance','hmf'],
+        ['ford credit','ford motor credit','fmcc'],['santander','santander consumer'],
+        ['credit one','creditone','credit one bank'],['mission lane','missionlane'],
+        ['upgrade','upgrade inc'],['avant','avant credit'],['oportun','oportun inc'],
+        ['lendingclub','lending club'],['sofi','social finance'],['affirm','affirm inc'],
+        ['klarna','klarna bank'],['afterpay','square afterpay'],['paypal','paypal credit']
+    ];
+    const normalizeCreditor=value=>String(value||'').toLowerCase().normalize('NFKD').replace(/[’']/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ');
+    const compactCreditor=value=>normalizeCreditor(value).replace(/\\s/g,'');
+    function accountIsOpen(account,bureau){
+        const values=[account?.isOpen,account?.openClosed,account?.status,account?.accountStatus,bureau?.isOpen,bureau?.openClosed,bureau?.openStatus,bureau?.accountStatus,bureau?.status];
+        return values.some(v=>v===true||/^(open|opened|active)$/i.test(String(v??'').trim()));
+    }
+    // Require an explicit open status and reject every derogatory classification.
+    // This excludes collections/charge-offs even when their status field says OPEN.
+    function getPureOpenAccounts() {
+        const result = [];
+        for (const account of apiAccountsCache) {
+            for (const code of ['EQUIFAX','EXPERIAN','TRANSUNION']) {
+                const bureau = account?.bureaus?.[code];
+                if (!bureau || !accountIsOpen(account,bureau)) continue;
+                const classification = negativeType(account,[{code:bureauCode(code),data:bureau}]);
+                if (classification !== 'Negative Item') continue;
+                const name = account.name || account.accountName || bureau.accountName || bureau.creditorName || '';
+                if (name) result.push({name:String(name),bureau:code,account,data:bureau});
+            }
+        }
+        return result;
+    }
+
+    const CREDITOR_STOP_WORDS = new Set(['bank','credit','card','financial','national','services','company','inc','the','of']);
+
+    // Build once per report, not once per inquiry. All normalized names,
+    // token sets, and alias-group memberships are retained for fast matching.
+    function rebuildOpenAccountMatchIndex() {
+        openAccountMatchIndex = getPureOpenAccounts().map(account => {
+            const normalized = normalizeCreditor(account.name);
+            const compact = compactCreditor(account.name);
+            const tokens = new Set(normalized.split(' ').filter(x => x.length > 2 && !CREDITOR_STOP_WORDS.has(x)));
+            const exactAliasGroups = new Set();
+            const containedAliasGroups = new Set();
+            CREDITOR_ALIAS_GROUPS.forEach((aliases, index) => {
+                if (aliases.some(alias => compactCreditor(alias) === compact)) exactAliasGroups.add(index);
+                if (aliases.some(alias => normalized.includes(normalizeCreditor(alias)))) containedAliasGroups.add(index);
+            });
+            return {...account, normalized, compact, tokens, exactAliasGroups, containedAliasGroups};
+        }).filter(account => account.normalized);
+    }
+
+    function getOpenAccountNames() {
+        return openAccountMatchIndex;
+    }
+
+    function renderOpenAccounts() {
+        list.replaceChildren();
+        const query = (searchInput?.value || '').trim().toLowerCase();
+        const grouped = new Map();
+        const bureauOrder = ['TRANSUNION','EQUIFAX','EXPERIAN'];
+
+        for (const account of apiAccountsCache) {
+            for (const code of ['EQUIFAX','EXPERIAN','TRANSUNION']) {
+                const bureau = account?.bureaus?.[code];
+                if (!bureau || !accountIsOpen(account,bureau)) continue;
+                const name = String(account.name || account.accountName || bureau.accountName || bureau.creditorName || '').trim();
+                if (!name) continue;
+                const accountNumber = String(bureau.accountNumber || account.accountNumber || '').trim();
+                const digits = accountNumber.replace(/\D/g,'');
+                const normalizedName = normalizeCreditor(name);
+                const classification = negativeType(account,[{code:bureauCode(code),data:bureau}]);
+                const positive = classification === 'Negative Item';
+                if (!grouped.has(normalizedName)) grouped.set(normalizedName,[]);
+                const candidates = grouped.get(normalizedName);
+                // Bureaus sometimes truncate the same account number. Merge
+                // only exact matches or exact prefix matches of at least 8 digits.
+                let item = digits ? candidates.find(candidate => {
+                    if (!candidate.digits) return false;
+                    const shorter = Math.min(candidate.digits.length,digits.length);
+                    return candidate.digits === digits ||
+                        (shorter >= 8 && (candidate.digits.startsWith(digits) || digits.startsWith(candidate.digits)));
+                }) : null;
+                if (!item) {
+                    item = {name,accountNumber,digits,bureaus:[],positive:true};
+                    candidates.push(item);
+                } else if (digits.length > item.digits.length) {
+                    item.accountNumber = accountNumber;
+                    item.digits = digits;
+                }
+                if (!item.bureaus.includes(code)) item.bureaus.push(code);
+                item.positive = item.positive && positive;
+            }
+        }
+
+        const accounts = [...grouped.values()].flat()
+            .filter(item => [item.name,item.accountNumber,...item.bureaus].join(' ').toLowerCase().includes(query))
+            .sort((a,b) => a.name.localeCompare(b.name));
+
+        if (!accounts.length) {
+            const empty = document.createElement('div');
+            empty.className = 'dpmax-empty';
+            empty.textContent = apiAccountsCache.length ? 'No open accounts found in the latest report.' : 'Open the panel and load the latest credit report to see open accounts.';
+            list.appendChild(empty);
+            return;
+        }
+
+        accounts.forEach(item => {
+            item.bureaus.sort((a,b) => bureauOrder.indexOf(a)-bureauOrder.indexOf(b));
+            const row = document.createElement('div');
+            row.className = 'dpmax-open-row ' + (item.positive ? 'dpmax-open-row-positive' : 'dpmax-open-row-negative');
+            row.textContent = item.name + ' | ' + (item.accountNumber || 'Account # unavailable') + ' | ' + item.bureaus.map(code => code === 'TRANSUNION' ? 'TU' : code === 'EQUIFAX' ? 'EQU' : 'EXP').join(' - ');
+            list.appendChild(row);
+        });
+    }
+
+    function matchInquiryToOpenAccount(inquiry) {
+        const name = String(inquiry?.accountName || inquiry?.creditorName || inquiry?.subscriberName || inquiry?.name || '').trim();
+        const normalized = normalizeCreditor(name);
+        const compact = compactCreditor(name);
+        if (!normalized) return {status:'unconnected',matches:[]};
+
+        const inquiryAliasGroups = new Set();
+        CREDITOR_ALIAS_GROUPS.forEach((aliases,index) => {
+            if (aliases.some(alias => compactCreditor(alias) === compact)) inquiryAliasGroups.add(index);
+        });
+
+        const inquiryTokens = normalized.split(' ').filter(x => x.length > 2 && !CREDITOR_STOP_WORDS.has(x));
+        const matches = [];
+        for (const account of openAccountMatchIndex) {
+            let level = 0, reason = '';
+            if (normalized === account.normalized || compact === account.compact) {
+                level = 3;
+                reason = 'Exact name';
+            }
+            if (!level) {
+                for (const group of inquiryAliasGroups) {
+                    if (account.exactAliasGroups.has(group)) {
+                        level = 3;
+                        reason = 'Known abbreviation / alias';
+                        break;
+                    }
+                    if (account.containedAliasGroups.has(group)) {
+                        level = 2;
+                        reason = 'Known creditor alias';
+                        break;
+                    }
+                }
+            }
+            if (!level) {
+                let overlap = 0;
+                for (const token of inquiryTokens) if (account.tokens.has(token)) overlap++;
+                if (overlap >= Math.min(2, Math.min(account.tokens.size, inquiryTokens.length)) && overlap > 0) {
+                    level = 1;
+                    reason = 'Similar creditor name';
+                }
+            }
+            if (level) matches.push({...account,level,reason});
+        }
+        matches.sort((a,b) => b.level-a.level);
+        if (matches.some(x => x.level >= 2)) return {status:'connected',matches:matches.filter(x => x.level >= 2)};
+        if (matches.length) return {status:'unconnected',matches};
+        return {status:'unconnected',matches:[]};
+    }
+
+    function inquiryDateKey(item) {
+        const raw = String(item?.inquiryDate || item?.date || item?.dateReported || item?.createdAt || '').trim();
+        if (!raw) return '';
+        const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (iso) return iso[1] + '-' + iso[2] + '-' + iso[3];
+        const us = raw.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+        if (us) return us[3] + '-' + us[1].padStart(2,'0') + '-' + us[2].padStart(2,'0');
+        const parsed = new Date(raw);
+        return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0,10);
+    }
+
+    function getDateDaysAgo(days) {
+        const date = new Date();
+        date.setHours(0, 0, 0, 0);
+        date.setDate(date.getDate() - days);
+        return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+    }
+
+    function negativeAccountReportedDate(account) {
+        const selected = getNegativeBureauEntries(account);
+        const dates = selected.map(entry => {
+            const raw = entry.data?.dateReported || entry.data?.reportedDate ||
+                account?.dateReported || account?.reportedDate || '';
+            return inquiryDateKey({dateReported: raw});
+        }).filter(Boolean).sort();
+        return dates.length ? dates[dates.length - 1] : '';
+    }
+
+    function getNewNegativeItems() {
+        const cutoff = selectedNewNegativeSince || getDateDaysAgo(35);
+        return (Array.isArray(latestNegativeAccounts) ? latestNegativeAccounts : [])
+            .map(account => ({account, reportedDate: negativeAccountReportedDate(account)}))
+            .filter(entry => entry.reportedDate && (selectedNewNegativeSince ? entry.reportedDate > cutoff : entry.reportedDate >= cutoff))
+            .sort((a,b) => b.reportedDate.localeCompare(a.reportedDate));
+    }
+
+    function renderNewNegativeItems() {
+        list.replaceChildren();
+        const controls = document.createElement('div');
+        controls.className = 'dpmax-inquiry-controls';
+        const dateLabel = document.createElement('label');
+        dateLabel.className = 'dpmax-inquiry-cutoff';
+        dateLabel.textContent = 'Last Disputed Date';
+        const dateInput = document.createElement('input');
+        dateInput.type = 'date';
+        dateInput.value = selectedNewNegativeSince;
+        dateInput.max = [new Date().getFullYear(), String(new Date().getMonth() + 1).padStart(2,'0'), String(new Date().getDate()).padStart(2,'0')].join('-');
+        dateInput.setAttribute('aria-label', 'Last disputed date for negative items');
+        dateInput.addEventListener('change', () => {
+            selectedNewNegativeSince = dateInput.value || '';
+            renderNewNegativeItems();
+        });
+        dateLabel.appendChild(dateInput);
+        const results = getNewNegativeItems();
+        const count = document.createElement('div');
+        count.className = 'dpmax-inquiry-counts';
+        count.textContent = results.length + ' new negative items · ' +
+            (selectedNewNegativeSince ? 'reported after ' + selectedNewNegativeSince : 'reported in the last 35 days');
+        controls.append(dateLabel, count);
+        list.appendChild(controls);
+
+        const query = (searchInput?.value || '').trim().toLowerCase();
+        const filtered = results.filter(({account, reportedDate}) => {
+            const formatted = formatNegativeAccount(account);
+            return [formatted.name, formatted.details, reportedDate].join(' ').toLowerCase().includes(query);
+        });
+        if (!filtered.length) {
+            const empty = document.createElement('div');
+            empty.className = 'dpmax-empty';
+            empty.textContent = results.length
+                ? 'No new negative items match your search.'
+                : 'No negative accounts have a reported date within the selected period.';
+            list.appendChild(empty);
+            return;
+        }
+        filtered.forEach(({account, reportedDate}) => {
+            const formatted = formatNegativeAccount(account);
+            const card = document.createElement('article');
+            card.className = 'dpmax-simple-card';
+            const name = document.createElement('div');
+            name.className = 'dpmax-simple-name';
+            name.textContent = formatted.name;
+            const details = document.createElement('div');
+            details.className = 'dpmax-simple-lines';
+            details.textContent = 'Date reported: ' + reportedDate + '\n' + formatted.details;
+            card.append(name, details);
+            list.appendChild(card);
+        });
+    }
+
+    function getNewHardInquiries() {
+        return (Array.isArray(latestInquiries) ? latestInquiries : []).filter(item => {
+            if (inquiryType(item) !== 'Hard Inquiry') return false;
+            const date = inquiryDateKey(item);
+            // Only inquiries after the last-disputed date are considered new.
+            const cutoff = selectedNewHardInquirySince || getDateDaysAgo(35);
+            return Boolean(date) && (selectedNewHardInquirySince ? date > cutoff : date >= cutoff);
+        }).sort((a,b) => inquiryDateKey(b).localeCompare(inquiryDateKey(a)));
+    }
+
+    function renderNewHardInquiries() {
+        list.replaceChildren();
+        const controls = document.createElement('div');
+        controls.className = 'dpmax-inquiry-controls';
+        const dateLabel = document.createElement('label');
+        dateLabel.className = 'dpmax-inquiry-cutoff';
+        dateLabel.textContent = 'Last Disputed Date';
+        const dateInput = document.createElement('input');
+        dateInput.type = 'date';
+        dateInput.value = selectedNewHardInquirySince;
+        dateInput.max = [new Date().getFullYear(), String(new Date().getMonth() + 1).padStart(2,'0'), String(new Date().getDate()).padStart(2,'0')].join('-');
+        dateInput.setAttribute('aria-label', 'Last disputed date');
+        dateInput.addEventListener('change', () => {
+            selectedNewHardInquirySince = dateInput.value || '';
+            renderNewHardInquiries();
+        });
+        dateLabel.appendChild(dateInput);
+        const results = getNewHardInquiries();
+        const count = document.createElement('div');
+        count.className = 'dpmax-inquiry-counts';
+        count.textContent = results.length + ' new hard inquiries · ' + (selectedNewHardInquirySince ? 'after ' + selectedNewHardInquirySince : 'last 35 days');
+        controls.append(dateLabel, count);
+        list.appendChild(controls);
+
+        const query = (searchInput?.value || '').trim().toLowerCase();
+        const filtered = results.filter(item => [
+            item?.accountName, item?.creditorName, item?.bureau, inquiryDateKey(item)
+        ].join(' ').toLowerCase().includes(query));
+        if (!filtered.length) {
+            const empty = document.createElement('div');
+            empty.className = 'dpmax-empty';
+            empty.textContent = results.length
+                ? 'No new hard inquiries match your search.'
+                : 'No hard inquiries were found after the selected last-disputed date.';
+            list.appendChild(empty);
+            return;
+        }
+
+        const bureauOrder = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
+        const groups = new Map();
+        filtered.forEach(item => {
+            const raw = String(item?.bureau || '').trim();
+            const code = bureauCode(raw);
+            const bureau = code === 'EQU' ? 'EQUIFAX' : code === 'EXP' ? 'EXPERIAN' :
+                code === 'TU' ? 'TRANSUNION' : raw.toUpperCase() || 'BUREAU UNAVAILABLE';
+            if (!groups.has(bureau)) groups.set(bureau, []);
+            groups.get(bureau).push(item);
+        });
+        [...groups.keys()].sort((a,b) => {
+            const ai = bureauOrder.indexOf(a), bi = bureauOrder.indexOf(b);
+            return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi);
+        }).forEach(bureau => {
+            const section = document.createElement('section');
+            section.className = 'dpmax-inquiry-section';
+            const heading = document.createElement('h3');
+            heading.className = 'dpmax-inquiry-section-title';
+            heading.textContent = bureau;
+            section.appendChild(heading);
+            groups.get(bureau).forEach(item => {
+                const card = document.createElement('article');
+                card.className = 'dpmax-simple-card';
+                const name = document.createElement('div');
+                name.className = 'dpmax-simple-name';
+                name.textContent = String(item?.accountName || item?.creditorName || 'Creditor unavailable');
+                const date = document.createElement('div');
+                date.className = 'dpmax-simple-lines';
+                date.textContent = inquiryDateKey(item) + ' · Hard Inquiry';
+                card.append(name, date);
+                section.appendChild(card);
+            });
+            list.appendChild(section);
+        });
+    }
+
+    function inquiryIsBeforeCutoff(item) {
+        const key = inquiryDateKey(item);
+        return !inquiryExcludeFromDate || (Boolean(key) && key < inquiryExcludeFromDate);
+    }
+
     function renderInquiries(inquiries) {
         list.replaceChildren();
         const query = (searchInput?.value || '').trim().toLowerCase();
-        const visible = (Array.isArray(inquiries) ? inquiries : []).filter(item => {
+        const allItems = Array.isArray(inquiries) ? inquiries : [];
+        const datedExcluded = inquiryExcludeFromDate ? allItems.filter(item => !inquiryIsBeforeCutoff(item)).length : 0;
+        const controls = document.createElement('div');
+        controls.className = 'dpmax-inquiry-controls';
+        const cutoffLabel = document.createElement('label');
+        cutoffLabel.className = 'dpmax-inquiry-cutoff';
+        cutoffLabel.textContent = 'Exclude inquiries on or after';
+        const cutoffInput = document.createElement('input');
+        cutoffInput.type = 'date';
+        cutoffInput.value = inquiryExcludeFromDate;
+        cutoffInput.placeholder = 'No date filter';
+        cutoffInput.setAttribute('aria-label','Exclude inquiries on or after this date');
+        cutoffInput.addEventListener('change', () => {
+            inquiryExcludeFromDate = cutoffInput.value || '';
+            renderInquiries(latestInquiries);
+        });
+        cutoffLabel.appendChild(cutoffInput);
+        const counts = document.createElement('div');
+        counts.className = 'dpmax-inquiry-counts';
+        counts.textContent = datedExcluded + ' excluded by date · ' + allItems.length + ' total';
+        const sortControls = document.createElement('div');
+        sortControls.className = 'dpmax-inquiry-sort';
+        const statusOptions = [['all','All inquiries'],['connected','Connected'],['unconnected','Unconnected']];
+        const currentStatus = statusOptions.find(([value]) => value === inquiryStatusFilter) || statusOptions[0];
+        const sortButton = document.createElement('button');
+        sortButton.type = 'button';
+        sortButton.className = 'dpmax-inquiry-sort-button';
+        sortButton.textContent = 'Show: ' + currentStatus[1] + ' ▾';
+        sortButton.setAttribute('aria-label','Choose inquiry display: ' + currentStatus[1]);
+        sortButton.setAttribute('aria-haspopup','menu');
+        sortButton.setAttribute('aria-expanded','false');
+        const sortMenu = document.createElement('div');
+        sortMenu.className = 'dpmax-inquiry-sort-menu';
+        sortMenu.setAttribute('role','menu');
+        sortMenu.hidden = true;
+        statusOptions.forEach(([value,label]) => {
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.className = 'dpmax-inquiry-sort-option';
+            option.setAttribute('role','menuitemradio');
+            option.setAttribute('aria-checked',String(inquiryStatusFilter === value));
+            option.textContent = (inquiryStatusFilter === value ? '✓ ' : '') + label;
+            option.addEventListener('click',() => {
+                inquiryStatusFilter = value;
+                renderInquiries(latestInquiries);
+            });
+            sortMenu.appendChild(option);
+        });
+        sortButton.addEventListener('click',() => {
+            const opening = sortMenu.hidden;
+            sortMenu.hidden = !opening;
+            sortButton.setAttribute('aria-expanded',String(opening));
+        });
+        sortControls.append(sortButton,sortMenu);
+        controls.append(cutoffLabel,counts,sortControls);
+        list.appendChild(controls);
+
+        const visible = allItems.filter(item => {
+            if (!inquiryIsBeforeCutoff(item)) return false;
             const searchable = [
                 item?.accountName, item?.creditorName, item?.bureau,
                 item?.inquiryDate, item?.date, item?.dateReported, item?.createdAt
@@ -1000,9 +1808,24 @@
             return;
         }
 
+        const statusRank = {connected:0,unconnected:1};
+        const relationshipByInquiry = new Map();
+        const classifiedVisible = visible.map(item => {
+            const relationship = matchInquiryToOpenAccount(item);
+            relationshipByInquiry.set(item,relationship);
+            return {item,relationship};
+        }).filter(entry => inquiryStatusFilter === 'all' || entry.relationship.status === inquiryStatusFilter)
+          .sort((a,b) => statusRank[a.relationship.status] - statusRank[b.relationship.status]);
+        if (!classifiedVisible.length) {
+            const empty = document.createElement('div');
+            empty.className = 'dpmax-empty';
+            empty.textContent = 'No inquiries in this connection category.';
+            list.appendChild(empty);
+            return;
+        }
         const bureauOrder = ['EXPERIAN', 'EQUIFAX', 'TRANSUNION'];
         const groups = new Map();
-        visible.forEach(item => {
+        classifiedVisible.forEach(({item}) => {
             const bureau = String(item?.bureau || 'BUREAU UNAVAILABLE').trim().toUpperCase();
             if (!groups.has(bureau)) groups.set(bureau, []);
             groups.get(bureau).push(item);
@@ -1024,8 +1847,9 @@
             section.appendChild(heading);
 
             groups.get(bureau).forEach(item => {
+                const relationship = relationshipByInquiry.get(item);
                 const card = document.createElement('article');
-                card.className = 'dpmax-simple-card';
+                card.className = 'dpmax-simple-card dpmax-inquiry-card-' + relationship.status;
 
                 const name = document.createElement('div');
                 name.className = 'dpmax-simple-name';
@@ -1036,7 +1860,11 @@
                 dateLine.className = 'dpmax-simple-lines';
                 dateLine.textContent = date ? 'Date: ' + normalizeDate(date) : 'Date unavailable';
 
-                card.append(name, dateLine);
+                const marker=document.createElement('div');
+                marker.className='dpmax-inquiry-match dpmax-match-'+relationship.status;
+                marker.textContent=relationship.status==='connected'?'CONNECTED TO OPEN ACCOUNT':'UNCONNECTED';
+                if(relationship.matches.length)marker.title=relationship.matches.map(x=>x.name+' ('+x.bureau+') · '+x.reason).join(' | ');
+                card.append(name,dateLine,marker);
                 section.appendChild(card);
             });
 
@@ -1045,13 +1873,47 @@
     }
 
     function copyActiveView() {
+        if (activeView === 'new-negative-items') {
+            const items = getNewNegativeItems();
+            const copied = negativeAccountsClipboard(items.map(item => item.account), account =>
+                'Date reported: ' + (items.find(item => item.account === account)?.reportedDate || ''));
+            if (copied.plain) copyText(copied.plain, panel.querySelector('#dpmax-copy-table'), copied.html);
+            return;
+        }
+        if (activeView === 'new-hard-inquiries') {
+            const bureauOrder = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
+            const groups = new Map(bureauOrder.map(bureau => [bureau, []]));
+            getNewHardInquiries().forEach(item => {
+                const code = bureauCode(String(item?.bureau || '').trim());
+                const bureau = code === 'EQU' ? 'EQUIFAX' : code === 'EXP' ? 'EXPERIAN' : code === 'TU' ? 'TRANSUNION' : '';
+                if (!bureau) return;
+                const creditor = String(item?.accountName || item?.creditorName || '').trim();
+                if (creditor) groups.get(bureau).push(creditor + ' ' + inquiryDateKey(item));
+            });
+            const output = [...groups.entries()].filter(([,rows]) => rows.length)
+                .map(([bureau,rows]) => bureau + ':\n' + rows.join('\n')).join('\n\n');
+            if (output) copyText(output, panel.querySelector('#dpmax-copy-table'));
+            return;
+        }
+        if (activeView === 'open') {
+            const rows = getPureOpenAccounts();
+            const text = rows.map(item => [
+                item.bureau, item.name,
+                item.data.accountNumber || item.account.accountNumber || '',
+                item.data.accountType || item.data.type || '',
+                item.data.balance ?? ''
+            ].filter(Boolean).join(' | ')).join('\n');
+            if (text) copyText(text, panel.querySelector('#dpmax-copy-table'));
+            return;
+        }
         if (activeView === 'inquiries') {
             if (!latestInquiries.length) return;
 
             const bureauOrder = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
             const grouped = new Map(bureauOrder.map(bureau => [bureau, []]));
 
-            latestInquiries.forEach(item => {
+            latestInquiries.filter(item => inquiryIsBeforeCutoff(item) &&
+                matchInquiryToOpenAccount(item).status === 'unconnected').forEach(item => {
                 const rawBureau = String(item?.bureau || '').trim();
                 const code = bureauCode(rawBureau);
                 const bureau = code === 'EQU' ? 'EQUIFAX' :
@@ -1137,10 +1999,11 @@
                     const payload = await requestApiJson(requestUrl, 'Credit report');
                     if (requestGeneration !== clientGeneration || !isActiveClientUrl(requestUrl)) return;
                     const {newest, rows, accounts, inquiries} = getNegativeAccounts(payload);
+                    apiAccountsCache = rows;
+                    rebuildOpenAccountMatchIndex();
                     latestInquiries = inquiries;
-                    window.__DP_MAX_INQUIRIES__ = inquiries;
                     updateInquiryCount();
-                    window.__DP_MAX_NEGATIVE_ACCOUNTS__ = accounts;
+                    latestNegativeAccounts = accounts;
                     updateNegativeCounts(accounts);
                     countLabel.textContent = 'Source: API · Latest import: ' +
                         (newest.importedAt || 'date unavailable') + ' · ' +
@@ -1150,11 +2013,10 @@
                 } catch (apiError) {
                     if (requestGeneration !== clientGeneration) return;
                     latestInquiries = [];
-                    window.__DP_MAX_INQUIRIES__ = [];
                     updateInquiryCount();
                     const fallbackAccounts = extractNegativeAccountsFromDom();
                     if (fallbackAccounts.length) {
-                        window.__DP_MAX_NEGATIVE_ACCOUNTS__ = fallbackAccounts;
+                        latestNegativeAccounts = fallbackAccounts;
                         updateNegativeCounts(fallbackAccounts);
                         countLabel.textContent = 'Source: DOM fallback · ' +
                             fallbackAccounts.length + ' explicitly identified negative account(s) · API issue: ' +
@@ -1168,11 +2030,10 @@
             }
 
             latestInquiries = [];
-            window.__DP_MAX_INQUIRIES__ = [];
             updateInquiryCount();
             const fallbackAccounts = extractNegativeAccountsFromDom();
             if (fallbackAccounts.length) {
-                window.__DP_MAX_NEGATIVE_ACCOUNTS__ = fallbackAccounts;
+                latestNegativeAccounts = fallbackAccounts;
                 updateNegativeCounts(fallbackAccounts);
                 countLabel.textContent = 'Source: DOM fallback · ' +
                     fallbackAccounts.length + ' explicitly identified negative account(s).';
@@ -1182,9 +2043,8 @@
             throw new Error('No credit-report API request has been observed, and no compatible account table with explicit negative indicators was found. Wait for the report to load, then reopen the panel.');
         } catch (error) {
             if (requestGeneration !== clientGeneration) return;
-            window.__DP_MAX_NEGATIVE_ACCOUNTS__ = [];
+            latestNegativeAccounts = [];
             latestInquiries = [];
-            window.__DP_MAX_INQUIRIES__ = [];
             updateInquiryCount();
             updateNegativeCounts([]);
             list.replaceChildren();
@@ -1198,7 +2058,7 @@
     // Copy is deliberately downstream of loading: export the exact normalized list shown.
     async function copyNegativeItems() {
         const button = panel.querySelector('#dpmax-copy-table');
-        const accounts = window.__DP_MAX_NEGATIVE_ACCOUNTS__ || [];
+        const accounts = latestNegativeAccounts || [];
         if (!accounts.length) {
             button.textContent = 'No items loaded';
             setTimeout(() => { button.textContent = 'Copy Negative Items'; }, 1200);
@@ -1208,11 +2068,16 @@
         button.disabled = true;
         button.textContent = 'Copying…';
         try {
-            const simplifiedText = accounts.map(account => formatNegativeAccount(account).text).join('\n\n');
-            if (navigator.clipboard?.writeText) {
-                await navigator.clipboard.writeText(simplifiedText);
+            const copied = negativeAccountsClipboard(accounts);
+            if (navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
+                await navigator.clipboard.write([new ClipboardItem({
+                    'text/plain': new Blob([copied.plain], {type: 'text/plain'}),
+                    'text/html': new Blob([copied.html], {type: 'text/html'})
+                })]);
+            } else if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(copied.plain);
             } else {
-                legacyCopy(simplifiedText, () => {});
+                legacyCopy(copied.plain, () => {});
             }
             button.textContent = 'Copied';
             button.classList.add('dp-copied');
@@ -1246,10 +2111,16 @@
 
     function render() {
         if (!list) return;
-        if (activeView === 'inquiries') {
+        if (activeView === 'new-negative-items') {
+            renderNewNegativeItems();
+        } else if (activeView === 'new-hard-inquiries') {
+            renderNewHardInquiries();
+        } else if (activeView === 'inquiries') {
             renderInquiries(latestInquiries);
-        } else if (Array.isArray(window.__DP_MAX_NEGATIVE_ACCOUNTS__)) {
-            renderNegativeAccounts(window.__DP_MAX_NEGATIVE_ACCOUNTS__);
+        } else if (activeView === 'open') {
+            renderOpenAccounts();
+        } else if (Array.isArray(latestNegativeAccounts)) {
+            renderNegativeAccounts(latestNegativeAccounts);
         } else if (!list.children.length) {
             const empty = document.createElement('div');
             empty.className = 'dpmax-empty';
@@ -1257,9 +2128,12 @@
             list.appendChild(empty);
         }
         const button = panel.querySelector('#dpmax-copy-table');
-        if (button) button.disabled = activeView === 'inquiries'
-            ? latestInquiries.length === 0
-            : !(window.__DP_MAX_NEGATIVE_ACCOUNTS__ || []).length;
+        if (button) button.disabled = activeView === 'new-negative-items'
+            ? getNewNegativeItems().length === 0
+            : activeView === 'new-hard-inquiries' ? getNewHardInquiries().length === 0
+            : activeView === 'inquiries' ? latestInquiries.length === 0
+            : activeView === 'open' ? getPureOpenAccounts().length === 0
+            : !(latestNegativeAccounts || []).length;
     }
 
     function handlePageNavigation() {
