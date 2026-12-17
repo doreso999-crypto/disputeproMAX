@@ -30,7 +30,8 @@ test('authenticated API requests validate the active client and origin', () => {
 test('API response size is bounded before JSON parsing', () => {
   assert.match(source, /maxResponseBytes: 25 \* 1024 \* 1024/);
   assert.match(source, /declaredLength > API_CONFIG\.maxResponseBytes/);
-  assert.match(source, /body\.length > API_CONFIG\.maxResponseBytes/);
+  assert.match(source, /receivedBytes > API_CONFIG\.maxResponseBytes/);
+  assert.match(source, /new TextEncoder\(\)\.encode\(body\)\.byteLength/);
 });
 
 test('report data is not persisted in browser storage or cookies', () => {
