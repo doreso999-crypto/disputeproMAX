@@ -25,7 +25,8 @@
     let panel, list, searchInput, countLabel, latestDisputesUrl = '', latestCreditReportsUrl = '';
     let activeView = 'negatives';
     let latestInquiries = [];
-    let inquiryExcludeFromDate = '2026-01-01';
+    let inquiryExcludeFromDate = '';
+    let inquiryStatusFilter = 'all';
     let latestNegativeAccounts = [];
     let apiAccountsCache = [];
     let openAccountMatchIndex = [];
@@ -569,6 +570,14 @@
             .dpmax-inquiry-cutoff{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:#c7d4e5;font-size:11px;font-weight:650}
             .dpmax-inquiry-cutoff input{padding:7px 9px;color:#edf4ff;background:#0f1722;border:1px solid #465a73;border-radius:6px;font:12px system-ui;color-scheme:dark}
             .dpmax-inquiry-counts{color:#9eafc4;font-size:10px}
+            .dpmax-inquiry-sort{display:flex;gap:6px;flex-wrap:wrap;width:100%}
+            .dpmax-inquiry-sort button{padding:6px 9px;border:1px solid #46566c;border-radius:6px;background:#202b3a;color:#cbd8e8;font:650 10px system-ui;cursor:pointer}
+            .dpmax-inquiry-sort button.dp-active{background:#315fba;border-color:#5b8bd2;color:#fff}
+            .dpmax-open-row{display:flex;align-items:center;gap:8px;min-width:0;margin:0 0 6px;padding:8px 10px;border:1px solid;border-radius:7px;font-size:11px;line-height:1.35}
+            .dpmax-open-row-positive{background:#142a25;border-color:#28684f;color:#bcebd3}
+            .dpmax-open-row-negative{background:#301f25;border-color:#78404a;color:#ffd0d5}
+            .dpmax-open-name{font-weight:700;min-width:0;overflow-wrap:anywhere}
+            .dpmax-open-meta{margin-left:auto;flex:none;color:inherit;opacity:.9;font:10px ui-monospace,SFMono-Regular,Consolas,monospace;white-space:nowrap}
             .dpmax-inquiry-legend{display:flex;gap:7px;flex-wrap:wrap}
             .dpmax-inquiry-legend span{padding:4px 7px;border-radius:5px;font-size:9px;font-weight:750;letter-spacing:.025em}
             .dpmax-inquiry-card-connected{background:#142a25!important;border-color:#28684f!important}
@@ -1338,53 +1347,41 @@
     function renderOpenAccounts() {
         list.replaceChildren();
         const query = (searchInput?.value || '').trim().toLowerCase();
-        const accounts = getPureOpenAccounts().filter(item =>
-            [item.name,item.bureau,item.data.accountNumber,item.data.accountType,
-             item.data.balance,item.data.creditLimit,item.data.dateOpened]
-                .join(' ').toLowerCase().includes(query));
-        const summary = document.createElement('div');
-        summary.className = 'dpmax-inquiry-counts';
-        summary.style.cssText = 'padding:8px 2px 12px;color:#9eafc4;font-size:11px';
-        summary.textContent = accounts.length + ' qualifying open bureau records · collections, charge-offs, and other derogatory classifications excluded';
-        list.appendChild(summary);
+        const accounts = [];
+        for (const account of apiAccountsCache) {
+            for (const code of ['EQUIFAX','EXPERIAN','TRANSUNION']) {
+                const bureau = account?.bureaus?.[code];
+                if (!bureau || !accountIsOpen(account,bureau)) continue;
+                const name = String(account.name || account.accountName || bureau.accountName || bureau.creditorName || '').trim();
+                if (!name) continue;
+                const accountNumber = String(bureau.accountNumber || account.accountNumber || '').trim();
+                const classification = negativeType(account,[{code:bureauCode(code),data:bureau}]);
+                const positive = classification === 'Negative Item';
+                if (![name,accountNumber,code].join(' ').toLowerCase().includes(query)) continue;
+                accounts.push({name,accountNumber,bureau:code,positive});
+            }
+        }
         if (!accounts.length) {
             const empty = document.createElement('div');
             empty.className = 'dpmax-empty';
-            empty.textContent = apiAccountsCache.length ? 'No pure open accounts found in the latest report.' :
-                'Open the panel and load the latest credit report to see open accounts.';
+            empty.textContent = apiAccountsCache.length ? 'No open accounts found in the latest report.' : 'Open the panel and load the latest credit report to see open accounts.';
             list.appendChild(empty);
             return;
         }
-        for (const code of ['EQUIFAX','EXPERIAN','TRANSUNION']) {
-            const rows = accounts.filter(item => item.bureau === code);
-            if (!rows.length) continue;
-            const heading = document.createElement('div');
-            heading.className = 'dpmax-simple-name';
-            heading.style.cssText = 'margin:12px 2px 7px;padding-bottom:6px;border-bottom:1px solid #394354;color:#aebfd5';
-            heading.textContent = code + ' (' + rows.length + ')';
-            list.appendChild(heading);
-            rows.forEach(item => {
-                const card = document.createElement('article');
-                card.className = 'dpmax-simple-card';
-                const name = document.createElement('div');
-                name.className = 'dpmax-simple-name';
-                name.textContent = item.name;
-                const details = document.createElement('div');
-                details.className = 'dpmax-simple-lines';
-                const fields = [
-                    ['Account #',item.data.accountNumber || item.account.accountNumber],
-                    ['Type',item.data.accountType || item.data.type],
-                    ['Balance',item.data.balance],
-                    ['Credit limit',item.data.creditLimit],
-                    ['Opened',item.data.dateOpened],
-                    ['Reported',item.data.dateReported]
-                ].filter(([,value]) => value !== undefined && value !== null && String(value).trim() !== '');
-                details.textContent = fields.map(([label,value]) => label + ': ' + displayApiValue(value)).join('\n') || 'Open status confirmed';
-                card.append(name,details);
-                list.appendChild(card);
-            });
-        }
+        accounts.forEach(item => {
+            const row = document.createElement('div');
+            row.className = 'dpmax-open-row ' + (item.positive ? 'dpmax-open-row-positive' : 'dpmax-open-row-negative');
+            const name = document.createElement('span');
+            name.className = 'dpmax-open-name';
+            name.textContent = item.name;
+            const meta = document.createElement('span');
+            meta.className = 'dpmax-open-meta';
+            meta.textContent = (item.accountNumber ? '••' + item.accountNumber.slice(-4) : 'Account # unavailable') + ' · ' + item.bureau;
+            row.append(name,meta);
+            list.appendChild(row);
+        });
     }
+
     function matchInquiryToOpenAccount(inquiry) {
         const name = String(inquiry?.accountName || inquiry?.creditorName || inquiry?.subscriberName || inquiry?.name || '').trim();
         const normalized = normalizeCreditor(name);
@@ -1454,7 +1451,7 @@
         list.replaceChildren();
         const query = (searchInput?.value || '').trim().toLowerCase();
         const allItems = Array.isArray(inquiries) ? inquiries : [];
-        const datedExcluded = allItems.filter(item => !inquiryIsBeforeCutoff(item)).length;
+        const datedExcluded = inquiryExcludeFromDate ? allItems.filter(item => !inquiryIsBeforeCutoff(item)).length : 0;
         const controls = document.createElement('div');
         controls.className = 'dpmax-inquiry-controls';
         const cutoffLabel = document.createElement('label');
@@ -1463,6 +1460,7 @@
         const cutoffInput = document.createElement('input');
         cutoffInput.type = 'date';
         cutoffInput.value = inquiryExcludeFromDate;
+        cutoffInput.placeholder = 'No date filter';
         cutoffInput.setAttribute('aria-label','Exclude inquiries on or after this date');
         cutoffInput.addEventListener('change', () => {
             inquiryExcludeFromDate = cutoffInput.value || '';
@@ -1480,7 +1478,21 @@
         const counts = document.createElement('div');
         counts.className = 'dpmax-inquiry-counts';
         counts.textContent = datedExcluded + ' excluded by date · ' + allItems.length + ' total';
-        controls.append(cutoffLabel,legend,counts);
+        const sortControls = document.createElement('div');
+        sortControls.className = 'dpmax-inquiry-sort';
+        [['all','All'],['connected','Connected'],['unconnected','Unconnected'],['potential','Potentially connected']].forEach(([value,label]) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = label;
+            button.className = inquiryStatusFilter === value ? 'dp-active' : '';
+            button.setAttribute('aria-pressed',String(inquiryStatusFilter === value));
+            button.addEventListener('click',() => {
+                inquiryStatusFilter = value;
+                renderInquiries(latestInquiries);
+            });
+            sortControls.appendChild(button);
+        });
+        controls.append(cutoffLabel,legend,counts,sortControls);
         list.appendChild(controls);
 
         const visible = allItems.filter(item => {
@@ -1502,9 +1514,20 @@
             return;
         }
 
+        const statusRank = {connected:0,unconnected:1,potential:2};
+        const classifiedVisible = visible.map(item => ({item,relationship:matchInquiryToOpenAccount(item)}))
+            .filter(entry => inquiryStatusFilter === 'all' || entry.relationship.status === inquiryStatusFilter)
+            .sort((a,b) => statusRank[a.relationship.status] - statusRank[b.relationship.status]);
+        if (!classifiedVisible.length) {
+            const empty = document.createElement('div');
+            empty.className = 'dpmax-empty';
+            empty.textContent = 'No inquiries in this connection category.';
+            list.appendChild(empty);
+            return;
+        }
         const bureauOrder = ['EXPERIAN', 'EQUIFAX', 'TRANSUNION'];
         const groups = new Map();
-        visible.forEach(item => {
+        classifiedVisible.forEach(({item}) => {
             const bureau = String(item?.bureau || 'BUREAU UNAVAILABLE').trim().toUpperCase();
             if (!groups.has(bureau)) groups.set(bureau, []);
             groups.get(bureau).push(item);
