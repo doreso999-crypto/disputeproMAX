@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.8.9
+// @version      1.9.0
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -25,6 +25,7 @@
     let panel, list, searchInput, countLabel, latestDisputesUrl = '', latestCreditReportsUrl = '';
     let activeView = 'negatives';
     let latestInquiries = [];
+    let latestNegativeAccounts = [];
     let activeClientId = '';
     let clientGeneration = 0;
     let lastPageRoute = location.pathname + location.search + location.hash;
@@ -37,7 +38,8 @@
         creditReportsPath: /\/api\/clients\/[^/]+\/credit-reports\/?$/i,
         disputesPath: /\/api\/clients\/[^/]+\/disputes\/?$/i,
         requestTimeoutMs: 20000,
-        maxStoredDisputeItems: 500
+        maxStoredDisputeItems: 500,
+        maxResponseBytes: 25 * 1024 * 1024
     });
 
     /**
@@ -50,7 +52,7 @@
             if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) return null;
             if (API_CONFIG.creditReportsPath.test(url.pathname)) return 'creditReports';
             if (API_CONFIG.disputesPath.test(url.pathname)) return 'disputes';
-            return 'api';
+            return null;
         } catch (_) {
             return null;
         }
@@ -62,7 +64,9 @@
             if (url.origin !== location.origin) return '';
             const parts = url.pathname.split('/');
             if (parts[1]?.toLowerCase() !== 'api' || parts[2]?.toLowerCase() !== 'clients' || !parts[3]) return '';
-            return decodeURIComponent(parts[3]);
+            const clientId = decodeURIComponent(parts[3]);
+            if (!clientId || clientId === '.' || clientId === '..' || /[\\/\\\\]/.test(clientId)) return '';
+            return clientId;
         } catch (_) {
             return '';
         }
@@ -77,8 +81,8 @@
         responseCount = 0;
         matchingPayloads = 0;
         latestInquiries = [];
-        window.__DP_MAX_INQUIRIES__ = [];
-        window.__DP_MAX_NEGATIVE_ACCOUNTS__ = [];
+        latestInquiries = [];
+        latestNegativeAccounts = [];
         updateInquiryCount();
         updateNegativeCounts([]);
         updateStatus();
@@ -118,10 +122,17 @@
         if (endpointType !== 'creditReports' && endpointType !== 'disputes') {
             throw new Error(purpose + ': URL is not an approved credit-report or disputes endpoint.');
         }
+        if (!isActiveClientUrl(rawUrl)) {
+            throw new Error(purpose + ': request does not belong to the currently selected client.');
+        }
+        const requestUrl = new URL(rawUrl, location.href);
+        if (requestUrl.origin !== location.origin || requestUrl.username || requestUrl.password) {
+            throw new Error(purpose + ': request URL failed same-origin validation.');
+        }
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), API_CONFIG.requestTimeoutMs);
         try {
-            const response = await fetch(rawUrl, {
+            const response = await fetch(requestUrl.href, {
                 method: 'GET',
                 credentials: 'include',
                 cache: 'no-store',
@@ -133,7 +144,14 @@
                     (response.status === 401 || response.status === 403 ? ' (session or permission rejected)' :
                     response.status === 429 ? ' (rate limited)' : ''));
             }
+            const declaredLength = Number(response.headers.get('content-length') || 0);
+            if (declaredLength > API_CONFIG.maxResponseBytes) {
+                throw new Error(purpose + ': response exceeded the 25 MB safety limit.');
+            }
             const body = await response.text();
+            if (body.length > API_CONFIG.maxResponseBytes) {
+                throw new Error(purpose + ': response exceeded the 25 MB safety limit.');
+            }
             try {
                 return JSON.parse(body);
             } catch (_) {
@@ -478,7 +496,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.8.8</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.0</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -586,7 +604,7 @@
                 __source: selectedReport.source || ''
             }));
             const negativeAccounts = accounts.filter(account => getNegativeBureauEntries(account).length > 0);
-            window.__DP_MAX_NEGATIVE_ACCOUNTS__ = negativeAccounts;
+            latestNegativeAccounts = negativeAccounts;
 
             status.textContent = 'Full credit-report response: ' + reports.length + ' report(s) found; using newest import ' +
                 (selectedReport?.importedAt || '(date unavailable)') + ' · ' +
@@ -1165,9 +1183,9 @@
                     if (requestGeneration !== clientGeneration || !isActiveClientUrl(requestUrl)) return;
                     const {newest, rows, accounts, inquiries} = getNegativeAccounts(payload);
                     latestInquiries = inquiries;
-                    window.__DP_MAX_INQUIRIES__ = inquiries;
+                    latestInquiries = inquiries;
                     updateInquiryCount();
-                    window.__DP_MAX_NEGATIVE_ACCOUNTS__ = accounts;
+                    latestNegativeAccounts = accounts;
                     updateNegativeCounts(accounts);
                     countLabel.textContent = 'Source: API · Latest import: ' +
                         (newest.importedAt || 'date unavailable') + ' · ' +
@@ -1177,11 +1195,11 @@
                 } catch (apiError) {
                     if (requestGeneration !== clientGeneration) return;
                     latestInquiries = [];
-                    window.__DP_MAX_INQUIRIES__ = [];
+                    latestInquiries = [];
                     updateInquiryCount();
                     const fallbackAccounts = extractNegativeAccountsFromDom();
                     if (fallbackAccounts.length) {
-                        window.__DP_MAX_NEGATIVE_ACCOUNTS__ = fallbackAccounts;
+                        latestNegativeAccounts = fallbackAccounts;
                         updateNegativeCounts(fallbackAccounts);
                         countLabel.textContent = 'Source: DOM fallback · ' +
                             fallbackAccounts.length + ' explicitly identified negative account(s) · API issue: ' +
@@ -1195,11 +1213,11 @@
             }
 
             latestInquiries = [];
-            window.__DP_MAX_INQUIRIES__ = [];
+            latestInquiries = [];
             updateInquiryCount();
             const fallbackAccounts = extractNegativeAccountsFromDom();
             if (fallbackAccounts.length) {
-                window.__DP_MAX_NEGATIVE_ACCOUNTS__ = fallbackAccounts;
+                latestNegativeAccounts = fallbackAccounts;
                 updateNegativeCounts(fallbackAccounts);
                 countLabel.textContent = 'Source: DOM fallback · ' +
                     fallbackAccounts.length + ' explicitly identified negative account(s).';
@@ -1209,9 +1227,9 @@
             throw new Error('No credit-report API request has been observed, and no compatible account table with explicit negative indicators was found. Wait for the report to load, then reopen the panel.');
         } catch (error) {
             if (requestGeneration !== clientGeneration) return;
-            window.__DP_MAX_NEGATIVE_ACCOUNTS__ = [];
+            latestNegativeAccounts = [];
             latestInquiries = [];
-            window.__DP_MAX_INQUIRIES__ = [];
+            latestInquiries = [];
             updateInquiryCount();
             updateNegativeCounts([]);
             list.replaceChildren();
@@ -1225,7 +1243,7 @@
     // Copy is deliberately downstream of loading: export the exact normalized list shown.
     async function copyNegativeItems() {
         const button = panel.querySelector('#dpmax-copy-table');
-        const accounts = window.__DP_MAX_NEGATIVE_ACCOUNTS__ || [];
+        const accounts = latestNegativeAccounts || [];
         if (!accounts.length) {
             button.textContent = 'No items loaded';
             setTimeout(() => { button.textContent = 'Copy Negative Items'; }, 1200);
@@ -1275,8 +1293,8 @@
         if (!list) return;
         if (activeView === 'inquiries') {
             renderInquiries(latestInquiries);
-        } else if (Array.isArray(window.__DP_MAX_NEGATIVE_ACCOUNTS__)) {
-            renderNegativeAccounts(window.__DP_MAX_NEGATIVE_ACCOUNTS__);
+        } else if (Array.isArray(latestNegativeAccounts)) {
+            renderNegativeAccounts(latestNegativeAccounts);
         } else if (!list.children.length) {
             const empty = document.createElement('div');
             empty.className = 'dpmax-empty';
@@ -1286,7 +1304,7 @@
         const button = panel.querySelector('#dpmax-copy-table');
         if (button) button.disabled = activeView === 'inquiries'
             ? latestInquiries.length === 0
-            : !(window.__DP_MAX_NEGATIVE_ACCOUNTS__ || []).length;
+            : !(latestNegativeAccounts || []).length;
     }
 
     function handlePageNavigation() {
