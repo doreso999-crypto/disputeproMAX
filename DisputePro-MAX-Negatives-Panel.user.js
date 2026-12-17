@@ -28,6 +28,7 @@
     let inquiryExcludeFromDate = '2026-01-01';
     let latestNegativeAccounts = [];
     let apiAccountsCache = [];
+    let openAccountMatchIndex = [];
     let activeClientId = '';
     let clientGeneration = 0;
     let lastPageRoute = location.pathname + location.search + location.hash;
@@ -85,6 +86,7 @@
         latestInquiries = [];
         latestNegativeAccounts = [];
         apiAccountsCache = [];
+        openAccountMatchIndex = [];
         updateInquiryCount();
         updateNegativeCounts([]);
         updateStatus();
@@ -724,6 +726,7 @@
                 __source: selectedReport.source || ''
             }));
             apiAccountsCache = accounts;
+            rebuildOpenAccountMatchIndex();
             const negativeAccounts = accounts.filter(account => getNegativeBureauEntries(account).length > 0);
             latestNegativeAccounts = negativeAccounts;
 
@@ -1309,8 +1312,29 @@
         return result;
     }
 
+    const CREDITOR_STOP_WORDS = new Set(['bank','credit','card','financial','national','services','company','inc','the','of']);
+
+    // Build once per report, not once per inquiry. All normalized names,
+    // token sets, and alias-group memberships are retained for fast matching.
+    function rebuildOpenAccountMatchIndex() {
+        openAccountMatchIndex = getPureOpenAccounts().map(account => {
+            const normalized = normalizeCreditor(account.name);
+            const compact = compactCreditor(account.name);
+            const tokens = new Set(normalized.split(' ').filter(x => x.length > 2 && !CREDITOR_STOP_WORDS.has(x)));
+            const aliasGroups = new Set();
+            CREDITOR_ALIAS_GROUPS.forEach((aliases, index) => {
+                if (aliases.some(alias => {
+                    const aliasNormalized = normalizeCreditor(alias);
+                    const aliasCompact = compactCreditor(alias);
+                    return compact === aliasCompact || normalized.includes(aliasNormalized);
+                })) aliasGroups.add(index);
+            });
+            return {...account, normalized, compact, tokens, aliasGroups};
+        }).filter(account => account.normalized);
+    }
+
     function getOpenAccountNames() {
-        return getPureOpenAccounts().map(({name,bureau}) => ({name,bureau}));
+        return openAccountMatchIndex;
     }
 
     function renderOpenAccounts() {
@@ -1363,36 +1387,53 @@
             });
         }
     }
-    function matchInquiryToOpenAccount(inquiry){
-        const name=String(inquiry?.accountName||inquiry?.creditorName||inquiry?.subscriberName||inquiry?.name||'').trim();
-        const normalized=normalizeCreditor(name),compact=compactCreditor(name);
-        if(!normalized)return {status:'unconnected',matches:[]};
-        const matches=[];
-        for(const account of getOpenAccountNames()){
-            const target=normalizeCreditor(account.name),targetCompact=compactCreditor(account.name);
-            let level=0,reason='';
-            if(normalized===target||compact===targetCompact){level=3;reason='Exact name';}
-            if(!level){
-                for(const aliases of CREDITOR_ALIAS_GROUPS){
-                    const inquiryAlias=aliases.some(x=>compactCreditor(x)===compact);
-                    const accountAlias=aliases.some(x=>compactCreditor(x)===targetCompact);
-                    if(inquiryAlias&&accountAlias){level=3;reason='Known abbreviation / alias';break;}
-                    const aliasInAccount=aliases.some(x=>target.includes(normalizeCreditor(x)));
-                    if(inquiryAlias&&aliasInAccount){level=2;reason='Known creditor alias';break;}
+    function matchInquiryToOpenAccount(inquiry) {
+        const name = String(inquiry?.accountName || inquiry?.creditorName || inquiry?.subscriberName || inquiry?.name || '').trim();
+        const normalized = normalizeCreditor(name);
+        const compact = compactCreditor(name);
+        if (!normalized) return {status:'unconnected',matches:[]};
+
+        const inquiryAliasGroups = new Set();
+        CREDITOR_ALIAS_GROUPS.forEach((aliases,index) => {
+            if (aliases.some(alias => compactCreditor(alias) === compact)) inquiryAliasGroups.add(index);
+        });
+
+        const inquiryTokens = normalized.split(' ').filter(x => x.length > 2 && !CREDITOR_STOP_WORDS.has(x));
+        const matches = [];
+        for (const account of openAccountMatchIndex) {
+            let level = 0, reason = '';
+            if (normalized === account.normalized || compact === account.compact) {
+                level = 3;
+                reason = 'Exact name';
+            }
+            if (!level) {
+                for (const group of inquiryAliasGroups) {
+                    if (account.aliasGroups.has(group)) {
+                        level = 3;
+                        reason = 'Known abbreviation / alias';
+                        break;
+                    }
+                    const aliases = CREDITOR_ALIAS_GROUPS[group];
+                    if (aliases.some(alias => account.normalized.includes(normalizeCreditor(alias)))) {
+                        level = 2;
+                        reason = 'Known creditor alias';
+                        break;
+                    }
                 }
             }
-            if(!level){
-                const stop=new Set(['bank','credit','card','financial','national','services','company','inc','the','of']);
-                const a=target.split(' ').filter(x=>x.length>2&&!stop.has(x));
-                const b=normalized.split(' ').filter(x=>x.length>2&&!stop.has(x));
-                const overlap=a.filter(x=>b.includes(x));
-                if(overlap.length>=Math.min(2,Math.min(a.length,b.length))&&overlap.length>0){level=1;reason='Similar creditor name';}
+            if (!level) {
+                let overlap = 0;
+                for (const token of inquiryTokens) if (account.tokens.has(token)) overlap++;
+                if (overlap >= Math.min(2, Math.min(account.tokens.size, inquiryTokens.length)) && overlap > 0) {
+                    level = 1;
+                    reason = 'Similar creditor name';
+                }
             }
-            if(level)matches.push({...account,level,reason});
+            if (level) matches.push({...account,level,reason});
         }
-        matches.sort((a,b)=>b.level-a.level);
-        if(matches.some(x=>x.level>=2))return {status:'connected',matches:matches.filter(x=>x.level>=2)};
-        if(matches.length)return {status:'potential',matches};
+        matches.sort((a,b) => b.level-a.level);
+        if (matches.some(x => x.level >= 2)) return {status:'connected',matches:matches.filter(x => x.level >= 2)};
+        if (matches.length) return {status:'potential',matches};
         return {status:'unconnected',matches:[]};
     }
 
@@ -1619,6 +1660,7 @@
                     if (requestGeneration !== clientGeneration || !isActiveClientUrl(requestUrl)) return;
                     const {newest, rows, accounts, inquiries} = getNegativeAccounts(payload);
                     apiAccountsCache = rows;
+                    rebuildOpenAccountMatchIndex();
                     latestInquiries = inquiries;
                     updateInquiryCount();
                     latestNegativeAccounts = accounts;
