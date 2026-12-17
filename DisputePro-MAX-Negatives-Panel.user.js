@@ -1376,7 +1376,7 @@
             name.textContent = item.name;
             const meta = document.createElement('span');
             meta.className = 'dpmax-open-meta';
-            meta.textContent = (item.accountNumber ? '••' + item.accountNumber.slice(-4) : 'Account # unavailable') + ' · ' + item.bureau;
+            meta.textContent = (item.accountNumber ? item.accountNumber : 'Account # unavailable') + ' · ' + item.bureau;
             row.append(name,meta);
             list.appendChild(row);
         });
@@ -1515,9 +1515,13 @@
         }
 
         const statusRank = {connected:0,unconnected:1,potential:2};
-        const classifiedVisible = visible.map(item => ({item,relationship:matchInquiryToOpenAccount(item)}))
-            .filter(entry => inquiryStatusFilter === 'all' || entry.relationship.status === inquiryStatusFilter)
-            .sort((a,b) => statusRank[a.relationship.status] - statusRank[b.relationship.status]);
+        const relationshipByInquiry = new Map();
+        const classifiedVisible = visible.map(item => {
+            const relationship = matchInquiryToOpenAccount(item);
+            relationshipByInquiry.set(item,relationship);
+            return {item,relationship};
+        }).filter(entry => inquiryStatusFilter === 'all' || entry.relationship.status === inquiryStatusFilter)
+          .sort((a,b) => statusRank[a.relationship.status] - statusRank[b.relationship.status]);
         if (!classifiedVisible.length) {
             const empty = document.createElement('div');
             empty.className = 'dpmax-empty';
@@ -1549,7 +1553,7 @@
             section.appendChild(heading);
 
             groups.get(bureau).forEach(item => {
-                const relationship = matchInquiryToOpenAccount(item);
+                const relationship = relationshipByInquiry.get(item);
                 const card = document.createElement('article');
                 card.className = 'dpmax-simple-card dpmax-inquiry-card-' + relationship.status;
 
