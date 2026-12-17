@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.1
+// @version      1.9.2
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -26,6 +26,8 @@
     let activeView = 'negatives';
     let latestInquiries = [];
     let latestNegativeAccounts = [];
+        apiAccountsCache = [];
+    let apiAccountsCache = [];
     let activeClientId = '';
     let clientGeneration = 0;
     let lastPageRoute = location.pathname + location.search + location.hash;
@@ -522,6 +524,24 @@
             .dpmax-simple-card,.dpmax-item{background:#1c2430;border-color:#354154}
             #dpmax-api-modal{inset:auto;left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(1120px,calc(100vw - 32px));height:min(88vh,900px);border-radius:14px;box-shadow:0 28px 90px rgba(0,0,0,.62)}
             #dpmax-api-modal header{padding:15px 18px;background:#1d2430}
+            #dpmax-api-actions{display:flex;align-items:center;gap:8px}
+            #dpmax-api-compare{padding:7px 11px;border:1px solid #526b8c;border-radius:7px;background:#263951;color:#e3edfa;font:600 11px system-ui;cursor:pointer}
+            #dpmax-api-compare:hover{background:#304968}
+            .dpmax-diff-summary{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+            .dpmax-diff-stat{padding:9px 12px;border:1px solid #354154;border-radius:8px;background:#1b2431;min-width:120px}
+            .dpmax-diff-stat strong{display:block;font-size:19px;color:#e7eef8}
+            .dpmax-diff-stat span{font-size:10px;color:#9aabc0}
+            .dpmax-diff-card{margin:0 0 12px;border:1px solid #39475b;border-radius:9px;background:#151d28;overflow:hidden}
+            .dpmax-diff-card header{display:flex;justify-content:space-between;gap:10px;padding:10px 13px;background:#202b3a;border-bottom:1px solid #354154}
+            .dpmax-diff-name{font-weight:700;color:#e4ecf7;overflow-wrap:anywhere}
+            .dpmax-diff-tag{flex:none;color:#e9c98a;font-size:10px;font-weight:700}
+            .dpmax-diff-table{width:100%;border-collapse:collapse;font-size:11px}
+            .dpmax-diff-table th,.dpmax-diff-table td{padding:9px 11px;border-bottom:1px solid #2c3849;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+            .dpmax-diff-table th{color:#9fb2ca;background:#1a2431;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+            .dpmax-diff-table tr:last-child td{border-bottom:0}
+            .dpmax-diff-field{color:#b9c9dc;font-weight:650;min-width:145px}
+            .dpmax-diff-value{color:#edf2f8}
+            .dpmax-diff-note{padding:12px;color:#9aaabd;font-size:11px;line-height:1.5;border:1px solid #354154;border-radius:8px;margin-bottom:12px}
             #dpmax-api-status{padding:10px 18px;border-bottom:1px solid #303b4c;font-size:11px;line-height:1.6}
             #dpmax-api-content{padding:16px 18px 22px}
             .dpmax-api-account{margin:0 0 18px;background:#151b25;border:1px solid #354154;border-radius:10px;overflow:hidden}
@@ -566,7 +586,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.1</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.2</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -587,9 +607,10 @@
         `;
         const apiModal = document.createElement('section');
         apiModal.id = 'dpmax-api-modal';
-        apiModal.innerHTML = '<header><strong>API Account Table · Temporary</strong><button id="dpmax-api-close" type="button" aria-label="Close">×</button></header><div id="dpmax-api-status">Waiting for the DisputePro disputes API endpoint…</div><div id="dpmax-api-content"></div>';
+        apiModal.innerHTML = '<header><strong>Credit Report Data</strong><div id="dpmax-api-actions"><button id="dpmax-api-compare" type="button">Compare bureaus</button><button id="dpmax-api-close" type="button" aria-label="Close">×</button></div></header><div id="dpmax-api-status">Waiting for the DisputePro disputes API endpoint…</div><div id="dpmax-api-content"></div>';
         document.body.append(backdrop, panel, launcher, apiModal);
         apiModal.querySelector('#dpmax-api-close').addEventListener('click', () => apiModal.classList.remove('dp-visible'));
+        apiModal.querySelector('#dpmax-api-compare').addEventListener('click', renderCrossBureauDiscrepancies);
         document.addEventListener('keydown', event => {
             if (event.key !== 'Escape') return;
             if (apiModal.classList.contains('dp-visible')) apiModal.classList.remove('dp-visible');
@@ -681,6 +702,7 @@
                 __importedAt: selectedReport.importedAt || '',
                 __source: selectedReport.source || ''
             }));
+            apiAccountsCache = accounts;
             const negativeAccounts = accounts.filter(account => getNegativeBureauEntries(account).length > 0);
             latestNegativeAccounts = negativeAccounts;
 
@@ -823,6 +845,150 @@
         } catch (error) {
             if (requestGeneration !== clientGeneration) return;
             status.textContent = 'Credit-report request failed: ' + error.message;
+        }
+    }
+
+
+    function normalizeComparisonValue(value, field) {
+        if (value === null || value === undefined || value === '') return '';
+        if (typeof value === 'boolean') return value ? 'true' : 'false';
+        const raw = String(value).trim();
+        if (!raw) return '';
+        if (/balance|limit|pastdue|payment|highbalance|late/i.test(field)) {
+            const numeric = Number(raw.replace(/[$,\s]/g, '').replace(/^\((.*)\)$/, '-$1'));
+            if (Number.isFinite(numeric)) return String(numeric);
+        }
+        if (/date|delinquency/i.test(field)) {
+            const timestamp = Date.parse(raw);
+            if (Number.isFinite(timestamp)) return new Date(timestamp).toISOString().slice(0,10);
+        }
+        return raw.toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function renderCrossBureauDiscrepancies() {
+        const content = document.getElementById('dpmax-api-content');
+        const status = document.getElementById('dpmax-api-status');
+        content.replaceChildren();
+        const bureauOrder = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
+        const fields = [
+            ['Balance','balance'],
+            ['Credit limit','creditLimit'],
+            ['High balance','highBalance'],
+            ['Past due','pastDue'],
+            ['Monthly payment','monthlyPayment'],
+            ['Account status','accountCondition'],
+            ['Payment status','payStatusText'],
+            ['Account type','accountType'],
+            ['Date opened','dateOpened'],
+            ['Date closed','dateClosed'],
+            ['Date reported','dateReported'],
+            ['Last payment date','lastPaymentDate'],
+            ['First delinquency date','dateOfFirstDelinquency'],
+            ['30-day late count','late30'],
+            ['60-day late count','late60'],
+            ['90-day late count','late90']
+        ];
+        const differences = [];
+        let comparableAccounts = 0;
+        for (const account of apiAccountsCache) {
+            const bureaus = account?.bureaus || {};
+            const available = bureauOrder.filter(code => bureaus[code] && typeof bureaus[code] === 'object');
+            if (available.length < 2) continue;
+            comparableAccounts++;
+            const mismatches = [];
+            for (const [label,key] of fields) {
+                const values = available.map(code => ({
+                    code,
+                    raw: bureaus[code][key],
+                    normalized: normalizeComparisonValue(bureaus[code][key], key)
+                })).filter(item => item.normalized !== '');
+                if (values.length < 2) continue;
+                const distinct = new Set(values.map(item => item.normalized));
+                if (distinct.size > 1) mismatches.push({label,values});
+            }
+            if (mismatches.length) differences.push({account,mismatches,available});
+        }
+
+        const totalFlags = differences.reduce((sum,item) => sum + item.mismatches.length, 0);
+        status.textContent = 'Cross-bureau comparison · ' + comparableAccounts +
+            ' accounts with at least two bureau records · ' + differences.length +
+            ' accounts with differences · ' + totalFlags + ' field differences.';
+        const note = document.createElement('div');
+        note.className = 'dpmax-diff-note';
+        note.textContent = 'This scanner compares values supplied in the same account record across bureaus. Missing fields are not treated as mismatches. A difference is a review flag, not proof of inaccurate reporting; confirm the underlying report and account identity before disputing.';
+        content.appendChild(note);
+
+        const stats = document.createElement('div');
+        stats.className = 'dpmax-diff-summary';
+        const addStat = (value,label) => {
+            const card = document.createElement('div');
+            card.className = 'dpmax-diff-stat';
+            const strong = document.createElement('strong');
+            strong.textContent = String(value);
+            const caption = document.createElement('span');
+            caption.textContent = label;
+            card.append(strong,caption);
+            stats.appendChild(card);
+        };
+        addStat(apiAccountsCache.length,'Accounts scanned');
+        addStat(comparableAccounts,'Comparable accounts');
+        addStat(differences.length,'Accounts flagged');
+        addStat(totalFlags,'Field differences');
+        content.appendChild(stats);
+
+        if (!differences.length) {
+            const empty = document.createElement('div');
+            empty.className = 'dpmax-api-empty';
+            empty.textContent = comparableAccounts
+                ? 'No differences found among the compared fields.'
+                : 'No accounts contained data from at least two bureaus. The scanner needs multiple bureau records for a comparison.';
+            content.appendChild(empty);
+            return;
+        }
+
+        for (const result of differences) {
+            const card = document.createElement('article');
+            card.className = 'dpmax-diff-card';
+            const header = document.createElement('header');
+            const name = document.createElement('span');
+            name.className = 'dpmax-diff-name';
+            name.textContent = result.account.name || result.account.accountName || 'Unnamed account';
+            const tag = document.createElement('span');
+            tag.className = 'dpmax-diff-tag';
+            tag.textContent = result.mismatches.length + ' DIFFERENCE' + (result.mismatches.length === 1 ? '' : 'S');
+            header.append(name,tag);
+            card.appendChild(header);
+
+            const table = document.createElement('table');
+            table.className = 'dpmax-diff-table';
+            const thead = document.createElement('thead');
+            const headRow = document.createElement('tr');
+            ['Field',...result.available].forEach(label => {
+                const th = document.createElement('th');
+                th.textContent = label;
+                headRow.appendChild(th);
+            });
+            thead.appendChild(headRow);
+            table.appendChild(thead);
+            const tbody = document.createElement('tbody');
+            result.mismatches.forEach(mismatch => {
+                const row = document.createElement('tr');
+                const labelCell = document.createElement('td');
+                labelCell.className = 'dpmax-diff-field';
+                labelCell.textContent = mismatch.label;
+                row.appendChild(labelCell);
+                result.available.forEach(code => {
+                    const cell = document.createElement('td');
+                    cell.className = 'dpmax-diff-value';
+                    const entry = mismatch.values.find(item => item.code === code);
+                    cell.textContent = entry ? displayApiValue(entry.raw) : 'Not reported';
+                    row.appendChild(cell);
+                });
+                tbody.appendChild(row);
+            });
+            table.appendChild(tbody);
+            card.appendChild(table);
+            content.appendChild(card);
         }
     }
 
