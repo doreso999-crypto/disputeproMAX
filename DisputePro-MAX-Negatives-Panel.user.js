@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.25
+// @version      1.9.26
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -1231,13 +1231,18 @@
             negativePattern.test(String(value)));
     }
 
-    function getNegativeBureauEntries(account) {
+    function getBureauEntries(account) {
         const bureauNames = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
         const bureaus = account?.bureaus || {};
         return bureauNames
-            .filter(name => bureauHasNegativeEvidence(bureaus[name], account))
-            .map(name => ({code: bureauCode(name), data: bureaus[name]}))
+            .filter(name => bureaus[name] && typeof bureaus[name] === 'object')
+            .map(name => ({code: bureauCode(name), name, data: bureaus[name]}))
             .filter(entry => entry.code);
+    }
+
+    function getNegativeBureauEntries(account) {
+        return getBureauEntries(account)
+            .filter(entry => bureauHasNegativeEvidence(entry.data, account));
     }
 
     function getNegativeAccounts(payload) {
@@ -1248,7 +1253,12 @@
             ...account,
             __reportSource: String(newest.source || '')
         }));
-        const accounts = rows.filter(account => getNegativeBureauEntries(account).length > 0);
+        const isMfsn = String(newest.source || '').toLowerCase().includes('myfreescore');
+        // MFSN's account-level flag defines the source's negative-account list.
+        // Bureau flags remain independent and are displayed without being inherited.
+        const accounts = rows.filter(account => isMfsn
+            ? account.isNegative === true
+            : getNegativeBureauEntries(account).length > 0);
         return {reports, newest, rows, accounts, inquiries, source: 'API'};
     }
 
@@ -1257,10 +1267,12 @@
     // =========================================================================
     function formatNegativeAccount(account) {
         const selected = getNegativeBureauEntries(account);
+        const isMfsn = String(account?.__reportSource || '').toLowerCase().includes('myfreescore');
+        const displayEntries = isMfsn ? getBureauEntries(account) : selected;
 
         function groupedReportedValues(getValue, formatValue = value => String(value), missingValue = '-') {
             const groups = new Map();
-            selected.forEach(entry => {
+            displayEntries.forEach(entry => {
                 const raw = getValue(entry.data);
                 const missing = raw === undefined || raw === null || String(raw).trim() === '';
                 const value = missing ? missingValue : formatValue(raw);
@@ -1270,7 +1282,7 @@
 
             return [...groups.entries()].map(([value, codes]) => {
                 const uniqueCodes = [...new Set(codes)];
-                const sharedByAll = uniqueCodes.length === selected.length && selected.length > 0;
+                const sharedByAll = uniqueCodes.length === displayEntries.length && displayEntries.length > 0;
                 return sharedByAll ? value : value + ' (' + uniqueCodes.join(' - ') + ')';
             });
         }
@@ -1303,14 +1315,20 @@
         const typeLabel = uniqueTypes.length <= 1
             ? bureauLabel + ' - ' + (uniqueTypes[0] || 'Negative Item')
             : bureauTypes.map(entry => entry.code + ' - ' + entry.type).join(' / ');
-        const name = account.name || selected.find(entry => entry.data.accountName)?.data.accountName || 'Unnamed creditor';
+        const bureauStatusLines = isMfsn ? displayEntries.map(entry =>
+            entry.code + ' - ' + (entry.data.isNegative === true ? 'Negative' :
+                entry.data.isNegative === false ? 'Not negative' : 'Status unavailable')
+        ) : [];
+        const name = account.name || displayEntries.find(entry => entry.data.accountName)?.data.accountName || 'Unnamed creditor';
 
         const sections = [
             name,
+            ...(isMfsn ? ['MFSN account flag: Negative'] : []),
             ...numberLines,
             ...balanceLines,
             ...openedDateLines,
-            typeLabel
+            ...bureauStatusLines,
+            ...(selected.length ? [typeLabel] : [])
         ];
 
         return {
