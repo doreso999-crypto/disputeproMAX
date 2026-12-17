@@ -1347,7 +1347,9 @@
     function renderOpenAccounts() {
         list.replaceChildren();
         const query = (searchInput?.value || '').trim().toLowerCase();
-        const accounts = [];
+        const grouped = new Map();
+        const bureauOrder = ['TRANSUNION','EQUIFAX','EXPERIAN'];
+
         for (const account of apiAccountsCache) {
             for (const code of ['EQUIFAX','EXPERIAN','TRANSUNION']) {
                 const bureau = account?.bureaus?.[code];
@@ -1357,10 +1359,25 @@
                 const accountNumber = String(bureau.accountNumber || account.accountNumber || '').trim();
                 const classification = negativeType(account,[{code:bureauCode(code),data:bureau}]);
                 const positive = classification === 'Negative Item';
-                if (![name,accountNumber,code].join(' ').toLowerCase().includes(query)) continue;
-                accounts.push({name,accountNumber,bureau:code,positive});
+                const key = accountNumber
+                    ? normalizeCreditor(name) + '|' + accountNumber
+                    : normalizeCreditor(name) + '|NO_ACCOUNT_NUMBER|' + code;
+                let item = grouped.get(key);
+                if (!item) {
+                    item = {name,accountNumber,bureaus:[],positive:true};
+                    grouped.set(key,item);
+                }
+                if (!item.bureaus.includes(code)) item.bureaus.push(code);
+                // If any bureau reports derogatory information, keep the
+                // combined row red rather than hiding that bureau's status.
+                item.positive = item.positive && positive;
             }
         }
+
+        const accounts = [...grouped.values()]
+            .filter(item => [item.name,item.accountNumber,...item.bureaus].join(' ').toLowerCase().includes(query))
+            .sort((a,b) => a.name.localeCompare(b.name));
+
         if (!accounts.length) {
             const empty = document.createElement('div');
             empty.className = 'dpmax-empty';
@@ -1368,7 +1385,9 @@
             list.appendChild(empty);
             return;
         }
+
         accounts.forEach(item => {
+            item.bureaus.sort((a,b) => bureauOrder.indexOf(a)-bureauOrder.indexOf(b));
             const row = document.createElement('div');
             row.className = 'dpmax-open-row ' + (item.positive ? 'dpmax-open-row-positive' : 'dpmax-open-row-negative');
             const name = document.createElement('span');
@@ -1376,7 +1395,8 @@
             name.textContent = item.name;
             const meta = document.createElement('span');
             meta.className = 'dpmax-open-meta';
-            meta.textContent = (item.accountNumber ? item.accountNumber : 'Account # unavailable') + ' · ' + item.bureau;
+            const bureauLabels = item.bureaus.map(code => code === 'TRANSUNION' ? 'TU' : code === 'EQUIFAX' ? 'EQU' : 'EXP');
+            meta.textContent = (item.accountNumber || 'Account # unavailable') + ' (' + bureauLabels.join(' - ') + ')';
             row.append(name,meta);
             list.appendChild(row);
         });
