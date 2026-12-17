@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.24
+// @version      1.9.25
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -1205,8 +1205,18 @@
      * deliberately not inherited by bureau records because one tradeline can
      * be positive at one bureau and negative at another.
      */
-    function bureauHasNegativeEvidence(bureau) {
+    function bureauHasNegativeEvidence(bureau, account) {
         if (!bureau || typeof bureau !== 'object') return false;
+
+        // MyFreeScoreNow supplies an explicit isNegative flag on each bureau
+        // record. Treat false as authoritative: remarks can mention old
+        // delinquencies even when that bureau currently classifies the record
+        // as non-negative. Do not use the account-level flag for this decision.
+        const reportSource = String(account?.__reportSource || '').toLowerCase();
+        if (reportSource.includes('myfreescore') && typeof bureau.isNegative === 'boolean') {
+            return bureau.isNegative;
+        }
+
         if (hasLatePaymentEvidence(bureau)) return true;
         if (typeof bureau.isNegative === 'boolean') return bureau.isNegative;
 
@@ -1225,13 +1235,19 @@
         const bureauNames = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
         const bureaus = account?.bureaus || {};
         return bureauNames
-            .filter(name => bureauHasNegativeEvidence(bureaus[name]))
+            .filter(name => bureauHasNegativeEvidence(bureaus[name], account))
             .map(name => ({code: bureauCode(name), data: bureaus[name]}))
             .filter(entry => entry.code);
     }
 
     function getNegativeAccounts(payload) {
-        const {reports, newest, rows, inquiries} = validateCreditReportsPayload(payload);
+        const {reports, newest, rows: sourceRows, inquiries} = validateCreditReportsPayload(payload);
+        // Keep report-source context on each normalized row so source-specific
+        // rules remain isolated from the IdentityIQ/SmartCredit classifiers.
+        const rows = sourceRows.map(account => ({
+            ...account,
+            __reportSource: String(newest.source || '')
+        }));
         const accounts = rows.filter(account => getNegativeBureauEntries(account).length > 0);
         return {reports, newest, rows, accounts, inquiries, source: 'API'};
     }
