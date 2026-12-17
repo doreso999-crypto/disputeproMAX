@@ -1356,7 +1356,8 @@
             heading.style.cssText = 'margin:12px 2px 7px;padding-bottom:6px;border-bottom:1px solid #394354;color:#aebfd5;';
             section.appendChild(heading);
 
-            groups.get(bureau).forEach(item => {\n                const relationship = matchInquiryToOpenAccount(item);
+            groups.get(bureau).forEach(item => {
+                const relationship = matchInquiryToOpenAccount(item);
                 const card = document.createElement('article');
                 card.className = 'dpmax-simple-card';
 
@@ -1369,7 +1370,11 @@
                 dateLine.className = 'dpmax-simple-lines';
                 dateLine.textContent = date ? 'Date: ' + normalizeDate(date) : 'Date unavailable';
 
-                const marker=document.createElement('div');\n                marker.className='dpmax-inquiry-match dpmax-match-'+relationship.status;\n                marker.textContent=relationship.status==='connected'?'CONNECTED TO OPEN ACCOUNT':relationship.status==='potential'?'POTENTIAL OPEN-ACCOUNT MATCH':'UNCONNECTED';\n                if(relationship.matches.length)marker.title=relationship.matches.map(x=>x.name+' ('+x.bureau+') · '+x.reason).join(' | ');\n                card.append(name,dateLine,marker);
+                const marker=document.createElement('div');
+                marker.className='dpmax-inquiry-match dpmax-match-'+relationship.status;
+                marker.textContent=relationship.status==='connected'?'CONNECTED TO OPEN ACCOUNT':relationship.status==='potential'?'POTENTIAL OPEN-ACCOUNT MATCH':'UNCONNECTED';
+                if(relationship.matches.length)marker.title=relationship.matches.map(x=>x.name+' ('+x.bureau+') · '+x.reason).join(' | ');
+                card.append(name,dateLine,marker);
                 section.appendChild(card);
             });
 
