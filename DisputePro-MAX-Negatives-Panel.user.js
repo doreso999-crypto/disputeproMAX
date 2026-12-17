@@ -1334,9 +1334,9 @@
     function inquiryDateKey(item) {
         const raw = String(item?.inquiryDate || item?.date || item?.dateReported || item?.createdAt || '').trim();
         if (!raw) return '';
-        const iso = raw.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);
+        const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
         if (iso) return iso[1] + '-' + iso[2] + '-' + iso[3];
-        const us = raw.match(/^(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4})$/);
+        const us = raw.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
         if (us) return us[3] + '-' + us[1].padStart(2,'0') + '-' + us[2].padStart(2,'0');
         const parsed = new Date(raw);
         return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0,10);
@@ -1344,7 +1344,7 @@
 
     function inquiryIsBeforeCutoff(item) {
         const key = inquiryDateKey(item);
-        return !inquiryExcludeFromDate || !key || key < inquiryExcludeFromDate;
+        return !inquiryExcludeFromDate || (Boolean(key) && key < inquiryExcludeFromDate);
     }
 
     function renderInquiries(inquiries) {
