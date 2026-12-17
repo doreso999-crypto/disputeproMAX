@@ -570,16 +570,12 @@
             .dpmax-inquiry-cutoff{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:#c7d4e5;font-size:11px;font-weight:650}
             .dpmax-inquiry-cutoff input{padding:7px 9px;color:#edf4ff;background:#0f1722;border:1px solid #465a73;border-radius:6px;font:12px system-ui;color-scheme:dark}
             .dpmax-inquiry-counts{color:#9eafc4;font-size:10px}
-            .dpmax-inquiry-sort{display:flex;gap:6px;flex-wrap:wrap;width:100%}
-            .dpmax-inquiry-sort button{padding:6px 9px;border:1px solid #46566c;border-radius:6px;background:#202b3a;color:#cbd8e8;font:650 10px system-ui;cursor:pointer}
-            .dpmax-inquiry-sort button.dp-active{background:#315fba;border-color:#5b8bd2;color:#fff}
-            .dpmax-open-row{display:flex;align-items:center;gap:8px;min-width:0;margin:0 0 6px;padding:8px 10px;border:1px solid;border-radius:7px;font-size:11px;line-height:1.35}
+            .dpmax-inquiry-sort{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:#9eafc4;font-size:10px}
+            .dpmax-inquiry-sort select{padding:7px 10px;border:1px solid #46566c;border-radius:6px;background:#202b3a;color:#e5edf8;font:650 11px system-ui;cursor:pointer}
+            .dpmax-open-row{display:block;min-width:0;margin:0 0 7px;padding:12px 13px;border:1px solid;border-radius:8px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
             .dpmax-open-row-positive{background:#142a25;border-color:#28684f;color:#bcebd3}
             .dpmax-open-row-negative{background:#301f25;border-color:#78404a;color:#ffd0d5}
-            .dpmax-open-name{font-weight:700;min-width:0;overflow-wrap:anywhere}
-            .dpmax-open-meta{margin-left:auto;flex:none;color:inherit;opacity:.9;font:10px ui-monospace,SFMono-Regular,Consolas,monospace;white-space:nowrap}
-            .dpmax-inquiry-legend{display:flex;gap:7px;flex-wrap:wrap}
-            .dpmax-inquiry-legend span{padding:4px 7px;border-radius:5px;font-size:9px;font-weight:750;letter-spacing:.025em}
+
             .dpmax-inquiry-card-connected{background:#142a25!important;border-color:#28684f!important}
             .dpmax-inquiry-card-potential{background:#30291b!important;border-color:#80652e!important}
             .dpmax-inquiry-card-unconnected{background:#301f25!important;border-color:#78404a!important}
@@ -625,7 +621,7 @@
             <div id="dpmax-tabs" role="tablist" aria-label="Data categories">
                 <button class="dpmax-tab dp-active" id="dpmax-tab-negatives" type="button" role="tab" aria-selected="true">Negatives</button>
                 <button class="dpmax-tab" id="dpmax-tab-inquiries" type="button" role="tab" aria-selected="false">Inquiries (0)</button>
-                <button class="dpmax-tab" id="dpmax-tab-open" type="button" role="tab" aria-selected="false">Open Accounts (0)</button>
+                <button class="dpmax-tab" id="dpmax-tab-open" type="button" role="tab" aria-selected="false">Open Accounts</button>
             </div>
             <div id="dpmax-counts" aria-live="polite">
                 <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-account-count">—</span><span class="dpmax-count-label">Negative Accounts</span></div>
@@ -1390,14 +1386,7 @@
             item.bureaus.sort((a,b) => bureauOrder.indexOf(a)-bureauOrder.indexOf(b));
             const row = document.createElement('div');
             row.className = 'dpmax-open-row ' + (item.positive ? 'dpmax-open-row-positive' : 'dpmax-open-row-negative');
-            const name = document.createElement('span');
-            name.className = 'dpmax-open-name';
-            name.textContent = item.name;
-            const meta = document.createElement('span');
-            meta.className = 'dpmax-open-meta';
-            const bureauLabels = item.bureaus.map(code => code === 'TRANSUNION' ? 'TU' : code === 'EQUIFAX' ? 'EQU' : 'EXP');
-            meta.textContent = (item.accountNumber || 'Account # unavailable') + ' (' + bureauLabels.join(' - ') + ')';
-            row.append(name,meta);
+            row.textContent = item.name + ' | ' + (item.accountNumber || 'Account # unavailable') + ' | ' + item.bureaus.map(code => code === 'TRANSUNION' ? 'TU' : code === 'EQUIFAX' ? 'EQU' : 'EXP').join(' - ');
             list.appendChild(row);
         });
     }
@@ -1487,33 +1476,28 @@
             renderInquiries(latestInquiries);
         });
         cutoffLabel.appendChild(cutoffInput);
-        const legend = document.createElement('div');
-        legend.className = 'dpmax-inquiry-legend';
-        [['Connected','#1d6548','#c0f3d9'],['Potential','#76551d','#ffdf9a'],['Unconnected','#773440','#ffd0d5']].forEach(([label,bg,color]) => {
-            const item = document.createElement('span');
-            item.textContent = label.toUpperCase();
-            item.style.cssText = 'background:'+bg+';color:'+color;
-            legend.appendChild(item);
-        });
         const counts = document.createElement('div');
         counts.className = 'dpmax-inquiry-counts';
         counts.textContent = datedExcluded + ' excluded by date · ' + allItems.length + ' total';
-        const sortControls = document.createElement('div');
+        const sortControls = document.createElement('label');
         sortControls.className = 'dpmax-inquiry-sort';
-        [['all','All'],['connected','Connected'],['unconnected','Unconnected'],['potential','Potentially connected']].forEach(([value,label]) => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.textContent = label;
-            button.className = inquiryStatusFilter === value ? 'dp-active' : '';
-            button.setAttribute('aria-pressed',String(inquiryStatusFilter === value));
-            button.addEventListener('click',() => {
-                inquiryStatusFilter = value;
-                renderInquiries(latestInquiries);
-            });
-            sortControls.appendChild(button);
+        const sortLabel = document.createElement('span');
+        sortLabel.textContent = 'Show:';
+        const sortSelect = document.createElement('select');
+        sortSelect.setAttribute('aria-label','Filter inquiries by connection status');
+        [['all','All inquiries'],['connected','Connected'],['unconnected','Unconnected'],['potential','Potentially connected']].forEach(([value,label]) => {
+            const option = document.createElement('option');
+            option.value = value;
+            option.textContent = label;
+            option.selected = inquiryStatusFilter === value;
+            sortSelect.appendChild(option);
         });
-        controls.append(cutoffLabel,legend,counts,sortControls);
-        list.appendChild(controls);
+        sortSelect.addEventListener('change',() => {
+            inquiryStatusFilter = sortSelect.value;
+            renderInquiries(latestInquiries);
+        });
+        sortControls.append(sortLabel,sortSelect);
+        controls.append(cutoffLabel,counts,sortControls);        list.appendChild(controls);
 
         const visible = allItems.filter(item => {
             if (!inquiryIsBeforeCutoff(item)) return false;
