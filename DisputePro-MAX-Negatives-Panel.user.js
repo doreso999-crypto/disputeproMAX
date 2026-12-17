@@ -26,7 +26,6 @@
     let activeView = 'negatives';
     let latestInquiries = [];
     let latestNegativeAccounts = [];
-        apiAccountsCache = [];
     let apiAccountsCache = [];
     let activeClientId = '';
     let clientGeneration = 0;
