@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.14
+// @version      1.9.15
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -626,7 +626,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.14</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.15</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -1732,7 +1732,7 @@
                 if (creditor) groups.get(bureau).push(creditor + ' ' + inquiryDateKey(item));
             });
             const output = [...groups.entries()].filter(([,rows]) => rows.length)
-                .map(([bureau,rows]) => bureau + ':\\n' + rows.join('\\n')).join('\\n\\n');
+                .map(([bureau,rows]) => bureau + ':\n' + rows.join('\n')).join('\n\n');
             if (output) copyText(output, panel.querySelector('#dpmax-copy-table'));
             return;
         }
