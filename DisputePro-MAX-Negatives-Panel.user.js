@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.36
+// @version      1.9.37
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -2237,7 +2237,24 @@
         cutoffInput.addEventListener('input',() => {
             const cursor = cutoffInput.selectionStart ?? cutoffInput.value.length;
             const digitsBeforeCursor = cutoffInput.value.slice(0,cursor).replace(/\D/g,'').length;
-            const digits = cutoffInput.value.replace(/\D/g,'').slice(0,8);
+            let digits = cutoffInput.value.replace(/\D/g,'').slice(0,8);
+
+            // Reject impossible month/day pairs as soon as the second digit is entered.
+            // A rejected digit is removed while preserving the valid part already typed.
+            if (digits.length >= 2) {
+                const month = Number(digits.slice(0,2));
+                if (month < 1 || month > 12) digits = digits.slice(0,1);
+            }
+            if (digits.length >= 4) {
+                const month = Number(digits.slice(0,2));
+                const day = Number(digits.slice(2,4));
+                const yearText = digits.slice(4,8);
+                const year = yearText.length === 4 ? Number(yearText) : null;
+                const daysInMonth = month === 2
+                    ? (year === null ? 29 : new Date(year,1,29).getMonth() === 1 ? 29 : 28)
+                    : [4,6,9,11].includes(month) ? 30 : 31;
+                if (day < 1 || day > daysInMonth) digits = digits.slice(0,3);
+            }
             const formatted = digits.length > 4
                 ? digits.slice(0,2) + '/' + digits.slice(2,4) + '/' + digits.slice(4)
                 : digits.length > 2
