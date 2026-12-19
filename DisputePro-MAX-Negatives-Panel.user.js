@@ -1032,7 +1032,11 @@
                 output.push({
                     bureau: bureauName, name: name || 'Unnamed creditor', accountNumber: number,
                     dateOpened, accountType, identityKey, identityQuality,
-                    isNegative: bureauHasNegativeEvidence(data), data, account
+                    isNegative: bureauHasNegativeEvidence(data),
+                    negativeState: typeof data.isNegative === 'boolean'
+                        ? data.isNegative
+                        : (bureauHasNegativeEvidence(data) ? true : null),
+                    data, account
                 });
             }
         }
@@ -1114,9 +1118,9 @@
                 const after = comparableValue(current.data[field]);
                 if (before !== after) changes.push({label, before, after});
             }
-            if (previous.isNegative === false && current.isNegative === true) {
+            if (previous.negativeState === false && current.negativeState === true) {
                 items.push({...current, changeType: 'Newly negative', changes});
-            } else if (previous.isNegative === true && current.isNegative === false) {
+            } else if (previous.negativeState === true && current.negativeState === false) {
                 items.push({...current, changeType: 'Resolved negative', changes});
             } else if (changes.length) {
                 items.push({...current, changeType: 'Updated', changes});
@@ -1210,7 +1214,8 @@
             identity.textContent = (item.accountNumber || 'Account number unavailable') +
                 (item.dateOpened ? ' · Opened ' + item.dateOpened : '') +
                 (item.accountType ? ' · ' + item.accountType : '') +
-                (item.isNegative ? ' · Negative' : ' · Not negative');
+                (item.negativeState === true ? ' · Negative' :
+                    item.negativeState === false ? ' · Not negative' : ' · Negative status unknown');
             card.append(title, identity);
             if (item.detail) {
                 const detail = document.createElement('div');
