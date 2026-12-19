@@ -1852,7 +1852,10 @@
                 '--dp-button-bg':palette.background,'--dp-button-hover':palette.hover,
                 '--dp-button-text':palette.text,'--dp-button-soft':palette.soft,
                 '--dp-button-soft-text':palette.softText,'--dp-button-border':palette.border
-            })) panel.style.setProperty(key,value);
+            })) {
+                panel.style.setProperty(key,value);
+                launcher.style.setProperty(key,value);
+            }
             panel.querySelectorAll('[data-button-color-choice]').forEach(button =>
                 button.setAttribute('aria-pressed',String(button.dataset.buttonColorChoice===dpCurrentButtonColor)));
         }
