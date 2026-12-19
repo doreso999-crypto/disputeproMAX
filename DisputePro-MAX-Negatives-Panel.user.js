@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.69
+// @version      1.9.70
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -434,11 +434,11 @@
     function copyText(value, button, html = '') {
         if (!value) return;
         const done = () => {
-            const previous = button.textContent;
-            button.textContent = 'Copied';
+            const previousTitle = button.title;
+            button.title = 'Copied';
             button.classList.add('dp-copied');
             setTimeout(() => {
-                button.textContent = previous;
+                button.title = previousTitle || button.getAttribute('aria-label') || 'Copy';
                 button.classList.remove('dp-copied');
             }, 1000);
         };
@@ -1368,7 +1368,7 @@
             #dpmax-launcher{position:fixed!important;display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;z-index:2147483647!important;right:22px!important;bottom:22px!important;left:auto!important;top:auto!important;min-width:76px!important;min-height:44px!important}
             #dpmax-api-modal .dpmax-api-empty{background:#FAF0E4;color:#335B63}
 
-            /* v1.9.69 — warm forest / walnut dark theme; keep every primary surface dark. */
+            /* v1.9.70 — warm forest / walnut dark theme; keep every primary surface dark. */
             #dpmax-panel{
                 --dp-bg:#202923;--dp-surface:#2b372f;--dp-paper:#303d34;--dp-paper-alt:#39483d;
                 --dp-line:#4b5b4d;--dp-line-soft:#405044;--dp-ink:#eee7d9;--dp-muted:#b9b29f;
@@ -1575,7 +1575,7 @@
             #dpmax-panel[data-theme="light"] #dpmax-settings-popover button{background:#e1e9df;color:#405443;border-color:#cbd7c9}
             #dpmax-panel[data-theme="light"] #dpmax-settings-popover button[aria-pressed="true"]{background:#536d59;color:#fff;border-color:#536d59}
 
-            /* v1.9.69 — neutral monochrome dark theme and clean white/blue light theme. */
+            /* v1.9.70 — neutral monochrome dark theme and clean white/blue light theme. */
             #dpmax-panel{
                 --dp-bg:#111315;--dp-surface:#1a1d20;--dp-paper:#202428;--dp-paper-alt:#272c31;
                 --dp-line:#363c42;--dp-line-soft:#2b3035;--dp-ink:#e7e9ec;--dp-muted:#a0a7af;
@@ -1730,6 +1730,45 @@
             #dpmax-panel[data-theme="light"] #dpmax-settings-popover button[aria-pressed="true"]{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
 
 
+            /* v1.9.70 — framed panel, segmented tabs, configurable button accent. */
+            #dpmax-panel{border:1px solid #777f89!important;outline:1px solid #3a4047!important;outline-offset:2px}
+            #dpmax-panel[data-theme="light"]{border:1px solid #111827!important;outline:1px solid #111827!important;outline-offset:2px}
+            #dpmax-panel #dpmax-tabs{display:flex!important;gap:5px!important;align-items:stretch!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;padding:10px 12px!important;background:#191c1f!important;border-top:1px solid #363c42!important;border-bottom:1px solid #363c42!important;scrollbar-width:thin;scrollbar-color:#59616a transparent}
+            #dpmax-panel #dpmax-tabs::after{display:none!important}
+            #dpmax-panel .dpmax-tab{flex:0 0 auto!important;min-height:34px!important;padding:8px 13px!important;border:1px solid #424950!important;border-radius:7px!important;background:#24292e!important;color:#b8c0c8!important;font:600 11px/1.2 system-ui,sans-serif!important;box-shadow:none!important;white-space:nowrap!important;transition:background .14s,border-color .14s,color .14s!important}
+            #dpmax-panel .dpmax-tab:hover{background:#30363d!important;border-color:#68727d!important;color:#f3f4f6!important}
+            #dpmax-panel .dpmax-tab.dp-active{background:var(--dp-button-bg)!important;border-color:var(--dp-button-bg)!important;color:var(--dp-button-text)!important;box-shadow:0 1px 2px #0003!important}
+            #dpmax-panel[data-theme="light"] #dpmax-tabs{background:#fff!important;border-color:#d6e2f1!important;scrollbar-color:#94a3b8 transparent}
+            #dpmax-panel[data-theme="light"] .dpmax-tab{background:#f1f5f9!important;border-color:#d6e2f1!important;color:#475569!important}
+            #dpmax-panel[data-theme="light"] .dpmax-tab:hover{background:#eaf2ff!important;border-color:#93c5fd!important;color:#1e40af!important}
+            #dpmax-panel[data-theme="light"] .dpmax-tab.dp-active{background:var(--dp-button-bg)!important;border-color:var(--dp-button-bg)!important;color:var(--dp-button-text)!important}
+            #dpmax-panel #dpmax-copy-table,#dpmax-panel #dpmax-api-table{background:var(--dp-button-bg)!important;color:var(--dp-button-text)!important;border:1px solid var(--dp-button-bg)!important;border-radius:7px!important;box-shadow:none!important;transition:background .14s,border-color .14s!important}
+            #dpmax-panel #dpmax-copy-table:hover:not(:disabled),#dpmax-panel #dpmax-api-table:hover{background:var(--dp-button-hover)!important;border-color:var(--dp-button-hover)!important}
+            #dpmax-panel #dpmax-copy-table{width:64px!important;min-width:64px!important;max-width:64px!important;flex:0 0 64px!important;padding:8px 0!important;text-align:center!important}
+            #dpmax-panel #dpmax-copy-table.dp-copied{background:#15803d!important;border-color:#15803d!important;color:#fff!important}
+            #dpmax-panel #dpmax-settings-popover{min-width:220px!important;padding:14px!important;background:#202428!important;color:#e7e9ec!important;border:1px solid #59616a!important;border-radius:10px!important;box-shadow:0 12px 30px #0006!important}
+            #dpmax-panel .dpmax-settings-section>strong{display:block;margin:0 0 13px!important;font-size:13px!important;font-weight:700!important}
+            #dpmax-panel .dpmax-settings-label{display:block;margin:11px 0 7px!important;color:#a0a7af!important;font-size:10px!important;font-weight:650!important;letter-spacing:.06em!important;text-transform:uppercase!important}
+            #dpmax-panel .dpmax-theme-choice{display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px!important}
+            #dpmax-panel .dpmax-theme-choice button{border:1px solid #454d55!important;border-radius:7px!important;background:#2a3036!important;color:#d8dde3!important;padding:8px!important;font:600 11px system-ui!important}
+            #dpmax-panel .dpmax-theme-choice button[aria-pressed="true"]{background:var(--dp-button-bg)!important;border-color:var(--dp-button-bg)!important;color:var(--dp-button-text)!important}
+            #dpmax-panel .dpmax-button-color-choice{display:flex!important;gap:9px!important;align-items:center!important}
+            #dpmax-panel .dpmax-button-color-choice button{width:30px!important;height:30px!important;flex:0 0 30px!important;padding:4px!important;border:2px solid transparent!important;border-radius:50%!important;background:transparent!important;cursor:pointer!important}
+            #dpmax-panel .dpmax-button-color-choice button i{display:block!important;width:100%!important;height:100%!important;border-radius:50%!important;background:var(--swatch)!important}
+            #dpmax-panel .dpmax-button-color-choice button[data-button-color-choice="blue"]{--swatch:#2563eb}
+            #dpmax-panel .dpmax-button-color-choice button[data-button-color-choice="gray"]{--swatch:#64748b}
+            #dpmax-panel .dpmax-button-color-choice button[data-button-color-choice="violet"]{--swatch:#7c3aed}
+            #dpmax-panel .dpmax-button-color-choice button[data-button-color-choice="teal"]{--swatch:#0f766e}
+            #dpmax-panel .dpmax-button-color-choice button[aria-pressed="true"]{border-color:#e7e9ec!important;box-shadow:0 0 0 1px #59616a!important}
+            #dpmax-panel[data-theme="light"] #dpmax-settings-popover{background:#fff!important;color:#1e293b!important;border-color:#111827!important;box-shadow:0 12px 28px #1e293b20!important}
+            #dpmax-panel[data-theme="light"] .dpmax-settings-label{color:#64748b!important}
+            #dpmax-panel[data-theme="light"] .dpmax-theme-choice button{background:#f1f5f9!important;color:#334155!important;border-color:#cbd5e1!important}
+            #dpmax-panel[data-theme="light"] .dpmax-theme-choice button[aria-pressed="true"]{background:var(--dp-button-bg)!important;border-color:var(--dp-button-bg)!important;color:var(--dp-button-text)!important}
+            #dpmax-panel[data-theme="light"] .dpmax-button-color-choice button[aria-pressed="true"]{border-color:#111827!important;box-shadow:0 0 0 1px #111827!important}
+            #dpmax-panel #dpmax-settings-button{background:var(--dp-button-soft)!important;color:var(--dp-button-soft-text)!important;border-color:var(--dp-button-border)!important}
+            #dpmax-panel #dpmax-settings-button:hover{background:var(--dp-button-bg)!important;color:var(--dp-button-text)!important}
+
+
         `;
         document.documentElement.appendChild(style);
 
@@ -1772,6 +1811,47 @@
                 });
             } finally { db.close(); }
         }
+
+        async function dpReadButtonColor() {
+            const db = await dpOpenSettingsDb();
+            try {
+                return await new Promise((resolve, reject) => {
+                    const request = db.transaction(DP_SETTINGS_STORE, 'readonly').objectStore(DP_SETTINGS_STORE).get('buttonColor');
+                    request.onsuccess = () => resolve(['blue','gray','violet','teal'].includes(request.result) ? request.result : 'blue');
+                    request.onerror = () => reject(request.error);
+                });
+            } finally { db.close(); }
+        }
+        async function dpSaveButtonColor(color) {
+            const db = await dpOpenSettingsDb();
+            try {
+                await new Promise((resolve, reject) => {
+                    const tx = db.transaction(DP_SETTINGS_STORE, 'readwrite');
+                    tx.objectStore(DP_SETTINGS_STORE).put(color, 'buttonColor');
+                    tx.oncomplete = resolve;
+                    tx.onerror = () => reject(tx.error);
+                    tx.onabort = () => reject(tx.error || new Error('Settings save was aborted'));
+                });
+            } finally { db.close(); }
+        }
+        const DP_BUTTON_PALETTES = {
+            blue:{background:'#2563eb',hover:'#1d4ed8',text:'#fff',soft:'#dbeafe',softText:'#1d4ed8',border:'#93c5fd'},
+            gray:{background:'#64748b',hover:'#475569',text:'#fff',soft:'#e2e8f0',softText:'#334155',border:'#cbd5e1'},
+            violet:{background:'#7c3aed',hover:'#6d28d9',text:'#fff',soft:'#ede9fe',softText:'#5b21b6',border:'#c4b5fd'},
+            teal:{background:'#0f766e',hover:'#115e59',text:'#fff',soft:'#ccfbf1',softText:'#115e59',border:'#99f6e4'}
+        };
+        let dpCurrentButtonColor = 'blue';
+        function dpApplyButtonColor(color) {
+            dpCurrentButtonColor = DP_BUTTON_PALETTES[color] ? color : 'blue';
+            const palette = DP_BUTTON_PALETTES[dpCurrentButtonColor];
+            for (const [key,value] of Object.entries({
+                '--dp-button-bg':palette.background,'--dp-button-hover':palette.hover,
+                '--dp-button-text':palette.text,'--dp-button-soft':palette.soft,
+                '--dp-button-soft-text':palette.softText,'--dp-button-border':palette.border
+            })) panel.style.setProperty(key,value);
+            panel.querySelectorAll('[data-button-color-choice]').forEach(button =>
+                button.setAttribute('aria-pressed',String(button.dataset.buttonColorChoice===dpCurrentButtonColor)));
+        }
         function dpApplyTheme(theme) {
             dpCurrentTheme = theme === 'light' ? 'light' : 'dark';
             panel.dataset.theme = dpCurrentTheme;
@@ -1807,10 +1887,10 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong><span class="dpmax-brand-mark" aria-hidden="true">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.69</span></strong><div style="display:flex;align-items:center;gap:7px"><button id="dpmax-settings-button" type="button" aria-expanded="false">Settings</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div><div id="dpmax-settings-popover" role="group" aria-label="Appearance settings"><strong>Appearance</strong><div class="dpmax-theme-choice"><button type="button" data-theme-choice="dark" aria-pressed="true">Dark</button><button type="button" data-theme-choice="light" aria-pressed="false">Light</button></div></div></div>
+            <div id="dpmax-head"><strong><span class="dpmax-brand-mark" aria-hidden="true">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.70</span></strong><div style="display:flex;align-items:center;gap:7px"><button id="dpmax-settings-button" type="button" aria-expanded="false">Settings</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div><div id="dpmax-settings-popover" role="group" aria-label="Settings"><div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Theme</span><div class="dpmax-theme-choice"><button type="button" data-theme-choice="dark" aria-pressed="true">Dark</button><button type="button" data-theme-choice="light" aria-pressed="false">Light</button></div><span class="dpmax-settings-label">Button color</span><div class="dpmax-button-color-choice"><button type="button" data-button-color-choice="blue" aria-label="Blue buttons" title="Blue" aria-pressed="true"><i></i></button><button type="button" data-button-color-choice="gray" aria-label="Gray buttons" title="Gray" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="violet" aria-label="Violet buttons" title="Violet" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="teal" aria-label="Teal buttons" title="Teal" aria-pressed="false"><i></i></button></div></div></div></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" aria-label="Search current view" placeholder="Search names, accounts, bureaus…">
-                <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
+                <button id="dpmax-copy-table" type="button" aria-label="Copy current view" title="Copy current view">Copy</button>
                 <button id="dpmax-api-table" type="button">Raw Data</button>
             </div>
             <div id="dpmax-counts" aria-live="polite">
@@ -1851,6 +1931,14 @@
                 }
             });
         });
+        settingsPopover.querySelectorAll('[data-button-color-choice]').forEach(button => {
+            button.addEventListener('click', async () => {
+                const selectedColor = button.dataset.buttonColorChoice;
+                dpApplyButtonColor(selectedColor);
+                try { await dpSaveButtonColor(selectedColor); }
+                catch (error) { console.warn('[DP MAX] Could not save button color setting:', error); }
+            });
+        });
         document.addEventListener('pointerdown', event => {
             if (settingsPopover.classList.contains('dp-visible') &&
                 !settingsPopover.contains(event.target) && !settingsButton.contains(event.target)) {
@@ -1861,6 +1949,9 @@
         dpApplyTheme('dark');
         dpReadTheme().then(dpApplyTheme).catch(error => {
             console.warn('[DP MAX] Could not load saved appearance setting:', error);
+        });
+        dpReadButtonColor().then(dpApplyButtonColor).catch(error => {
+            console.warn('[DP MAX] Could not load saved button color setting:', error);
         });
 
         apiModal.querySelector('#dpmax-api-close').addEventListener('click', () => apiModal.classList.remove('dp-visible'));
@@ -2937,10 +3028,8 @@
             tab.setAttribute('aria-selected', String(activeView === key));
         });
         const copyButton = panel.querySelector('#dpmax-copy-table');
-        copyButton.textContent = activeView === 'new-negative-items' ? 'Copy New Negative Items' :
-            activeView === 'new-hard-inquiries' ? 'Copy New Hard Inquiries' :
-            activeView === 'inquiries' ? 'Copy Inquiries' :
-            activeView === 'open' ? 'Copy Open Accounts' : 'Copy Negative Items';
+        copyButton.setAttribute('aria-label','Copy ' + ({'new-negative-items':'new negative items','new-hard-inquiries':'new hard inquiries',inquiries:'inquiries',open:'open accounts',negatives:'negative items'}[activeView] || 'current view'));
+        copyButton.title = copyButton.getAttribute('aria-label');
         render();
     }
 
@@ -3852,13 +3941,13 @@
         const button = panel.querySelector('#dpmax-copy-table');
         const accounts = latestNegativeAccounts || [];
         if (!accounts.length) {
-            button.textContent = 'No items loaded';
-            setTimeout(() => { button.textContent = 'Copy Negative Items'; }, 1200);
+            button.title = 'No items loaded';
+            setTimeout(() => { button.title = button.getAttribute('aria-label') || 'Copy current view'; }, 1200);
             return;
         }
 
         button.disabled = true;
-        button.textContent = 'Copying…';
+        button.title = 'Copying…';
         try {
             const copied = negativeAccountsClipboard(accounts);
             if (navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
@@ -3874,10 +3963,10 @@
             button.textContent = 'Copied';
             button.classList.add('dp-copied');
         } catch (error) {
-            button.textContent = 'Copy failed';
+            button.title = 'Copy failed';
         } finally {
             setTimeout(() => {
-                button.textContent = 'Copy Negative Items';
+                button.title = button.getAttribute('aria-label') || 'Copy current view';
                 button.classList.remove('dp-copied');
                 button.disabled = false;
             }, 1200);
