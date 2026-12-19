@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.51
+// @version      1.9.52
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -2442,7 +2442,7 @@
             const toggle = document.createElement('button');
             toggle.type = 'button';
             toggle.className = 'dpmax-bureau-toggle';
-            toggle.setAttribute('aria-expanded','false');
+            toggle.setAttribute('aria-expanded','true');
             const label = document.createElement('span');
             label.textContent = bureau + ' (' + groups.get(bureau).length + ')';
             const chevron = document.createElement('span');
@@ -2453,7 +2453,7 @@
 
             const cards = document.createElement('div');
             cards.className = 'dpmax-bureau-cards';
-            cards.hidden = true;
+            cards.hidden = false;
             toggle.addEventListener('click',() => {
                 const opening = cards.hidden;
                 cards.hidden = !opening;
@@ -2480,7 +2480,7 @@
                 marker.textContent=relationship.status==='connected'?'CONNECTED TO OPEN ACCOUNT':'UNCONNECTED';
                 if(relationship.matches.length)marker.title=relationship.matches.map(x=>x.name+' ('+x.bureau+') · '+x.reason).join(' | ');
                 card.append(name,dateLine,marker);
-                section.appendChild(card);
+                cards.appendChild(card);
             });
 
             list.appendChild(section);
