@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.33
+// @version      1.9.34
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -603,10 +603,18 @@
             .dpmax-api-grid tbody tr:hover td{background:#2a3a4e}
             .dpmax-api-grid td:first-child{background:#202c3b;color:#d3dfed}
             .dpmax-api-grid tbody tr:nth-child(even) td:first-child{background:#29384a}
-            .dpmax-inquiry-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 14px;padding:11px 12px;background:#151e2a;border:1px solid #35465b;border-radius:9px}
-            .dpmax-inquiry-cutoff{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:#c7d4e5;font-size:11px;font-weight:650}
-            .dpmax-inquiry-cutoff input{padding:7px 9px;color:#edf4ff;background:#0f1722;border:1px solid #465a73;border-radius:6px;font:12px system-ui;color-scheme:dark}
-            .dpmax-inquiry-counts{color:#9eafc4;font-size:10px}
+            .dpmax-inquiry-controls{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:10px 0 16px;padding:14px 16px;background:linear-gradient(145deg,#192536,#141e2b);border:1px solid #34465d;border-radius:13px;box-shadow:0 5px 18px rgba(0,0,0,.14)}
+            .dpmax-inquiry-cutoff{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#dce7f5;font-size:12px;font-weight:650}
+            .dpmax-inquiry-date-wrap{display:flex;align-items:center;gap:7px;position:relative}
+            .dpmax-inquiry-date-input{width:142px;min-height:36px;padding:8px 11px;color:#f2f6fc;background:#0e1723;border:1px solid #42566f;border-radius:9px;font:13px system-ui;letter-spacing:.2px;outline:none;transition:border-color .15s,box-shadow .15s}
+            .dpmax-inquiry-date-input:focus{border-color:#80a9d5;box-shadow:0 0 0 3px rgba(110,159,211,.16)}
+            .dpmax-inquiry-date-input[aria-invalid="true"]{border-color:#d87979;box-shadow:0 0 0 3px rgba(216,121,121,.13)}
+            .dpmax-inquiry-date-input::placeholder{color:#71839a}
+            .dpmax-inquiry-date-button,.dpmax-inquiry-date-clear{min-height:36px;padding:0 10px;border:1px solid #3c5068;border-radius:9px;background:#202e40;color:#dce8f6;font:600 12px system-ui;cursor:pointer}
+            .dpmax-inquiry-date-button:hover,.dpmax-inquiry-date-clear:hover{background:#2a3d54;border-color:#607c9d}
+            .dpmax-inquiry-date-native{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:0;bottom:0}
+            .dpmax-inquiry-date-help{flex-basis:100%;margin-top:-2px;color:#8498b0;font-size:10px;font-weight:450}
+            .dpmax-inquiry-counts{color:#aebed1;font-size:11px}
             .dpmax-inquiry-sort{position:relative;display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:#9eafc4;font-size:10px}
             .dpmax-inquiry-sort-button{padding:7px 11px;border:1px solid #46566c;border-radius:6px;background:#202b3a;color:#e5edf8;font:650 11px system-ui;cursor:pointer}
             .dpmax-inquiry-sort-button:hover,.dpmax-inquiry-sort-button[aria-expanded="true"]{background:#2a3a4e;border-color:#7188a5}
@@ -653,7 +661,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.30</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.34</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -1960,6 +1968,30 @@
         return Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString().slice(0,10);
     }
 
+    function parseInquiryCutoffDate(value) {
+        const raw = String(value || '').trim();
+        if (!raw) return {valid:true,value:''};
+        let year, month, day;
+        let match = raw.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);
+        if (match) {
+            month = Number(match[1]); day = Number(match[2]); year = Number(match[3]);
+        } else {
+            match = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+            if (!match) return {valid:false,value:''};
+            year = Number(match[1]); month = Number(match[2]); day = Number(match[3]);
+        }
+        const date = new Date(year, month - 1, day);
+        if (year < 1900 || year > 9999 || date.getFullYear() !== year ||
+            date.getMonth() !== month - 1 || date.getDate() !== day) return {valid:false,value:''};
+        return {valid:true,value:[year,String(month).padStart(2,'0'),String(day).padStart(2,'0')].join('-')};
+    }
+
+    function formatInquiryCutoffDate(value) {
+        if (!value) return '';
+        const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        return match ? match[2] + '/' + match[3] + '/' + match[1] : '';
+    }
+
     function getDateDaysAgo(days) {
         const date = new Date();
         date.setHours(0, 0, 0, 0);
@@ -2147,17 +2179,90 @@
         controls.className = 'dpmax-inquiry-controls';
         const cutoffLabel = document.createElement('label');
         cutoffLabel.className = 'dpmax-inquiry-cutoff';
-        cutoffLabel.textContent = 'Exclude inquiries on or after';
+        const cutoffTitle = document.createElement('span');
+        cutoffTitle.textContent = 'Exclude inquiries on or after';
+        const dateWrap = document.createElement('span');
+        dateWrap.className = 'dpmax-inquiry-date-wrap';
         const cutoffInput = document.createElement('input');
-        cutoffInput.type = 'date';
-        cutoffInput.value = inquiryExcludeFromDate;
-        cutoffInput.placeholder = 'No date filter';
-        cutoffInput.setAttribute('aria-label','Exclude inquiries on or after this date');
-        cutoffInput.addEventListener('change', () => {
-            inquiryExcludeFromDate = cutoffInput.value || '';
+        cutoffInput.type = 'text';
+        cutoffInput.className = 'dpmax-inquiry-date-input';
+        cutoffInput.inputMode = 'numeric';
+        cutoffInput.autocomplete = 'off';
+        cutoffInput.maxLength = 10;
+        cutoffInput.placeholder = 'MM/DD/YYYY';
+        cutoffInput.value = formatInquiryCutoffDate(inquiryExcludeFromDate);
+        cutoffInput.setAttribute('aria-label','Exclude inquiries on or after this date. Enter MM/DD/YYYY.');
+        const nativeDateInput = document.createElement('input');
+        nativeDateInput.type = 'date';
+        nativeDateInput.className = 'dpmax-inquiry-date-native';
+        nativeDateInput.value = inquiryExcludeFromDate;
+        nativeDateInput.setAttribute('tabindex','-1');
+        nativeDateInput.setAttribute('aria-hidden','true');
+        const calendarButton = document.createElement('button');
+        calendarButton.type = 'button';
+        calendarButton.className = 'dpmax-inquiry-date-button';
+        calendarButton.textContent = 'Calendar';
+        calendarButton.setAttribute('aria-label','Choose cutoff date from calendar');
+        const clearDateButton = document.createElement('button');
+        clearDateButton.type = 'button';
+        clearDateButton.className = 'dpmax-inquiry-date-clear';
+        clearDateButton.textContent = 'Clear';
+        clearDateButton.hidden = !inquiryExcludeFromDate;
+        const dateHelp = document.createElement('span');
+        dateHelp.className = 'dpmax-inquiry-date-help';
+        dateHelp.textContent = 'Enter MM/DD/YYYY, or choose a date. Leave blank to include all dates.';
+        const applyCutoffDate = () => {
+            const parsed = parseInquiryCutoffDate(cutoffInput.value);
+            if (!parsed.valid) {
+                cutoffInput.setAttribute('aria-invalid','true');
+                dateHelp.textContent = 'Enter a valid date like 04/25/2026.';
+                return false;
+            }
+            cutoffInput.removeAttribute('aria-invalid');
+            inquiryExcludeFromDate = parsed.value;
+            nativeDateInput.value = parsed.value;
+            cutoffInput.value = formatInquiryCutoffDate(parsed.value);
+            clearDateButton.hidden = !parsed.value;
+            renderInquiries(latestInquiries);
+            return true;
+        };
+        cutoffInput.addEventListener('change',applyCutoffDate);
+        cutoffInput.addEventListener('keydown',event => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                applyCutoffDate();
+                cutoffInput.blur();
+            }
+        });
+        cutoffInput.addEventListener('input',() => {
+            cutoffInput.removeAttribute('aria-invalid');
+            dateHelp.textContent = 'Enter MM/DD/YYYY, or choose a date. Leave blank to include all dates.';
+        });
+        nativeDateInput.addEventListener('change',() => {
+            inquiryExcludeFromDate = nativeDateInput.value || '';
+            cutoffInput.value = formatInquiryCutoffDate(inquiryExcludeFromDate);
+            cutoffInput.removeAttribute('aria-invalid');
+            clearDateButton.hidden = !inquiryExcludeFromDate;
             renderInquiries(latestInquiries);
         });
-        cutoffLabel.appendChild(cutoffInput);
+        calendarButton.addEventListener('click',() => {
+            try {
+                if (typeof nativeDateInput.showPicker === 'function') nativeDateInput.showPicker();
+                else nativeDateInput.click();
+            } catch (_) {
+                nativeDateInput.click();
+            }
+        });
+        clearDateButton.addEventListener('click',() => {
+            inquiryExcludeFromDate = '';
+            cutoffInput.value = '';
+            nativeDateInput.value = '';
+            cutoffInput.removeAttribute('aria-invalid');
+            clearDateButton.hidden = true;
+            renderInquiries(latestInquiries);
+        });
+        dateWrap.append(cutoffInput,calendarButton,clearDateButton,nativeDateInput);
+        cutoffLabel.append(cutoffTitle,dateWrap,dateHelp);
         const counts = document.createElement('div');
         counts.className = 'dpmax-inquiry-counts';
         counts.textContent = datedExcluded + ' excluded by date · ' + allItems.length + ' total';
