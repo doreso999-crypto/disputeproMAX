@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.56
+// @version      1.9.57
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -643,7 +643,7 @@
             @media(prefers-reduced-motion:reduce){#dpmax-backdrop{transition:none}}
 
 
-            /* v1.9.56 — cohesive production UI system */
+            /* v1.9.57 — cohesive production UI system */
             :root{color-scheme:dark}
             #dpmax-launcher{width:88px;height:42px;border:1px solid #5d8d9b;background:linear-gradient(135deg,#173746,#24596a);background-size:100% 100%;color:#e9fbff;font:750 12px/1 system-ui,sans-serif;letter-spacing:.08em;box-shadow:0 8px 24px rgba(2,10,18,.38),inset 0 1px rgba(255,255,255,.08);animation:none;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
             #dpmax-launcher:hover{transform:translateY(-2px);border-color:#83b9c3;box-shadow:0 12px 30px rgba(2,10,18,.48),0 0 0 3px rgba(85,164,177,.12)}
@@ -760,6 +760,135 @@
             @media(prefers-reduced-motion:reduce){
                 #dpmax-launcher,#dpmax-copy-table,#dpmax-api-table,.dpmax-simple-card,.dpmax-item{transition:none}
             }
+
+            /* v1.9.57 — warm, quiet planner-style application */
+            #dpmax-launcher{width:88px;height:42px;border:1px solid #718675;border-radius:12px;background:#687d6b;color:#fffdf7;font:650 12px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.035em;box-shadow:0 5px 14px rgba(52,65,49,.18);animation:none;transition:background .16s,box-shadow .16s,transform .16s}
+            #dpmax-launcher:hover{background:#596f5d;border-color:#596f5d;transform:translateY(-1px);box-shadow:0 7px 18px rgba(52,65,49,.22)}
+            #dpmax-panel{width:min(940px,calc(100vw - 36px));height:min(900px,91vh);max-height:91vh;border:1px solid #e4dfd4;border-radius:16px;background:#f7f6f1;color:#343b34;box-shadow:0 24px 70px rgba(49,48,39,.22);font:13px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+            #dpmax-backdrop{background:rgba(43,45,37,.26);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+            #dpmax-head{min-height:58px;padding:13px 19px;background:#fbfaf6;border-bottom:1px solid #e8e4da}
+            #dpmax-head strong{gap:10px;font-size:14px}
+            .dpmax-brand-mark{width:29px;height:29px;border-radius:9px;background:#e5ebe1;color:#526b56;box-shadow:none;font-size:13px}
+            .dpmax-brand-name{color:#39443a;font-size:14px;font-weight:750;letter-spacing:-.025em}
+            .dpmax-brand-name span{color:#718675}
+            .dpmax-version{padding:3px 7px;border:1px solid #e7e2d8;border-radius:6px;background:#f5f3ed;color:#8b8b7f;font-size:9px}
+            #dpmax-close,#dpmax-api-close{color:#777d72;border-radius:8px}
+            #dpmax-close:hover,#dpmax-api-close:hover{background:#efeee7;border-color:#e2dfd5;color:#343b34}
+            #dpmax-tools{gap:8px;padding:12px 16px;background:#fbfaf6;border-bottom:1px solid #e8e4da}
+            #dpmax-search{height:38px;padding:0 12px;border:1px solid #e2ded3;border-radius:9px;background:#fffefa;color:#3c443c;font:12px system-ui;box-shadow:inset 0 1px 2px rgba(65,60,46,.025)}
+            #dpmax-search::placeholder{color:#a4a295}
+            #dpmax-search:focus{border-color:#9aaa91;box-shadow:0 0 0 3px rgba(117,141,111,.14);outline:none}
+            #dpmax-copy-table,#dpmax-api-table{height:36px;padding:0 12px;border:1px solid #d9e0d4;border-radius:9px;background:#edf1e9;color:#526b56;font:650 11px system-ui;letter-spacing:0;box-shadow:none;transition:background .15s,border-color .15s,transform .15s}
+            #dpmax-copy-table{background:#687d6b;border-color:#687d6b;color:#fffdf7}
+            #dpmax-copy-table:hover{background:#596f5d;border-color:#596f5d}
+            #dpmax-api-table:hover{background:#e2e9dd;border-color:#c8d3c2}
+            #dpmax-copy-table:active,#dpmax-api-table:active{transform:translateY(1px)}
+            #dpmax-copy-table:disabled{opacity:.42}
+            #dpmax-counts{gap:10px;padding:13px 16px 11px;background:#f7f6f1}
+            .dpmax-count-card{min-height:66px;padding:10px 13px;border:1px solid #e7e3d9;border-radius:10px;background:#fffefa;box-shadow:0 1px 2px rgba(57,53,42,.035)}
+            .dpmax-count-card::before{width:3px;background:#91a28a;opacity:.9}
+            .dpmax-count-value{color:#3c493e;font-size:23px;font-weight:730;letter-spacing:-.04em}
+            .dpmax-count-label{margin-top:5px;color:#929184;font-size:9px;font-weight:700;letter-spacing:.075em}
+            #dpmax-tabs{gap:3px;padding:0 16px;background:#f7f6f1;scrollbar-color:#d6d2c7 transparent}
+            #dpmax-tabs::after{height:1px;background:#e3dfd5}
+            .dpmax-tab{padding:10px 12px 11px;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;background:transparent;color:#85877c;font-size:11px;font-weight:620}
+            .dpmax-tab:hover{background:#efeee7;color:#4e5a4e}
+            .dpmax-tab.dp-active{border-color:#e3dfd5;background:#fffefa;color:#4c654f;box-shadow:inset 0 2px #879b80}
+            #dpmax-summary{padding:8px 17px 7px;background:#fffefa;color:#929184;font-size:10px}
+            #dpmax-list{padding:12px 16px 17px;background:#fffefa;scrollbar-color:#d9d5ca transparent}
+            .dpmax-simple-card,.dpmax-item{margin:0 0 8px;padding:12px 14px;border:1px solid #e8e4da;border-radius:10px;background:#fffefa;box-shadow:0 1px 3px rgba(57,53,42,.035);transition:border-color .15s,background .15s,box-shadow .15s}
+            .dpmax-simple-card:hover,.dpmax-item:hover{border-color:#d4dccc;background:#fffefa;box-shadow:0 2px 7px rgba(57,53,42,.055)}
+            .dpmax-simple-name,.dpmax-name{color:#3e483e;font-size:12px;font-weight:700;letter-spacing:0;line-height:1.45}
+            .dpmax-simple-lines{color:#62695f;font:11px/1.6 ui-sans-serif,system-ui,sans-serif}
+            .dpmax-meta{gap:5px 13px;margin-top:6px;color:#85877d;font-size:10px}
+            .dpmax-bureau{padding:3px 7px;border:1px solid #e5e1d7;border-radius:5px;background:#f4f2ec;color:#77796e;font-size:9px;font-weight:700}
+            .dpmax-top{align-items:center}
+            .dpmax-bottom{margin-top:9px;padding-top:8px;border-top:1px solid #efede6}
+            .dpmax-date{color:#62695f;font-size:11px}
+            .dpmax-copy,.dpmax-expand{padding:6px 10px;border:1px solid #dfe5da;border-radius:7px;background:#f0f3ec;color:#5c705e;font:620 11px system-ui}
+            .dpmax-copy:hover,.dpmax-expand:hover{background:#e7ede2;border-color:#cbd7c5}
+            .dpmax-copy.dp-copied{background:#e4eee5;color:#4e7658}
+            .dpmax-fields{margin-top:9px;padding:9px 11px;border:1px solid #e9e5dc;border-radius:8px;background:#f8f7f2}
+            .dpmax-field{gap:10px;padding:6px 0;border-color:#ece9e1}
+            .dpmax-field-key{color:#85877d;font-size:10px}
+            .dpmax-field-value{color:#4e574e;font-size:10px}
+            .dpmax-empty{margin:8px 0;padding:30px 16px;border:1px dashed #dedacf;border-radius:11px;background:#faf9f5;color:#898a7e;font-size:12px;line-height:1.65}
+            .dpmax-inquiry-section{margin:0 0 13px}
+            .dpmax-inquiry-section-title,.dpmax-simple-name.dpmax-section-title{margin:11px 0 8px;color:#7b8d78;font-size:10px;font-weight:800;letter-spacing:.09em}
+            .dpmax-inquiry-counts{margin:0 0 9px;padding:8px 11px;border:1px solid #e7e4da;border-radius:8px;background:#f7f6f1;color:#7c8075;font-size:10px}
+            .dpmax-inquiry-controls{margin:0 0 11px;padding:9px 0 11px;border-bottom:1px solid #ece9e1;background:transparent}
+            .dpmax-inquiry-controls-flat{margin:0 0 11px;padding:2px 0 10px;border:0}
+            .dpmax-inquiry-cutoff{color:#62695f;font-size:11px}
+            .dpmax-inquiry-date-input{border-color:#e0ddd2;background:#fffefa;color:#3d463d;border-radius:8px;font:12px system-ui}
+            .dpmax-inquiry-date-input:focus{border-color:#9aaa91;box-shadow:0 0 0 3px rgba(117,141,111,.14)}
+            .dpmax-inquiry-date-input::placeholder{color:#aaa99d}
+            .dpmax-inquiry-date-button,.dpmax-inquiry-date-clear,.dpmax-inquiry-sort-button{border-color:#e1ded4;border-radius:8px;background:#f5f4ee;color:#596657;font-size:11px}
+            .dpmax-inquiry-date-button:hover,.dpmax-inquiry-date-clear:hover,.dpmax-inquiry-sort-button:hover{border-color:#cbd6c5;background:#edf1e9}
+            .dpmax-inquiry-help-button{border-color:#cbd5c6;background:#f1f4ed;color:#627760}
+            .dpmax-inquiry-help-button:hover,.dpmax-inquiry-help-button:focus-visible,.dpmax-inquiry-help-wrap[data-open="true"] .dpmax-inquiry-help-button{border-color:#9aaa91;background:#e8eee4}
+            .dpmax-inquiry-help-tooltip,.dpmax-inquiry-sort-menu{border-color:#e2ded4;border-radius:9px;background:#fffefa;color:#4e574e;box-shadow:0 10px 28px rgba(54,52,43,.15)}
+            .dpmax-inquiry-sort-option{border-radius:6px;color:#596257}
+            .dpmax-inquiry-sort-option:hover{background:#f1f2eb}
+            .dpmax-inquiry-sort-option[aria-checked="true"]{background:#eaf0e6;color:#587158}
+            .dpmax-inquiry-card-connected{background:#f0f5ef!important;border-color:#cbdcc9!important}
+            .dpmax-inquiry-card-unconnected{background:#fbf1ed!important;border-color:#ead4ca!important}
+            .dpmax-match-connected{border:1px solid #c6d9c5;background:#e4eee2;color:#58765b}
+            .dpmax-match-unconnected{border:1px solid #e7cfc4;background:#f6e8e1;color:#94624f}
+            .dpmax-open-row-positive{background:#eff5ed;border-color:#cfddca;color:#567356}
+            .dpmax-open-row-negative{background:#fbefeb;border-color:#ead1c7;color:#925f50}
+            #dpmax-foot{padding:8px 16px;border-color:#e8e4da;background:#f7f6f1;color:#9a998d;font-size:9px}
+            #dpmax-api-modal{border:1px solid #e4dfd4;border-radius:15px;background:#f7f6f1;color:#343b34;box-shadow:0 24px 70px rgba(49,48,39,.24);font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+            #dpmax-api-modal header{background:#fbfaf6;border-color:#e8e4da;color:#3e483e}
+            #dpmax-api-status{background:#f7f6f1;color:#85877d;border-color:#e8e4da}
+            #dpmax-api-content{background:#f7f6f1}
+            .dpmax-api-account{border-color:#e5e1d7;border-radius:10px;background:#fffefa}
+            .dpmax-api-title{background:#f0f1e9;color:#465347}
+            .dpmax-api-section{border-color:#ece9e1}
+            .dpmax-api-grid{border-color:#e7e3d9;background:#fffefa}
+            .dpmax-api-grid th{background:#f0f1e9!important;color:#687568!important;border-color:#e4e1d7!important}
+            .dpmax-api-grid td{background:#fffefa!important;color:#4e574e;border-color:#ece9e1!important}
+            .dpmax-api-grid td:first-child{background:#f8f7f2!important;color:#73796d!important}
+            .dpmax-api-grid tbody tr:nth-child(even) td:not(:first-child){background:#fbfaf6!important}
+            .dpmax-api-grid tbody tr:hover td{background:#f1f3ec!important}
+            .dpmax-diff-card{border-color:#e5e1d7;border-radius:10px;background:#fffefa}
+            .dpmax-diff-card header{background:#f0f1e9;border-color:#e5e1d7}
+            .dpmax-diff-stat{border-color:#e5e1d7;border-radius:9px;background:#fffefa}
+            .dpmax-diff-stat strong{color:#465347}
+            .dpmax-diff-stat span{color:#85877d}
+            .dpmax-diff-note{border-color:#e5e1d7;border-radius:9px;background:#fffefa;color:#74796e}
+            #dpmax-api-compare{border-color:#d9e0d4;border-radius:8px;background:#edf1e9;color:#596f5d}
+            #dpmax-api-compare:hover{background:#e2e9dd}
+            #dpmax-panel button:focus-visible,#dpmax-api-modal button:focus-visible{outline:2px solid #8da287;outline-offset:2px}
+            #dpmax-panel input:focus-visible{outline:none}
+            /* Preserve strong invalid-date feedback and its existing shake behavior. */
+            .dpmax-inquiry-date-input[aria-invalid="true"]{border-color:#c84f48!important;box-shadow:0 0 0 2px rgba(200,79,72,.16)!important;color:#8f342e!important;background:#fff5f2!important}
+            @media(max-width:680px){
+                #dpmax-panel{width:calc(100vw - 18px);max-height:94vh;border-radius:13px}
+                #dpmax-tools{gap:6px;padding:9px 10px}
+                #dpmax-search{flex-basis:100%;width:100%;height:35px}
+                #dpmax-copy-table,#dpmax-api-table{flex:1;height:34px;padding:0 8px;font-size:10px}
+                #dpmax-counts{gap:6px;padding:9px 10px 8px}
+                .dpmax-count-card{min-height:58px;padding:8px 9px}
+                .dpmax-count-value{font-size:20px}
+                .dpmax-count-label{font-size:8px;letter-spacing:.06em}
+                #dpmax-tabs{padding:0 10px}
+                .dpmax-tab{padding:9px 10px;font-size:10px}
+                #dpmax-summary{padding:6px 11px}
+                #dpmax-list{padding:7px 10px 12px}
+                .dpmax-inquiry-controls{grid-template-columns:minmax(0,1fr);row-gap:8px}
+                .dpmax-inquiry-sort{justify-self:start}
+            }
+            @media(max-width:390px){
+                #dpmax-counts{gap:4px}
+                .dpmax-count-card{padding:7px 6px}
+                .dpmax-count-label{font-size:7px}
+                .dpmax-inquiry-date-wrap{gap:4px}
+                .dpmax-inquiry-date-input{flex-basis:126px;width:126px;min-width:126px}
+                .dpmax-inquiry-date-button{width:68px}
+            }
+            @media(prefers-reduced-motion:reduce){
+                #dpmax-launcher,#dpmax-copy-table,#dpmax-api-table,.dpmax-simple-card,.dpmax-item,#dpmax-backdrop{transition:none}
+            }
         `;
         document.documentElement.appendChild(style);
 
@@ -788,7 +917,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong><span class="dpmax-brand-mark" aria-hidden="true">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.56</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong><span class="dpmax-brand-mark" aria-hidden="true">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.57</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" aria-label="Search current view" placeholder="Search names, accounts, bureaus…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
