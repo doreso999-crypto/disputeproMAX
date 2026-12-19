@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.53
+// @version      1.9.54
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -501,8 +501,9 @@
             #dpmax-head strong{font-size:14px}
             #dpmax-close{color:#dce4ef;background:transparent;border:0;font-size:22px;cursor:pointer}
             #dpmax-tools{display:flex;gap:8px;padding:11px 12px;border-bottom:1px solid #303847;flex-wrap:wrap}
-            #dpmax-tabs{display:flex;gap:7px;padding:9px 12px 0}
-            .dpmax-tab{padding:7px 12px;color:#aeb9c9;background:#202633;border:1px solid #394354;border-radius:7px 7px 0 0;cursor:pointer;font-size:11px;font-weight:650}
+            #dpmax-tabs{position:relative;display:flex;gap:7px;padding:9px 12px 0}
+            #dpmax-tabs::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:#394354}
+            .dpmax-tab{position:relative;z-index:1;padding:7px 12px;color:#aeb9c9;background:#202633;border:1px solid #394354;border-radius:7px 7px 0 0;cursor:pointer;font-size:11px;font-weight:650}
             .dpmax-tab.dp-active{color:#fff;background:#303b4d;border-color:#52627a}
             #dpmax-search{min-width:0;padding:9px 10px;color:#e8edf5;background:#10141c;border:1px solid #394354;border-radius:7px;outline:none}
             #dpmax-search{flex:1;min-width:180px}#dpmax-copy-table{padding:8px 11px;color:#fff;background:#315fba;border:0;border-radius:7px;cursor:pointer;font-size:11px;font-weight:600;white-space:nowrap}#dpmax-copy-table:disabled{opacity:.45;cursor:not-allowed}
@@ -553,6 +554,7 @@
             #dpmax-copy-table,#dpmax-api-table,.dpmax-copy{transition:filter .15s ease,transform .15s ease}
             #dpmax-copy-table:hover,#dpmax-api-table:hover,.dpmax-copy:hover{filter:brightness(1.12)}
             #dpmax-tabs{padding-left:14px;gap:6px}
+            #dpmax-tabs::after{left:0;right:0}
             .dpmax-tab{border-radius:7px 7px 0 0;padding:8px 13px}
             #dpmax-counts{padding:12px 14px 3px;gap:10px}
             .dpmax-count-card{background:#1c2430;border-color:#354154}
@@ -667,11 +669,16 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.51</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.54</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
                 <button id="dpmax-api-table" type="button">API Table (Temporary)</button>
+            </div>
+            <div id="dpmax-counts" aria-live="polite">
+                <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-account-count">—</span><span class="dpmax-count-label">Negative Accounts</span></div>
+                <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-item-count">—</span><span class="dpmax-count-label">Negative Items</span></div>
+                <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-inquiry-count">—</span><span class="dpmax-count-label">Inquiries</span></div>
             </div>
             <div id="dpmax-tabs" role="tablist" aria-label="Data categories">
                 <button class="dpmax-tab dp-active" id="dpmax-tab-negatives" type="button" role="tab" aria-selected="true">Negatives</button>
@@ -679,11 +686,6 @@
                 <button class="dpmax-tab" id="dpmax-tab-new-hard-inquiries" type="button" role="tab" aria-selected="false">New Hard Inquiries</button>
                 <button class="dpmax-tab" id="dpmax-tab-new-negative-items" type="button" role="tab" aria-selected="false">New Negative Items</button>
                 <button class="dpmax-tab" id="dpmax-tab-open" type="button" role="tab" aria-selected="false">Open Accounts</button>
-            </div>
-            <div id="dpmax-counts" aria-live="polite">
-                <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-account-count">—</span><span class="dpmax-count-label">Negative Accounts</span></div>
-                <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-item-count">—</span><span class="dpmax-count-label">Negative Items</span></div>
-                <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-inquiry-count">—</span><span class="dpmax-count-label">Inquiries</span></div>
             </div>
             <div id="dpmax-summary">Waiting for API responses…</div>
             <div id="dpmax-list" aria-live="polite"><div class="dpmax-empty">Opening the panel loads the latest negative accounts automatically.</div></div>
