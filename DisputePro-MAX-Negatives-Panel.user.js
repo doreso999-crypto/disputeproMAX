@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.28
+// @version      1.9.29
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -29,7 +29,6 @@
     let inquiryExcludeFromDate = '';
     let inquiryStatusFilter = 'all';
     let selectedNewHardInquirySince = '';
-    let selectedNewNegativeSince = '';
     let latestNegativeAccounts = [];
     let apiAccountsCache = [];
     let openAccountMatchIndex = [];
@@ -652,7 +651,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.28</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.29</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -1877,73 +1876,61 @@
         return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
     }
 
-    function negativeAccountReportedDate(account) {
-        const selected = getNegativeBureauEntries(account);
-        const dates = selected.map(entry => {
-            const raw = entry.data?.dateReported || entry.data?.reportedDate ||
-                account?.dateReported || account?.reportedDate || '';
-            return inquiryDateKey({dateReported: raw});
-        }).filter(Boolean).sort();
-        return dates.length ? dates[dates.length - 1] : '';
-    }
-
     function getNewNegativeItems() {
-        const cutoff = selectedNewNegativeSince || getDateDaysAgo(35);
-        return (Array.isArray(latestNegativeAccounts) ? latestNegativeAccounts : [])
-            .map(account => ({account, reportedDate: negativeAccountReportedDate(account)}))
-            .filter(entry => entry.reportedDate && (selectedNewNegativeSince ? entry.reportedDate > cutoff : entry.reportedDate >= cutoff))
-            .sort((a,b) => b.reportedDate.localeCompare(a.reportedDate));
+        if (!latestComparison?.metadata || !Array.isArray(latestComparison.items)) return [];
+        return latestComparison.items
+            .filter(item => item.negativeState === true &&
+                (item.changeType === 'Newly negative' || item.changeType === 'New in current snapshot'))
+            .sort((x, y) => x.bureau.localeCompare(y.bureau) || x.name.localeCompare(y.name));
     }
 
     function renderNewNegativeItems() {
         list.replaceChildren();
-        const controls = document.createElement('div');
-        controls.className = 'dpmax-inquiry-controls';
-        const dateLabel = document.createElement('label');
-        dateLabel.className = 'dpmax-inquiry-cutoff';
-        dateLabel.textContent = 'Last Disputed Date';
-        const dateInput = document.createElement('input');
-        dateInput.type = 'date';
-        dateInput.value = selectedNewNegativeSince;
-        dateInput.max = [new Date().getFullYear(), String(new Date().getMonth() + 1).padStart(2,'0'), String(new Date().getDate()).padStart(2,'0')].join('-');
-        dateInput.setAttribute('aria-label', 'Last disputed date for negative items');
-        dateInput.addEventListener('change', () => {
-            selectedNewNegativeSince = dateInput.value || '';
-            renderNewNegativeItems();
-        });
-        dateLabel.appendChild(dateInput);
+        if (!latestComparison?.metadata) {
+            const empty = document.createElement('div');
+            empty.className = 'dpmax-empty';
+            empty.textContent = latestComparison?.warning || 'New Negative Items requires two saved MFSN reports for comparison.';
+            list.appendChild(empty);
+            return;
+        }
         const results = getNewNegativeItems();
-        const count = document.createElement('div');
-        count.className = 'dpmax-inquiry-counts';
-        count.textContent = results.length + ' new negative items · ' +
-            (selectedNewNegativeSince ? 'reported after ' + selectedNewNegativeSince : 'reported in the last 35 days');
-        controls.append(dateLabel, count);
-        list.appendChild(controls);
+        const summary = document.createElement('div');
+        summary.className = 'dpmax-inquiry-counts';
+        summary.textContent = results.length + ' new negative bureau record(s) · Current report: ' + (meta.currentId || 'unknown ID') + ' · Previous report: ' + (meta.previousId || 'unknown ID');
+        list.appendChild(summary);
 
         const query = (searchInput?.value || '').trim().toLowerCase();
-        const filtered = results.filter(({account, reportedDate}) => {
-            const formatted = formatNegativeAccount(account);
-            return [formatted.name, formatted.details, reportedDate].join(' ').toLowerCase().includes(query);
+        const filtered = results.filter(item => {
+            const data = item.data || {};
+            return [item.name, item.bureau, item.accountNumber, item.accountType,
+                data.balance, data.pastDue, data.dateOpened, item.changeType].join(' ').toLowerCase().includes(query);
         });
         if (!filtered.length) {
             const empty = document.createElement('div');
             empty.className = 'dpmax-empty';
-            empty.textContent = results.length
-                ? 'No new negative items match your search.'
-                : 'No negative accounts have a reported date within the selected period.';
+            empty.textContent = results.length ? 'No new negative items match your search.' :
+                'No newly negative or newly appearing negative accounts were found between these two MFSN reports.';
             list.appendChild(empty);
             return;
         }
-        filtered.forEach(({account, reportedDate}) => {
-            const formatted = formatNegativeAccount(account);
+        filtered.forEach(item => {
+            const data = item.data || {};
             const card = document.createElement('article');
             card.className = 'dpmax-simple-card';
             const name = document.createElement('div');
             name.className = 'dpmax-simple-name';
-            name.textContent = formatted.name;
+            name.textContent = item.name || 'Unnamed creditor';
             const details = document.createElement('div');
             details.className = 'dpmax-simple-lines';
-            details.textContent = 'Date reported: ' + reportedDate + '\n' + formatted.details;
+            const lines = [
+                item.bureau + ' · ' + (item.changeType === 'Newly negative' ? 'Previously present, now negative' : 'Not found in previous report'),
+                item.accountNumber ? 'Account number: ' + item.accountNumber : '',
+                item.accountType ? 'Account type: ' + item.accountType : '',
+                item.dateOpened ? 'Date opened: ' + item.dateOpened : '',
+                data.balance !== undefined && data.balance !== null ? 'Balance: ' + data.balance : '',
+                data.pastDue !== undefined && data.pastDue !== null ? 'Past due: ' + data.pastDue : ''
+            ].filter(Boolean);
+            details.textContent = lines.join('\\n');
             card.append(name, details);
             list.appendChild(card);
         });
