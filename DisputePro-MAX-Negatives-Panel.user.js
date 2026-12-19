@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.65
+// @version      1.9.66
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -1367,6 +1367,55 @@
             /* Keep the launcher above the backdrop and page overlays. */
             #dpmax-launcher{position:fixed!important;display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;z-index:2147483647!important;right:22px!important;bottom:22px!important;left:auto!important;top:auto!important;min-width:76px!important;min-height:44px!important}
             #dpmax-api-modal .dpmax-api-empty{background:#FAF0E4;color:#335B63}
+        `;
+        document.documentElement.appendChild(style);
+
+        const launcher = document.createElement('button');
+        launcher.id = 'dpmax-launcher';
+        launcher.type = 'button';
+        launcher.textContent = 'DP MAX';
+        launcher.addEventListener('click', () => {
+            const opening = !panel.classList.contains('dp-open');
+            panel.classList.toggle('dp-open', opening);
+            backdrop.classList.toggle('dp-visible', opening);
+            if (opening) loadNegativeItems();
+        });
+
+        const backdrop = document.createElement('div');
+        backdrop.id = 'dpmax-backdrop';
+        backdrop.addEventListener('click', () => {
+            const apiModal = document.getElementById('dpmax-api-modal');
+            if (apiModal.classList.contains('dp-visible')) apiModal.classList.remove('dp-visible');
+            else {
+                panel.classList.remove('dp-open');
+                backdrop.classList.remove('dp-visible');
+            }
+        });
+
+        panel = document.createElement('section');
+        panel.id = 'dpmax-panel';
+        panel.innerHTML = `
+            <div id="dpmax-head"><strong><span class="dpmax-brand-mark" aria-hidden="true">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.66</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-tools">
+                <input id="dpmax-search" type="search" aria-label="Search current view" placeholder="Search names, accounts, bureaus…">
+                <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
+                <button id="dpmax-api-table" type="button">Raw Data</button>
+            </div>
+            <div id="dpmax-counts" aria-live="polite">
+                <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-account-count">—</span><span class="dpmax-count-label">Negative Accounts</span></div>
+                <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-item-count">—</span><span class="dpmax-count-label">Negative Items</span></div>
+                <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-inquiry-count">—</span><span class="dpmax-count-label">Inquiries</span></div>
+            </div>
+            <div id="dpmax-tabs" role="tablist" aria-label="Data categories">
+                <button class="dpmax-tab dp-active" id="dpmax-tab-negatives" type="button" role="tab" aria-selected="true">Negatives</button>
+                <button class="dpmax-tab" id="dpmax-tab-inquiries" type="button" role="tab" aria-selected="false">Inquiries</button>
+                <button class="dpmax-tab" id="dpmax-tab-new-hard-inquiries" type="button" role="tab" aria-selected="false">New Hard Inquiries</button>
+                <button class="dpmax-tab" id="dpmax-tab-new-negative-items" type="button" role="tab" aria-selected="false">New Negative Items</button>
+                <button class="dpmax-tab" id="dpmax-tab-open" type="button" role="tab" aria-selected="false">Open Accounts</button>
+            </div>
+            <div id="dpmax-summary">Waiting for API responses…</div>
+            <div id="dpmax-list" aria-live="polite"><div class="dpmax-empty">Opening the panel loads the latest negative accounts automatically.</div></div>
+
         `;
         const apiModal = document.createElement('section');
         apiModal.id = 'dpmax-api-modal';
