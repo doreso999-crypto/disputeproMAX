@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.71
+// @version      1.9.72
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -1799,6 +1799,101 @@
             #dpmax-panel[data-theme="light"] .dpmax-simple-card:hover,#dpmax-panel[data-theme="light"] .dpmax-item:hover{background:#fff!important;border-color:#c9c1b4!important}
             #dpmax-panel[data-theme="light"] #dpmax-settings-popover{background:#fffefa!important;color:#302f2c!important;border-color:#d8d3ca!important}
             #dpmax-launcher{border-radius:14px!important}
+            /* v1.9.72 — warm, lived-in workspace palette; consistent soft card language. */
+            #dpmax-panel{
+                --dp-bg:#191714;--dp-surface:#211e1a;--dp-paper:#28231e;--dp-paper-alt:#302922;
+                --dp-line:#40372f;--dp-line-soft:#342d27;--dp-ink:#eee6da;--dp-muted:#b0a394;
+                --dp-accent:#c18a62;--dp-accent-hover:#d09a72;--dp-accent-soft:#3a2c22;
+                background:#191714!important;color:#eee6da!important;border:1px solid #514438!important;
+                border-radius:16px!important;outline:none!important;box-shadow:0 18px 48px rgba(0,0,0,.28)!important
+            }
+            #dpmax-panel #dpmax-head{background:#211e1a!important;border-color:#393129!important}
+            #dpmax-panel #dpmax-tools{background:#1d1a17!important;border-color:#393129!important}
+            #dpmax-panel #dpmax-counts{background:#211e1a!important;border-color:#393129!important}
+            #dpmax-panel #dpmax-tabs{background:#1d1a17!important;border-color:#393129!important}
+            #dpmax-panel #dpmax-foot{background:#211e1a!important;border-color:#393129!important}
+            #dpmax-panel #dpmax-summary,#dpmax-panel #dpmax-list{background:#191714!important;color:#b0a394!important}
+            #dpmax-panel .dpmax-count-card,#dpmax-panel .dpmax-simple-card,#dpmax-panel .dpmax-item,
+            #dpmax-panel .dpmax-fields,#dpmax-panel .dpmax-empty,#dpmax-panel .dpmax-open-row,
+            #dpmax-panel .dpmax-inquiry-counts,#dpmax-panel .dpmax-inquiry-controls{
+                border-radius:12px!important;border:1px solid #40372f!important;box-shadow:none!important
+            }
+            #dpmax-panel .dpmax-count-card{background:#28231e!important;color:#eee6da!important}
+            #dpmax-panel .dpmax-simple-card,#dpmax-panel .dpmax-item{background:#28231e!important;border-color:#40372f!important}
+            #dpmax-panel .dpmax-simple-card:hover,#dpmax-panel .dpmax-item:hover{background:#302922!important;border-color:#58483a!important}
+            #dpmax-panel .dpmax-name,#dpmax-panel .dpmax-simple-name,#dpmax-panel .dpmax-field-value{color:#eee6da!important}
+            #dpmax-panel .dpmax-simple-lines,#dpmax-panel .dpmax-muted,#dpmax-panel .dpmax-field-key{color:#b0a394!important}
+            #dpmax-panel .dpmax-tab{border-radius:9px!important;background:#28231e!important;color:#c7b9a8!important;border:1px solid #40372f!important;box-shadow:none!important}
+            #dpmax-panel .dpmax-tab:hover{background:#342b23!important;color:#f4eadd!important}
+            #dpmax-panel .dpmax-tab.dp-active{background:#493526!important;color:#f6e8d9!important;border-color:#76543b!important;box-shadow:inset 0 -2px #c18a62!important}
+            #dpmax-panel #dpmax-search{background:#28231e!important;border:1px solid #493e33!important;border-radius:10px!important;color:#eee6da!important}
+            #dpmax-panel #dpmax-search::placeholder{color:#958777!important}
+            #dpmax-panel #dpmax-search:focus{border-color:#a97854!important;outline:2px solid rgba(193,138,98,.13)!important}
+            #dpmax-panel #dpmax-copy-table,#dpmax-panel #dpmax-api-table{border-radius:9px!important}
+            #dpmax-panel #dpmax-settings-button{border-radius:10px!important}
+            #dpmax-panel #dpmax-settings-popover{background:#28231e!important;color:#eee6da!important;border:1px solid #514438!important;border-radius:13px!important;box-shadow:0 12px 28px rgba(0,0,0,.22)!important}
+            #dpmax-panel #dpmax-settings-popover button{background:#342b23!important;color:#e9ddcf!important;border:1px solid #514438!important;border-radius:9px!important}
+            #dpmax-panel #dpmax-settings-popover button[aria-pressed="true"]{background:var(--dp-button-bg)!important;color:var(--dp-button-text)!important;border-color:var(--dp-button-bg)!important}
+            #dpmax-panel .dpmax-bureau{border-radius:7px!important;background:#3a3027!important;color:#e7d8c6!important}
+            #dpmax-panel .dpmax-copy,#dpmax-panel .dpmax-expand,#dpmax-panel .dpmax-inquiry-date-button,
+            #dpmax-panel .dpmax-inquiry-date-clear,#dpmax-panel .dpmax-inquiry-sort-button,#dpmax-panel .dpmax-inquiry-help-button{
+                border-radius:9px!important;background:#342b23!important;color:#e9ddcf!important;border:1px solid #514438!important
+            }
+            #dpmax-panel .dpmax-copy:hover,#dpmax-panel .dpmax-expand:hover,#dpmax-panel .dpmax-inquiry-date-button:hover,
+            #dpmax-panel .dpmax-inquiry-date-clear:hover,#dpmax-panel .dpmax-inquiry-sort-button:hover{background:#43352a!important}
+            #dpmax-panel .dpmax-fields,#dpmax-panel .dpmax-empty{background:#211e1a!important;color:#b0a394!important}
+            #dpmax-panel .dpmax-bottom,#dpmax-panel .dpmax-field{border-color:#40372f!important}
+            #dpmax-panel .dpmax-inquiry-counts{background:#302922!important;color:#dfd2c3!important}
+            #dpmax-panel .dpmax-inquiry-sort-menu{background:#28231e!important;border:1px solid #514438!important;border-radius:11px!important}
+            #dpmax-panel .dpmax-inquiry-sort-option{color:#e9ddcf!important;border-radius:7px!important}
+            #dpmax-panel .dpmax-inquiry-sort-option:hover{background:#3a3027!important}
+            #dpmax-panel .dpmax-inquiry-sort-option[aria-checked="true"]{color:#f0c9a9!important;background:#493526!important}
+            #dpmax-panel .dpmax-inquiry-help-tooltip{background:#28231e!important;border:1px solid #514438!important;border-radius:11px!important;color:#e9ddcf!important}
+            #dpmax-api-modal{background:#191714!important;color:#eee6da!important;border:1px solid #514438!important;border-radius:16px!important;box-shadow:0 18px 48px rgba(0,0,0,.3)!important}
+            #dpmax-api-modal header{background:#211e1a!important;border-color:#393129!important}
+            #dpmax-api-modal #dpmax-api-content{background:#191714!important;color:#eee6da!important}
+            #dpmax-launcher{border-radius:11px!important;box-shadow:0 6px 18px rgba(0,0,0,.22)!important}
+            #dpmax-launcher[data-theme="dark"]{background:#493526!important;border:1px solid #76543b!important;color:#f6e8d9!important}
+            #dpmax-launcher[data-theme="dark"]:hover{background:#5a4030!important}
+            #dpmax-panel[data-theme="light"]{
+                --dp-bg:#f3eee5;--dp-surface:#faf7f0;--dp-paper:#fffdf8;--dp-paper-alt:#eee7dc;
+                --dp-line:#ddd3c5;--dp-line-soft:#e8dfd3;--dp-ink:#39332c;--dp-muted:#817568;
+                --dp-accent:#a96f49;--dp-accent-hover:#925b3a;--dp-accent-soft:#f0e2d5;
+                background:#f3eee5!important;color:#39332c!important;border:1px solid #d2c6b7!important;
+                border-radius:16px!important;box-shadow:0 16px 40px rgba(65,48,32,.12)!important
+            }
+            #dpmax-panel[data-theme="light"] #dpmax-head,#dpmax-panel[data-theme="light"] #dpmax-tools,
+            #dpmax-panel[data-theme="light"] #dpmax-counts,#dpmax-panel[data-theme="light"] #dpmax-tabs,
+            #dpmax-panel[data-theme="light"] #dpmax-foot{background:#eee8de!important;border-color:#ddd3c5!important;color:#39332c!important}
+            #dpmax-panel[data-theme="light"] #dpmax-summary,#dpmax-panel[data-theme="light"] #dpmax-list{background:#f3eee5!important;color:#817568!important}
+            #dpmax-panel[data-theme="light"] .dpmax-count-card,#dpmax-panel[data-theme="light"] .dpmax-simple-card,
+            #dpmax-panel[data-theme="light"] .dpmax-item,#dpmax-panel[data-theme="light"] .dpmax-fields,
+            #dpmax-panel[data-theme="light"] .dpmax-empty{background:#fffdf8!important;border:1px solid #e2d9cd!important;border-radius:12px!important;box-shadow:none!important}
+            #dpmax-panel[data-theme="light"] .dpmax-simple-card:hover,#dpmax-panel[data-theme="light"] .dpmax-item:hover{background:#fffefa!important;border-color:#cdbba8!important}
+            #dpmax-panel[data-theme="light"] .dpmax-name,#dpmax-panel[data-theme="light"] .dpmax-simple-name,
+            #dpmax-panel[data-theme="light"] .dpmax-field-value{color:#39332c!important}
+            #dpmax-panel[data-theme="light"] .dpmax-simple-lines,#dpmax-panel[data-theme="light"] .dpmax-muted,
+            #dpmax-panel[data-theme="light"] .dpmax-field-key{color:#817568!important}
+            #dpmax-panel[data-theme="light"] .dpmax-tab{background:#f8f4ed!important;color:#74695d!important;border:1px solid #ddd3c5!important;border-radius:9px!important}
+            #dpmax-panel[data-theme="light"] .dpmax-tab.dp-active{background:#f0e2d5!important;color:#744a31!important;border-color:#c9a88d!important;box-shadow:inset 0 -2px #a96f49!important}
+            #dpmax-panel[data-theme="light"] #dpmax-search{background:#fffdf8!important;border:1px solid #ddd3c5!important;color:#39332c!important;border-radius:10px!important}
+            #dpmax-panel[data-theme="light"] #dpmax-search::placeholder{color:#9a8e80!important}
+            #dpmax-panel[data-theme="light"] #dpmax-settings-popover{background:#fffdf8!important;color:#39332c!important;border:1px solid #ddd3c5!important;border-radius:13px!important}
+            #dpmax-panel[data-theme="light"] #dpmax-settings-popover button{background:#f3eee5!important;color:#594a3c!important;border:1px solid #ddd3c5!important}
+            #dpmax-panel[data-theme="light"] .dpmax-copy,#dpmax-panel[data-theme="light"] .dpmax-expand,
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-date-button,#dpmax-panel[data-theme="light"] .dpmax-inquiry-date-clear,
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-button,#dpmax-panel[data-theme="light"] .dpmax-inquiry-help-button{
+                background:#f3eee5!important;color:#594a3c!important;border:1px solid #ddd3c5!important;border-radius:9px!important
+            }
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-counts{background:#eee7dc!important;color:#594a3c!important}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-menu,#dpmax-panel[data-theme="light"] .dpmax-inquiry-help-tooltip{background:#fffdf8!important;color:#39332c!important;border:1px solid #ddd3c5!important;border-radius:11px!important}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-option{color:#594a3c!important}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-option:hover{background:#f3eee5!important}
+            #dpmax-api-modal[data-theme="light"]{background:#f3eee5!important;color:#39332c!important;border-color:#d2c6b7!important}
+            #dpmax-api-modal[data-theme="light"] header,#dpmax-api-modal[data-theme="light"] #dpmax-api-content{background:#eee8de!important;color:#39332c!important;border-color:#ddd3c5!important}
+            #dpmax-launcher[data-theme="light"]{background:#a96f49!important;color:#fffaf3!important;border:1px solid #925b3a!important}
+            #dpmax-launcher[data-theme="light"]:hover{background:#925b3a!important}
+
 
             #dpmax-launcher[data-theme="dark"]:hover,#dpmax-launcher[data-theme="light"]:hover{background:var(--dp-button-hover,#1d4ed8)!important}
 
@@ -1930,7 +2025,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong><span class="dpmax-brand-mark" aria-hidden="true">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.71</span></strong><div style="display:flex;align-items:center;gap:7px"><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" title="Appearance settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="m19.4 13.5 1.1.85-1.1 1.9-1.3-.5a7.9 7.9 0 0 1-1.45.84l-.2 1.38h-2.2l-.2-1.38a7.9 7.9 0 0 1-1.65 0l-.2 1.38H10l-.2-1.38a7.9 7.9 0 0 1-1.45-.84l-1.3.5-1.1-1.9 1.1-.85a7.4 7.4 0 0 1 0-1.7l-1.1-.85 1.1-1.9 1.3.5a7.9 7.9 0 0 1 1.45-.84L10 7.33h2.2l.2 1.38a7.9 7.9 0 0 1 1.65 0l.2-1.38h2.2l.2 1.38a7.9 7.9 0 0 1 1.45.84l1.3-.5 1.1 1.9-1.1.85a7.4 7.4 0 0 1 0 1.7Z"/></svg></button><button id="dpmax-close" type="button" aria-label="Close">×</button></div><div id="dpmax-settings-popover" role="group" aria-label="Settings"><div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Theme</span><div class="dpmax-theme-choice"><button type="button" data-theme-choice="dark" aria-pressed="true">Dark</button><button type="button" data-theme-choice="light" aria-pressed="false">Light</button></div><span class="dpmax-settings-label">Button color</span><div class="dpmax-button-color-choice"><button type="button" data-button-color-choice="blue" aria-label="Blue buttons" title="Blue" aria-pressed="true"><i></i></button><button type="button" data-button-color-choice="gray" aria-label="Gray buttons" title="Gray" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="violet" aria-label="Violet buttons" title="Violet" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="teal" aria-label="Teal buttons" title="Teal" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="rose" aria-label="Rose buttons" title="Rose" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="amber" aria-label="Amber buttons" title="Amber" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="emerald" aria-label="Emerald buttons" title="Emerald" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="indigo" aria-label="Indigo buttons" title="Indigo" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="sky" aria-label="Sky buttons" title="Sky" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="orange" aria-label="Orange buttons" title="Orange" aria-pressed="false"><i></i></button></div></div></div></div>
+            <div id="dpmax-head"><strong><span class="dpmax-brand-mark" aria-hidden="true">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.72</span></strong><div style="display:flex;align-items:center;gap:7px"><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" title="Appearance settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="m19.4 13.5 1.1.85-1.1 1.9-1.3-.5a7.9 7.9 0 0 1-1.45.84l-.2 1.38h-2.2l-.2-1.38a7.9 7.9 0 0 1-1.65 0l-.2 1.38H10l-.2-1.38a7.9 7.9 0 0 1-1.45-.84l-1.3.5-1.1-1.9 1.1-.85a7.4 7.4 0 0 1 0-1.7l-1.1-.85 1.1-1.9 1.3.5a7.9 7.9 0 0 1 1.45-.84L10 7.33h2.2l.2 1.38a7.9 7.9 0 0 1 1.65 0l.2-1.38h2.2l.2 1.38a7.9 7.9 0 0 1 1.45.84l1.3-.5 1.1 1.9-1.1.85a7.4 7.4 0 0 1 0 1.7Z"/></svg></button><button id="dpmax-close" type="button" aria-label="Close">×</button></div><div id="dpmax-settings-popover" role="group" aria-label="Settings"><div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Theme</span><div class="dpmax-theme-choice"><button type="button" data-theme-choice="dark" aria-pressed="true">Dark</button><button type="button" data-theme-choice="light" aria-pressed="false">Light</button></div><span class="dpmax-settings-label">Button color</span><div class="dpmax-button-color-choice"><button type="button" data-button-color-choice="blue" aria-label="Blue buttons" title="Blue" aria-pressed="true"><i></i></button><button type="button" data-button-color-choice="gray" aria-label="Gray buttons" title="Gray" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="violet" aria-label="Violet buttons" title="Violet" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="teal" aria-label="Teal buttons" title="Teal" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="rose" aria-label="Rose buttons" title="Rose" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="amber" aria-label="Amber buttons" title="Amber" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="emerald" aria-label="Emerald buttons" title="Emerald" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="indigo" aria-label="Indigo buttons" title="Indigo" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="sky" aria-label="Sky buttons" title="Sky" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="orange" aria-label="Orange buttons" title="Orange" aria-pressed="false"><i></i></button></div></div></div></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" aria-label="Search current view" placeholder="Search names, accounts, bureaus…">
                 <button id="dpmax-copy-table" type="button" aria-label="Copy current view" title="Copy current view">Copy</button>
