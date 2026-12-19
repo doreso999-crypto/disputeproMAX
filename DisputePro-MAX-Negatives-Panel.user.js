@@ -78,6 +78,7 @@
         responseCount = 0;
         matchingPayloads = 0;
         latestInquiries = [];
+        latestComparison = {items: [], warning: 'Client changed. Load the new client report to compare MFSN snapshots.', metadata: null};
         window.__DP_MAX_INQUIRIES__ = [];
         window.__DP_MAX_NEGATIVE_ACCOUNTS__ = [];
         updateInquiryCount();
@@ -1097,8 +1098,13 @@
             }
             const previous = previousMap.unique.get(current.identityKey);
             if (!previous) {
-                items.push({...current, changeType: 'New in current snapshot', changes: [],
-                    detail: 'No matching identity was found in the previous MFSN snapshot. This does not mean the account was newly opened.'});
+                if (!previousCoverage.has(current.bureau)) {
+                    items.push({...current, changeType: 'Bureau not covered in previous snapshot',
+                        changes: [], detail: 'Cannot classify this as new because the previous snapshot contains no records for this bureau.'});
+                } else {
+                    items.push({...current, changeType: 'New in current snapshot', changes: [],
+                        detail: 'No matching identity was found in the previous MFSN snapshot. This does not mean the account was newly opened.'});
+                }
                 continue;
             }
             matchedPrevious.add(previous);
@@ -1124,7 +1130,7 @@
                     detail: 'Previous record could not be matched uniquely in the current snapshot.'});
                 continue;
             }
-            if (!currentMap.unique.has(previous.identityKey)) {
+            if (!currentMap.unique.has(previous.identityKey) && currentCoverage.has(previous.bureau)) {
                 items.push({...previous, changeType: 'Missing from current snapshot', changes: [],
                     detail: 'Not confirmed removed. The response does not expose a reliable per-bureau completeness flag.'});
             }
@@ -1435,6 +1441,7 @@
                 } catch (apiError) {
                     if (requestGeneration !== clientGeneration) return;
                     latestInquiries = [];
+                    latestComparison = {items: [], warning: 'MFSN comparison unavailable because the credit-reports API request or validation failed.', metadata: null};
                     window.__DP_MAX_INQUIRIES__ = [];
                     updateInquiryCount();
                     const fallbackAccounts = extractNegativeAccountsFromDom();
