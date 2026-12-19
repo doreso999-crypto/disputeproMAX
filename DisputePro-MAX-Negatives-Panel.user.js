@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.37
+// @version      1.9.38
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -2238,12 +2238,19 @@
             const cursor = cutoffInput.selectionStart ?? cutoffInput.value.length;
             const digitsBeforeCursor = cutoffInput.value.slice(0,cursor).replace(/\D/g,'').length;
             let digits = cutoffInput.value.replace(/\D/g,'').slice(0,8);
+            let cursorDigitCount = digitsBeforeCursor;
 
-            // Reject impossible month/day pairs as soon as the second digit is entered.
-            // A rejected digit is removed while preserving the valid part already typed.
+            // If a two-digit month is above 12, read it as a one-digit month
+            // followed by a one-digit day (e.g. 99 becomes 09/09).
             if (digits.length >= 2) {
                 const month = Number(digits.slice(0,2));
-                if (month < 1 || month > 12) digits = digits.slice(0,1);
+                if (month > 12 && Number(digits[0]) >= 1) {
+                    digits = '0' + digits[0] + '0' + digits[1] + digits.slice(2);
+                    if (cursorDigitCount >= 2) cursorDigitCount += 2;
+                } else if (month === 0) {
+                    digits = digits.slice(0,1);
+                    cursorDigitCount = Math.min(cursorDigitCount,1);
+                }
             }
             if (digits.length >= 4) {
                 const month = Number(digits.slice(0,2));
@@ -2253,7 +2260,10 @@
                 const daysInMonth = month === 2
                     ? (year === null ? 29 : new Date(year,1,29).getMonth() === 1 ? 29 : 28)
                     : [4,6,9,11].includes(month) ? 30 : 31;
-                if (day < 1 || day > daysInMonth) digits = digits.slice(0,2);
+                if (day < 1 || day > daysInMonth) {
+                    digits = digits.slice(0,2);
+                    cursorDigitCount = Math.min(cursorDigitCount,2);
+                }
             }
             const formatted = digits.length > 4
                 ? digits.slice(0,2) + '/' + digits.slice(2,4) + '/' + digits.slice(4)
@@ -2261,11 +2271,11 @@
                     ? digits.slice(0,2) + '/' + digits.slice(2)
                     : digits;
             cutoffInput.value = formatted;
-            const nextCursor = digitsBeforeCursor <= 2
-                ? digitsBeforeCursor
-                : digitsBeforeCursor <= 4
-                    ? digitsBeforeCursor + 1
-                    : digitsBeforeCursor + 2;
+            const nextCursor = cursorDigitCount <= 2
+                ? cursorDigitCount
+                : cursorDigitCount <= 4
+                    ? cursorDigitCount + 1
+                    : cursorDigitCount + 2;
             cutoffInput.setSelectionRange(nextCursor,nextCursor);
             cutoffInput.removeAttribute('aria-invalid');
             dateHelp.textContent = 'Enter MM/DD/YYYY, or choose a date. Leave blank to include all dates.';
