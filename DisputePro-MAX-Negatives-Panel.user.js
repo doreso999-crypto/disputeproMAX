@@ -1979,6 +1979,7 @@
     }
 
     function renderNewNegativeItems() {
+        updateComparisonTabCounts();
         list.replaceChildren();
         if (!latestComparison?.metadata) {
             const empty = document.createElement('div');
@@ -2052,6 +2053,7 @@
     }
 
     function renderNewHardInquiries() {
+        updateComparisonTabCounts();
         list.replaceChildren();
         const controls = document.createElement('div');
         controls.className = 'dpmax-inquiry-controls';
