@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.73
+// @version      1.9.74
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -1914,6 +1914,58 @@
             #dpmax-launcher[data-theme="dark"]:hover,#dpmax-launcher[data-theme="light"]:hover{background:var(--dp-button-hover,#1d4ed8)!important}
 
 
+
+            /* v1.9.74 — spacious full-width icon-over-label tabs; neutral graphite/blue palette. */
+            #dpmax-panel{
+                --dp-bg:#191c20;--dp-surface:#22262b;--dp-paper:#252a30;--dp-paper-alt:#2c3239;
+                --dp-line:#3b424a;--dp-line-soft:#343b43;--dp-ink:#edf0f3;--dp-muted:#aab3bd;
+                --dp-accent:#526fe5;--dp-accent-hover:#435fd0;--dp-accent-soft:#303b5c;
+                background:#191c20!important;color:#edf0f3!important;border-color:#424950!important
+            }
+            #dpmax-panel #dpmax-head,#dpmax-panel #dpmax-tools,#dpmax-panel #dpmax-counts,#dpmax-panel #dpmax-tabs,#dpmax-panel #dpmax-foot{background:#202429!important;border-color:#3b424a!important}
+            #dpmax-panel #dpmax-summary,#dpmax-panel #dpmax-list{background:#191c20!important;color:#aab3bd!important}
+            #dpmax-panel .dpmax-count-card{background:#252a30!important;border:1px solid #3b424a!important}
+            #dpmax-panel .dpmax-count-value,#dpmax-panel .dpmax-name,#dpmax-panel .dpmax-simple-name,#dpmax-panel .dpmax-field-value{color:#edf0f3!important}
+            #dpmax-panel .dpmax-count-label,#dpmax-panel .dpmax-simple-lines,#dpmax-panel .dpmax-muted,#dpmax-panel .dpmax-field-key{color:#aab3bd!important}
+            #dpmax-panel #dpmax-search{background:#252a30!important;color:#edf0f3!important;border-color:#454d56!important}
+            #dpmax-panel #dpmax-tabs{display:flex!important;align-items:stretch!important;justify-content:stretch!important;gap:0!important;width:100%!important;padding:0!important;margin:0!important;overflow:hidden!important;border:1px solid #3b424a!important;border-radius:12px!important;white-space:normal!important}
+            #dpmax-panel #dpmax-tabs::before,#dpmax-panel #dpmax-tabs::after{display:none!important;content:none!important}
+            #dpmax-panel .dpmax-tab{display:flex!important;flex:1 1 20%!important;min-width:0!important;width:20%!important;min-height:82px!important;height:82px!important;padding:12px 5px 11px!important;margin:0!important;gap:8px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;border:0!important;border-right:1px solid #3b424a!important;border-radius:0!important;background:#252a30!important;color:#b9c2cc!important;font:650 12px/1.25 system-ui,sans-serif!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;box-shadow:none!important;text-shadow:none!important;filter:none!important;transition:background .14s,color .14s!important}
+            #dpmax-panel .dpmax-tab:last-child{border-right:0!important}
+            #dpmax-panel .dpmax-tab:hover{background:#303740!important;color:#f4f6f8!important}
+            #dpmax-panel .dpmax-tab.dp-active{background:var(--dp-button-bg,#526fe5)!important;color:var(--dp-button-text,#fff)!important;border-color:transparent!important;box-shadow:none!important}
+            #dpmax-panel .dpmax-tab-icon{display:block!important;flex:0 0 23px!important;width:23px!important;height:23px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;opacity:1!important}
+            #dpmax-panel .dpmax-tab-label{display:block!important;max-width:100%!important;font-size:12px!important;line-height:1.2!important}
+            #dpmax-panel button,#dpmax-api-modal button{box-shadow:none!important;text-shadow:none!important;filter:none!important}
+            #dpmax-panel #dpmax-copy-table,#dpmax-panel #dpmax-api-table,#dpmax-panel #dpmax-settings-button,#dpmax-panel .dpmax-copy,#dpmax-panel .dpmax-expand,#dpmax-panel .dpmax-inquiry-date-button,#dpmax-panel .dpmax-inquiry-date-clear,#dpmax-panel .dpmax-inquiry-sort-button,#dpmax-panel .dpmax-inquiry-help-button{box-shadow:none!important;filter:none!important}
+            #dpmax-panel #dpmax-tools{gap:12px!important;padding:15px 18px!important}
+            #dpmax-panel #dpmax-search{min-height:44px!important;padding:11px 14px!important;font-size:14px!important}
+            #dpmax-panel #dpmax-copy-table,#dpmax-panel #dpmax-api-table{min-height:42px!important;padding:10px 16px!important;border-radius:9px!important;font-size:13px!important}
+            #dpmax-panel #dpmax-copy-table{width:72px!important;min-width:72px!important;max-width:72px!important;flex-basis:72px!important}
+            #dpmax-panel #dpmax-counts{gap:12px!important;padding:15px 18px 8px!important}
+            #dpmax-panel .dpmax-count-card{padding:14px 15px!important;border-radius:12px!important}
+            #dpmax-panel .dpmax-count-value{font-size:25px!important}
+            #dpmax-panel .dpmax-count-label{font-size:10px!important;letter-spacing:.07em!important}
+            #dpmax-panel #dpmax-list{padding:13px 18px 18px!important}
+            #dpmax-panel .dpmax-simple-card,#dpmax-panel .dpmax-item{padding:15px 17px!important;margin-bottom:10px!important}
+            #dpmax-panel .dpmax-simple-name,#dpmax-panel .dpmax-name{font-size:14px!important}
+            #dpmax-panel .dpmax-simple-lines{font-size:13px!important;line-height:1.55!important}
+            #dpmax-panel .dpmax-inquiry-date-input{min-height:42px!important;padding:10px 12px!important;font-size:13px!important}
+            #dpmax-panel .dpmax-inquiry-date-button,#dpmax-panel .dpmax-inquiry-date-clear,#dpmax-panel .dpmax-inquiry-sort-button,#dpmax-panel .dpmax-inquiry-help-button{min-height:40px!important;padding:9px 13px!important;font-size:12px!important}
+            #dpmax-panel[data-theme="light"]{--dp-bg:#f4f7fb;--dp-surface:#fff;--dp-paper:#fff;--dp-paper-alt:#eaf1fa;--dp-line:#d5dfec;--dp-line-soft:#e2e9f2;--dp-ink:#243247;--dp-muted:#627187;--dp-accent:#2563eb;--dp-accent-hover:#1d4ed8;--dp-accent-soft:#eaf2ff;background:#f4f7fb!important;color:#243247!important;border-color:#cbd8e8!important}
+            #dpmax-panel[data-theme="light"] #dpmax-head,#dpmax-panel[data-theme="light"] #dpmax-tools,#dpmax-panel[data-theme="light"] #dpmax-counts,#dpmax-panel[data-theme="light"] #dpmax-tabs,#dpmax-panel[data-theme="light"] #dpmax-foot{background:#fff!important;border-color:#d5dfec!important}
+            #dpmax-panel[data-theme="light"] #dpmax-summary,#dpmax-panel[data-theme="light"] #dpmax-list{background:#f4f7fb!important;color:#627187!important}
+            #dpmax-panel[data-theme="light"] .dpmax-count-card{background:#fff!important;border-color:#d5dfec!important}
+            #dpmax-panel[data-theme="light"] .dpmax-count-value,#dpmax-panel[data-theme="light"] .dpmax-name,#dpmax-panel[data-theme="light"] .dpmax-simple-name,#dpmax-panel[data-theme="light"] .dpmax-field-value{color:#243247!important}
+            #dpmax-panel[data-theme="light"] .dpmax-count-label,#dpmax-panel[data-theme="light"] .dpmax-simple-lines{color:#627187!important}
+            #dpmax-panel[data-theme="light"] #dpmax-tabs{border-color:#d5dfec!important}
+            #dpmax-panel[data-theme="light"] .dpmax-tab{background:#f1f5f9!important;color:#526176!important;border-right-color:#d5dfec!important}
+            #dpmax-panel[data-theme="light"] .dpmax-tab:hover{background:#e7effb!important;color:#1e40af!important}
+            #dpmax-panel[data-theme="light"] .dpmax-tab.dp-active{background:var(--dp-button-bg,#2563eb)!important;color:var(--dp-button-text,#fff)!important}
+            #dpmax-panel[data-theme="light"] #dpmax-search{background:#fff!important;color:#243247!important;border-color:#d5dfec!important}
+            #dpmax-panel[data-theme="light"] .dpmax-simple-card,#dpmax-panel[data-theme="light"] .dpmax-item{background:#fff!important;border-color:#e0e7f0!important}
+            @media(max-width:520px){#dpmax-panel .dpmax-tab{min-height:76px!important;height:76px!important;padding:9px 3px!important;gap:7px!important}#dpmax-panel .dpmax-tab-icon{width:21px!important;height:21px!important;flex-basis:21px!important}#dpmax-panel .dpmax-tab-label{font-size:10px!important}#dpmax-panel #dpmax-counts{gap:7px!important;padding-left:12px!important;padding-right:12px!important}#dpmax-panel .dpmax-count-card{padding:11px 9px!important}}
+
         `;
         document.documentElement.appendChild(style);
 
@@ -2053,11 +2105,11 @@
                 <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-inquiry-count">—</span><span class="dpmax-count-label">Inquiries</span></div>
             </div>
             <div id="dpmax-tabs" role="tablist" aria-label="Data categories">
-                <button class="dpmax-tab dp-active" id="dpmax-tab-negatives" type="button" role="tab" aria-selected="true">Negatives</button>
-                <button class="dpmax-tab" id="dpmax-tab-inquiries" type="button" role="tab" aria-selected="false">Inquiries</button>
-                <button class="dpmax-tab" id="dpmax-tab-new-hard-inquiries" type="button" role="tab" aria-selected="false">New Hard Inquiries</button>
-                <button class="dpmax-tab" id="dpmax-tab-new-negative-items" type="button" role="tab" aria-selected="false">New Negative Items</button>
-                <button class="dpmax-tab" id="dpmax-tab-open" type="button" role="tab" aria-selected="false">Open Accounts</button>
+                <button class="dpmax-tab dp-active" id="dpmax-tab-negatives" type="button" role="tab" aria-selected="true"><svg class="dpmax-tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-7h5v7"/></svg><span class="dpmax-tab-label">Negatives</span></button>
+                <button class="dpmax-tab" id="dpmax-tab-inquiries" type="button" role="tab" aria-selected="false"><svg class="dpmax-tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><span class="dpmax-tab-label">Inquiries</span></button>
+                <button class="dpmax-tab" id="dpmax-tab-new-hard-inquiries" type="button" role="tab" aria-selected="false"><svg class="dpmax-tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg><span class="dpmax-tab-label">New Hard Inquiries</span></button>
+                <button class="dpmax-tab" id="dpmax-tab-new-negative-items" type="button" role="tab" aria-selected="false"><svg class="dpmax-tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg><span class="dpmax-tab-label">New Negative Items</span></button>
+                <button class="dpmax-tab" id="dpmax-tab-open" type="button" role="tab" aria-selected="false"><svg class="dpmax-tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span class="dpmax-tab-label">Open Accounts</span></button>
             </div>
             <div id="dpmax-summary">Waiting for API responses…</div>
             <div id="dpmax-list" aria-live="polite"><div class="dpmax-empty">Opening the panel loads the latest negative accounts automatically.</div></div>
