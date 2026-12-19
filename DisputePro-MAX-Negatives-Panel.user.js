@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.75
+// @version      1.9.76
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -2023,6 +2023,45 @@
                 #dpmax-panel .dpmax-tab-label{font-size:10px!important}
             }
 
+
+            /* v1.9.76 — left navigation rail and page-blocking modal backdrop. */
+            #dpmax-panel{display:none!important;grid-template-columns:190px minmax(0,1fr)!important;grid-template-rows:auto auto auto auto minmax(0,1fr)!important;flex-direction:initial!important;width:min(1120px,calc(100vw - 36px))!important;height:min(900px,90vh)!important;max-height:90vh!important}
+            #dpmax-panel.dp-open{display:grid!important}
+            #dpmax-panel #dpmax-head{grid-column:1/-1!important;grid-row:1!important}
+            #dpmax-panel #dpmax-tabs{grid-column:1!important;grid-row:2/6!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:7px!important;min-width:0!important;overflow-y:auto!important;overflow-x:hidden!important;padding:18px 12px!important;margin:0!important;background:#202429!important;border:0!important;border-right:1px solid #3b424a!important;border-radius:0!important}
+            #dpmax-panel #dpmax-tabs::before,#dpmax-panel #dpmax-tabs::after{display:none!important;content:none!important}
+            #dpmax-panel .dpmax-tab{display:flex!important;flex:0 0 auto!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;gap:12px!important;width:100%!important;min-width:0!important;height:auto!important;min-height:58px!important;margin:0!important;padding:12px 13px!important;border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;color:#b9c2cc!important;text-align:left!important;font-size:13px!important;white-space:normal!important;box-shadow:none!important;text-shadow:none!important;filter:none!important}
+            #dpmax-panel .dpmax-tab:hover{background:#2b323a!important;color:#f4f6f8!important;border-color:#3b424a!important}
+            #dpmax-panel .dpmax-tab.dp-active{background:var(--dp-button-bg,#526fe5)!important;color:var(--dp-button-text,#fff)!important;border-color:transparent!important;box-shadow:none!important}
+            #dpmax-panel .dpmax-tab-icon{width:22px!important;height:22px!important;flex:0 0 22px!important;stroke:currentColor!important;stroke-width:1.9!important;fill:none!important}
+            #dpmax-panel .dpmax-tab-label{font-size:13px!important;line-height:1.3!important;text-align:left!important}
+            #dpmax-panel #dpmax-tools{grid-column:2!important;grid-row:2!important;min-width:0!important;padding:15px 18px!important;gap:10px!important}
+            #dpmax-panel #dpmax-counts{grid-column:2!important;grid-row:3!important;padding:12px 18px 8px!important}
+            #dpmax-panel #dpmax-summary{grid-column:2!important;grid-row:4!important;padding:10px 18px!important}
+            #dpmax-panel #dpmax-list{grid-column:2!important;grid-row:5!important;min-width:0!important;min-height:0!important;padding:8px 18px 18px!important}
+            #dpmax-backdrop{pointer-events:auto!important;touch-action:none!important;cursor:default!important;background:rgba(7,10,15,.58)!important;backdrop-filter:blur(5px) saturate(.72)!important;-webkit-backdrop-filter:blur(5px) saturate(.72)!important}
+            #dpmax-backdrop.dp-visible{pointer-events:auto!important}
+            #dpmax-panel[data-theme="light"] #dpmax-tabs{background:#f0f4f9!important;border-right-color:#d5dfec!important}
+            #dpmax-panel[data-theme="light"] .dpmax-tab{color:#526176!important;background:transparent!important}
+            #dpmax-panel[data-theme="light"] .dpmax-tab:hover{background:#e2ebf7!important;color:#1e40af!important;border-color:#d5dfec!important}
+            #dpmax-panel[data-theme="light"] .dpmax-tab.dp-active{background:var(--dp-button-bg,#2563eb)!important;color:var(--dp-button-text,#fff)!important;border-color:transparent!important}
+            @media(max-width:680px){
+                #dpmax-panel{grid-template-columns:132px minmax(0,1fr)!important;width:calc(100vw - 16px)!important;height:94vh!important;max-height:94vh!important}
+                #dpmax-panel #dpmax-tabs{padding:12px 7px!important;gap:5px!important}
+                #dpmax-panel .dpmax-tab{min-height:54px!important;padding:10px 8px!important;gap:8px!important}
+                #dpmax-panel .dpmax-tab-icon{width:19px!important;height:19px!important;flex-basis:19px!important}
+                #dpmax-panel .dpmax-tab-label{font-size:11px!important}
+                #dpmax-panel #dpmax-tools,#dpmax-panel #dpmax-counts,#dpmax-panel #dpmax-summary,#dpmax-panel #dpmax-list{padding-left:10px!important;padding-right:10px!important}
+                #dpmax-panel #dpmax-counts{gap:6px!important}
+                #dpmax-panel .dpmax-count-card{padding:9px 7px!important}
+                #dpmax-panel .dpmax-count-label{font-size:8px!important}
+            }
+            @media(max-width:420px){
+                #dpmax-panel{grid-template-columns:104px minmax(0,1fr)!important}
+                #dpmax-panel .dpmax-tab{flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:5px!important;padding:9px 4px!important;text-align:center!important}
+                #dpmax-panel .dpmax-tab-label{text-align:center!important;font-size:10px!important}
+            }
+
         `;
         document.documentElement.appendChild(style);
 
@@ -2125,32 +2164,45 @@
             });
         }
 
+        const backdrop = document.createElement('div');
+        backdrop.id = 'dpmax-backdrop';
+        let previousBodyOverflow = '';
+        let inertPageElements = [];
+        function setPanelOpen(open) {
+            panel.classList.toggle('dp-open', open);
+            backdrop.classList.toggle('dp-visible', open);
+            if (open) {
+                previousBodyOverflow = document.body.style.overflow;
+                document.body.style.overflow = 'hidden';
+                inertPageElements = [...document.body.children]
+                    .filter(element => !['dpmax-backdrop','dpmax-panel','dpmax-launcher','dpmax-api-modal'].includes(element.id))
+                    .map(element => ({element, wasInert:element.inert}));
+                inertPageElements.forEach(({element}) => { element.inert = true; });
+            } else {
+                document.body.style.overflow = previousBodyOverflow;
+                inertPageElements.forEach(({element,wasInert}) => { element.inert = wasInert; });
+                inertPageElements = [];
+            }
+        }
         const launcher = document.createElement('button');
         launcher.id = 'dpmax-launcher';
         launcher.type = 'button';
         launcher.textContent = 'DP MAX';
         launcher.addEventListener('click', () => {
             const opening = !panel.classList.contains('dp-open');
-            panel.classList.toggle('dp-open', opening);
-            backdrop.classList.toggle('dp-visible', opening);
+            setPanelOpen(opening);
             if (opening) loadNegativeItems();
         });
-
-        const backdrop = document.createElement('div');
-        backdrop.id = 'dpmax-backdrop';
         backdrop.addEventListener('click', () => {
             const apiModal = document.getElementById('dpmax-api-modal');
             if (apiModal.classList.contains('dp-visible')) apiModal.classList.remove('dp-visible');
-            else {
-                panel.classList.remove('dp-open');
-                backdrop.classList.remove('dp-visible');
-            }
+            else setPanelOpen(false);
         });
 
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong><span class="dpmax-brand-mark" aria-hidden="true">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.73</span></strong><div style="display:flex;align-items:center;gap:7px"><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" title="Appearance settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="m19.4 13.5 1.1.85-1.1 1.9-1.3-.5a7.9 7.9 0 0 1-1.45.84l-.2 1.38h-2.2l-.2-1.38a7.9 7.9 0 0 1-1.65 0l-.2 1.38H10l-.2-1.38a7.9 7.9 0 0 1-1.45-.84l-1.3.5-1.1-1.9 1.1-.85a7.4 7.4 0 0 1 0-1.7l-1.1-.85 1.1-1.9 1.3.5a7.9 7.9 0 0 1 1.45-.84L10 7.33h2.2l.2 1.38a7.9 7.9 0 0 1 1.65 0l.2-1.38h2.2l.2 1.38a7.9 7.9 0 0 1 1.45.84l1.3-.5 1.1 1.9-1.1.85a7.4 7.4 0 0 1 0 1.7Z"/></svg></button><button id="dpmax-close" type="button" aria-label="Close">×</button></div><div id="dpmax-settings-popover" role="group" aria-label="Settings"><div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Theme</span><div class="dpmax-theme-choice"><button type="button" data-theme-choice="dark" aria-pressed="true">Dark</button><button type="button" data-theme-choice="light" aria-pressed="false">Light</button></div><span class="dpmax-settings-label">Button color</span><div class="dpmax-button-color-choice"><button type="button" data-button-color-choice="blue" aria-label="Blue buttons" title="Blue" aria-pressed="true"><i></i></button><button type="button" data-button-color-choice="gray" aria-label="Gray buttons" title="Gray" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="violet" aria-label="Violet buttons" title="Violet" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="teal" aria-label="Teal buttons" title="Teal" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="rose" aria-label="Rose buttons" title="Rose" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="amber" aria-label="Amber buttons" title="Amber" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="emerald" aria-label="Emerald buttons" title="Emerald" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="indigo" aria-label="Indigo buttons" title="Indigo" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="sky" aria-label="Sky buttons" title="Sky" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="orange" aria-label="Orange buttons" title="Orange" aria-pressed="false"><i></i></button></div></div></div></div>
+            <div id="dpmax-head"><strong><span class="dpmax-brand-mark" aria-hidden="true">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.76</span></strong><div style="display:flex;align-items:center;gap:7px"><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" title="Appearance settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="m19.4 13.5 1.1.85-1.1 1.9-1.3-.5a7.9 7.9 0 0 1-1.45.84l-.2 1.38h-2.2l-.2-1.38a7.9 7.9 0 0 1-1.65 0l-.2 1.38H10l-.2-1.38a7.9 7.9 0 0 1-1.45-.84l-1.3.5-1.1-1.9 1.1-.85a7.4 7.4 0 0 1 0-1.7l-1.1-.85 1.1-1.9 1.3.5a7.9 7.9 0 0 1 1.45-.84L10 7.33h2.2l.2 1.38a7.9 7.9 0 0 1 1.65 0l.2-1.38h2.2l.2 1.38a7.9 7.9 0 0 1 1.45.84l1.3-.5 1.1 1.9-1.1.85a7.4 7.4 0 0 1 0 1.7Z"/></svg></button><button id="dpmax-close" type="button" aria-label="Close">×</button></div><div id="dpmax-settings-popover" role="group" aria-label="Settings"><div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Theme</span><div class="dpmax-theme-choice"><button type="button" data-theme-choice="dark" aria-pressed="true">Dark</button><button type="button" data-theme-choice="light" aria-pressed="false">Light</button></div><span class="dpmax-settings-label">Button color</span><div class="dpmax-button-color-choice"><button type="button" data-button-color-choice="blue" aria-label="Blue buttons" title="Blue" aria-pressed="true"><i></i></button><button type="button" data-button-color-choice="gray" aria-label="Gray buttons" title="Gray" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="violet" aria-label="Violet buttons" title="Violet" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="teal" aria-label="Teal buttons" title="Teal" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="rose" aria-label="Rose buttons" title="Rose" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="amber" aria-label="Amber buttons" title="Amber" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="emerald" aria-label="Emerald buttons" title="Emerald" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="indigo" aria-label="Indigo buttons" title="Indigo" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="sky" aria-label="Sky buttons" title="Sky" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="orange" aria-label="Orange buttons" title="Orange" aria-pressed="false"><i></i></button></div></div></div></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" aria-label="Search current view" placeholder="Search names, accounts, bureaus…">
                 <button id="dpmax-copy-table" type="button" aria-label="Copy current view" title="Copy current view">Copy</button>
@@ -2223,8 +2275,7 @@
             if (event.key !== 'Escape') return;
             if (apiModal.classList.contains('dp-visible')) apiModal.classList.remove('dp-visible');
             else if (panel.classList.contains('dp-open')) {
-                panel.classList.remove('dp-open');
-                backdrop.classList.remove('dp-visible');
+                setPanelOpen(false);
             }
         });
         panel.querySelector('#dpmax-api-table').addEventListener('click', loadApiTable);
@@ -2238,8 +2289,7 @@
         panel.querySelector('#dpmax-tab-open').addEventListener('click', () => switchView('open'));
         countLabel = panel.querySelector('#dpmax-summary');
         panel.querySelector('#dpmax-close').addEventListener('click', () => {
-            panel.classList.remove('dp-open');
-            backdrop.classList.remove('dp-visible');
+            setPanelOpen(false);
         });
         searchInput.addEventListener('input', render);
         updateStatus();
