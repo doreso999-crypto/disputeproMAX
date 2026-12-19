@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.31
+// @version      1.9.32
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -1500,10 +1500,10 @@
             return {
                 classification: priorNegativeIndex >= 0
                     ? 'Reinserted - Previously Positive'
-                    : 'New Negative',
+                    : 'Updated to Negative',
                 detail: priorNegativeIndex >= 0
                     ? 'This account was negative in an earlier report, later reported as positive, and is negative again now.'
-                    : 'This is the first negative status found in the available report history.'
+                    : 'This account was previously reported as positive and has now changed to negative.'
             };
         }
 
@@ -1982,7 +1982,7 @@
         const summary = document.createElement('div');
         summary.className = 'dpmax-inquiry-counts';
         const meta = latestComparison.metadata;
-        const classificationCounts = ['New Negative','Reinserted - Previously Positive',
+        const classificationCounts = ['New Negative','Updated to Negative','Reinserted - Previously Positive',
             'Reinserted - Previously Deleted','Needs Review'].map(label =>
                 label + ': ' + results.filter(item => item.newNegativeClassification === label).length);
         summary.textContent = results.length + ' current negative bureau record(s) · ' +
