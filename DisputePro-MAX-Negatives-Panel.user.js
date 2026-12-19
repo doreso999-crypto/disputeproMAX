@@ -1357,7 +1357,8 @@
     function selectMfsnReportPair(payload) {
         const reports = Array.isArray(payload) ? payload :
             (Array.isArray(payload?.reports) ? payload.reports : []);
-        const mfsnReports = reports.filter(report => isMfsnReport(report) && mfsnReportAccounts(report));
+        const allMfsnReports = reports.filter(report => isMfsnReport(report));
+        const mfsnReports = allMfsnReports.filter(report => mfsnReportAccounts(report));
         if (mfsnReports.length < 2) {
             return {error: 'MFSN comparison needs two saved MyFreeScoreNow reports containing analysis.reportData.accounts[]. Found ' +
                 mfsnReports.length + '.'};
@@ -1376,9 +1377,11 @@
 
         const sorted = [...mfsnReports].sort((a, b) =>
             (Date.parse(a.importedAt || '') || 0) - (Date.parse(b.importedAt || '') || 0));
-        if (linkedPair) return {...linkedPair, reports: sorted, pairSource: 'DisputePro progress report'};
+        const historyReports = [...allMfsnReports].sort((a, b) =>
+            (Date.parse(a.importedAt || '') || 0) - (Date.parse(b.importedAt || '') || 0));
+        if (linkedPair) return {...linkedPair, reports: historyReports, pairSource: 'DisputePro progress report'};
         return {current: sorted[sorted.length - 1], previous: sorted[sorted.length - 2],
-            reports: sorted, pairSource: 'Most recent two MFSN imports'};
+            reports: historyReports, pairSource: 'Most recent two MFSN imports'};
     }
 
     function normalizeMfsnIdentityPart(value) {
@@ -2269,9 +2272,18 @@
     function copyActiveView() {
         if (activeView === 'new-negative-items') {
             const items = getNewNegativeItems();
-            const copied = negativeAccountsClipboard(items.map(item => item.account), account =>
-                'Date reported: ' + (items.find(item => item.account === account)?.reportedDate || ''));
-            if (copied.plain) copyText(copied.plain, panel.querySelector('#dpmax-copy-table'), copied.html);
+            const copied = items.map(item => [
+                item.name || 'Unnamed creditor',
+                item.newNegativeClassification || 'Needs Review',
+                item.bureau || '',
+                item.accountNumber ? 'Account number: ' + item.accountNumber : '',
+                item.accountType ? 'Account type: ' + item.accountType : '',
+                item.dateOpened ? 'Date opened: ' + item.dateOpened : '',
+                item.data?.balance !== undefined && item.data?.balance !== null ? 'Balance: ' + item.data.balance : '',
+                item.data?.pastDue !== undefined && item.data?.pastDue !== null ? 'Past due: ' + item.data.pastDue : '',
+                item.historyDetail || ''
+            ].filter(Boolean).join('\n')).join('\n\n');
+            if (copied) copyText(copied, panel.querySelector('#dpmax-copy-table'));
             return;
         }
         if (activeView === 'new-hard-inquiries') {
