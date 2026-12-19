@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.30
+// @version      1.9.31
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -1357,7 +1357,8 @@
     function selectMfsnReportPair(payload) {
         const reports = Array.isArray(payload) ? payload :
             (Array.isArray(payload?.reports) ? payload.reports : []);
-        const mfsnReports = reports.filter(report => isMfsnReport(report) && mfsnReportAccounts(report));
+        const allMfsnReports = reports.filter(report => isMfsnReport(report));
+        const mfsnReports = allMfsnReports.filter(report => mfsnReportAccounts(report));
         if (mfsnReports.length < 2) {
             return {error: 'MFSN comparison needs two saved MyFreeScoreNow reports containing analysis.reportData.accounts[]. Found ' +
                 mfsnReports.length + '.'};
@@ -1374,10 +1375,13 @@
             }))
             .find(pair => pair.current && pair.previous);
 
-        if (linkedPair) return {...linkedPair, pairSource: 'DisputePro progress report'};
         const sorted = [...mfsnReports].sort((a, b) =>
-            (Date.parse(b.importedAt || '') || 0) - (Date.parse(a.importedAt || '') || 0));
-        return {current: sorted[0], previous: sorted[1], pairSource: 'Most recent two MFSN imports'};
+            (Date.parse(a.importedAt || '') || 0) - (Date.parse(b.importedAt || '') || 0));
+        const historyReports = [...allMfsnReports].sort((a, b) =>
+            (Date.parse(a.importedAt || '') || 0) - (Date.parse(b.importedAt || '') || 0));
+        if (linkedPair) return {...linkedPair, reports: historyReports, pairSource: 'DisputePro progress report'};
+        return {current: sorted[sorted.length - 1], previous: sorted[sorted.length - 2],
+            reports: historyReports, pairSource: 'Most recent two MFSN imports'};
     }
 
     function normalizeMfsnIdentityPart(value) {
@@ -1444,6 +1448,87 @@
         return {unique, ambiguous};
     }
 
+    function classifyHistoricalNegativeRecord(current, priorReports, currentMap) {
+        if (!current.identityKey || currentMap.ambiguous.has(current.identityKey)) {
+            return {classification:'Needs Review',
+                detail:'Account identity is missing or duplicated in the current report, so its history cannot be matched reliably.'};
+        }
+
+        const observations = [];
+        for (const report of priorReports) {
+            const bureauRecords = getMfsnBureauRecords(report).filter(record => record.bureau === current.bureau);
+            const reportMap = makeUniqueMfsnMap(bureauRecords);
+            if (reportMap.ambiguous.has(current.identityKey)) {
+                return {classification:'Needs Review',
+                    detail:'The account identity appears more than once in a prior bureau snapshot.'};
+            }
+            const match = reportMap.unique.get(current.identityKey);
+            if (match) {
+                observations.push({
+                    status: match.negativeState === true ? 'negative' :
+                        match.negativeState === false ? 'positive' : 'unknown',
+                    reportId: report.id || '',
+                    reportDate: report.importedAt || ''
+                });
+            } else {
+                // A bureau is considered observed only when its records are
+                // present in that report. This is not an explicit completeness flag.
+                observations.push({
+                    status: bureauRecords.length ? 'absent' : 'unknown',
+                    reportId: report.id || '',
+                    reportDate: report.importedAt || ''
+                });
+            }
+        }
+
+        if (!observations.length) {
+            return {classification:'Needs Review',
+                detail:'No earlier MFSN snapshots were available to establish the account history.'};
+        }
+
+        const latest = observations[observations.length - 1];
+        if (latest.status === 'negative') {
+            return {classification:null, detail:'Already reported as negative in the immediately preceding available snapshot.'};
+        }
+        if (latest.status === 'unknown') {
+            return {classification:'Needs Review',
+                detail:'The most recent prior snapshot does not provide usable coverage for this bureau or account status.'};
+        }
+
+        const priorNegativeIndex = observations.map(entry => entry.status).lastIndexOf('negative');
+        if (latest.status === 'positive') {
+            return {
+                classification: priorNegativeIndex >= 0
+                    ? 'Reinserted - Previously Positive'
+                    : 'New Negative',
+                detail: priorNegativeIndex >= 0
+                    ? 'This account was negative in an earlier report, later reported as positive, and is negative again now.'
+                    : 'This is the first negative status found in the available report history.'
+            };
+        }
+
+        if (latest.status === 'absent') {
+            if (priorNegativeIndex >= 0) {
+                const afterLastNegative = observations.slice(priorNegativeIndex + 1);
+                if (afterLastNegative.some(entry => entry.status === 'unknown')) {
+                    return {classification:'Needs Review',
+                        detail:'The account was previously negative, but one or more intervening snapshots lack usable bureau coverage.'};
+                }
+                return {classification:'Reinserted - Previously Deleted',
+                    detail:'The account was previously negative and later absent from a snapshot containing records for this bureau. Absence is inferred from report history, not an explicit bureau deletion notice.'};
+            }
+            if (observations.some(entry => entry.status === 'unknown')) {
+                return {classification:'Needs Review',
+                    detail:'Earlier snapshots do not provide enough bureau coverage to establish whether this is the first negative appearance.'};
+            }
+            return {classification:'New Negative',
+                detail:'This is the first negative status found in the available report history.'};
+        }
+
+        return {classification:'Needs Review',
+            detail:'The available report history contains an unknown account status.'};
+    }
+
     const MFSN_COMPARE_FIELDS = [
         ['Balance', 'balance'], ['Past due', 'pastDue'],
         ['30-day late count', 'late30'], ['60-day late count', 'late60'],
@@ -1469,6 +1554,13 @@
         const currentRecords = getMfsnBureauRecords(pair.current);
         const previousRecords = getMfsnBureauRecords(pair.previous);
         const currentMap = makeUniqueMfsnMap(currentRecords);
+        const orderedReports = Array.isArray(pair.reports) ? pair.reports : [pair.previous, pair.current];
+        const currentReportIndex = orderedReports.findIndex(report =>
+            (pair.current.id && String(report.id) === String(pair.current.id)) || report === pair.current);
+        const priorReports = currentReportIndex >= 0
+            ? orderedReports.slice(0, currentReportIndex)
+            : orderedReports.filter(report =>
+                (Date.parse(report.importedAt || '') || 0) < (Date.parse(pair.current.importedAt || '') || 0));
         const previousMap = makeUniqueMfsnMap(previousRecords);
         const currentCoverage = new Set(currentRecords.map(record => record.bureau));
         const previousCoverage = new Set(previousRecords.map(record => record.bureau));
@@ -1542,13 +1634,24 @@
         items.sort((a, b) => order.indexOf(a.changeType) - order.indexOf(b.changeType) ||
             a.bureau.localeCompare(b.bureau) || a.name.localeCompare(b.name));
 
+        const newNegativeItems = currentRecords
+            .filter(record => record.negativeState === true)
+            .map(record => {
+                const history = classifyHistoricalNegativeRecord(record, priorReports, currentMap);
+                return {...record, newNegativeClassification:history.classification,
+                    historyDetail:history.detail};
+            })
+            .filter(record => record.newNegativeClassification)
+            .sort((a, b) => a.bureau.localeCompare(b.bureau) || a.name.localeCompare(b.name));
+
         return {
-            items, warning,
+            items, newNegativeItems, warning,
             metadata: {
                 source: 'MyFreeScoreNow',
                 currentId: pair.current.id || '', previousId: pair.previous.id || '',
                 currentDate: pair.current.importedAt || '', previousDate: pair.previous.importedAt || '',
                 pairSource: pair.pairSource,
+                historyReports: priorReports.length + 1,
                 currentAccounts: (mfsnReportAccounts(pair.current) || []).length,
                 previousAccounts: (mfsnReportAccounts(pair.previous) || []).length,
                 currentBureauRecords: currentRecords.length, previousBureauRecords: previousRecords.length,
@@ -1856,10 +1959,13 @@
     }
 
     function getNewNegativeItems() {
-        if (!latestComparison?.metadata || !Array.isArray(latestComparison.items)) return [];
-        return latestComparison.items
+        if (!latestComparison?.metadata) return [];
+        if (Array.isArray(latestComparison.newNegativeItems)) return latestComparison.newNegativeItems;
+        return (Array.isArray(latestComparison.items) ? latestComparison.items : [])
             .filter(item => item.negativeState === true &&
                 (item.changeType === 'Newly negative' || item.changeType === 'New in current snapshot'))
+            .map(item => ({...item, newNegativeClassification:'Needs Review',
+                historyDetail:'Historical classification is unavailable in this comparison result.'}))
             .sort((x, y) => x.bureau.localeCompare(y.bureau) || x.name.localeCompare(y.name));
     }
 
@@ -1876,14 +1982,21 @@
         const summary = document.createElement('div');
         summary.className = 'dpmax-inquiry-counts';
         const meta = latestComparison.metadata;
-        summary.textContent = results.length + ' new negative bureau record(s) · Current report: ' + (meta.currentId || 'unknown ID') + ' · Previous report: ' + (meta.previousId || 'unknown ID');
+        const classificationCounts = ['New Negative','Reinserted - Previously Positive',
+            'Reinserted - Previously Deleted','Needs Review'].map(label =>
+                label + ': ' + results.filter(item => item.newNegativeClassification === label).length);
+        summary.textContent = results.length + ' current negative bureau record(s) · ' +
+            classificationCounts.join(' · ') + ' · History reports checked: ' + (meta.historyReports || 2) +
+            ' · Current report: ' + (meta.currentId || 'unknown ID') +
+            ' · Previous report: ' + (meta.previousId || 'unknown ID');
         list.appendChild(summary);
 
         const query = (searchInput?.value || '').trim().toLowerCase();
         const filtered = results.filter(item => {
             const data = item.data || {};
             return [item.name, item.bureau, item.accountNumber, item.accountType,
-                data.balance, data.pastDue, data.dateOpened, item.changeType].join(' ').toLowerCase().includes(query);
+                data.balance, data.pastDue, data.dateOpened, item.changeType,
+                item.newNegativeClassification, item.historyDetail].join(' ').toLowerCase().includes(query);
         });
         if (!filtered.length) {
             const empty = document.createElement('div');
@@ -1903,7 +2016,8 @@
             const details = document.createElement('div');
             details.className = 'dpmax-simple-lines';
             const lines = [
-                item.bureau + ' · ' + (item.changeType === 'Newly negative' ? 'Previously present, now negative' : 'Not found in previous report'),
+                item.bureau + ' · ' + item.newNegativeClassification,
+                item.historyDetail || '',
                 item.accountNumber ? 'Account number: ' + item.accountNumber : '',
                 item.accountType ? 'Account type: ' + item.accountType : '',
                 item.dateOpened ? 'Date opened: ' + item.dateOpened : '',
@@ -2158,9 +2272,18 @@
     function copyActiveView() {
         if (activeView === 'new-negative-items') {
             const items = getNewNegativeItems();
-            const copied = negativeAccountsClipboard(items.map(item => item.account), account =>
-                'Date reported: ' + (items.find(item => item.account === account)?.reportedDate || ''));
-            if (copied.plain) copyText(copied.plain, panel.querySelector('#dpmax-copy-table'), copied.html);
+            const copied = items.map(item => [
+                item.name || 'Unnamed creditor',
+                item.newNegativeClassification || 'Needs Review',
+                item.bureau || '',
+                item.accountNumber ? 'Account number: ' + item.accountNumber : '',
+                item.accountType ? 'Account type: ' + item.accountType : '',
+                item.dateOpened ? 'Date opened: ' + item.dateOpened : '',
+                item.data?.balance !== undefined && item.data?.balance !== null ? 'Balance: ' + item.data.balance : '',
+                item.data?.pastDue !== undefined && item.data?.pastDue !== null ? 'Past due: ' + item.data.pastDue : '',
+                item.historyDetail || ''
+            ].filter(Boolean).join('\n')).join('\n\n');
+            if (copied) copyText(copied, panel.querySelector('#dpmax-copy-table'));
             return;
         }
         if (activeView === 'new-hard-inquiries') {
