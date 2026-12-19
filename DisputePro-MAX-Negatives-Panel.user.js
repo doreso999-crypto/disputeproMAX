@@ -1558,23 +1558,18 @@
     }
 
     function getReportInquiryRows(report) {
-        const sources = [report?.inquiries, report?.analysis?.reportData?.inquiries,
-            report?.reportData?.inquiries, report?.disputeItems];
-        const rows = [], seen = new Set();
-        for (const source of sources) {
-            if (!Array.isArray(source)) continue;
-            for (const item of source) {
-                if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
-                if (source === report?.disputeItems && String(item.itemType || '').toUpperCase() !== 'INQUIRY') continue;
-                const tuple = [item.creditorName || item.accountName || item.subscriberName || item.name,
-                    item.bureau, inquiryDateKey(item), inquiryType(item)].join('|');
-                const key = item.id ? 'id:' + String(item.id) : tuple;
-                if (seen.has(key)) continue;
-                seen.add(key);
-                rows.push({...item});
-            }
-        }
-        return rows;
+        // Prefer the actual credit-report inquiry array. disputeItems are
+        // dispute-workflow records and often omit the original inquiry date.
+        const candidates = [
+            report?.analysis?.reportData?.inquiries,
+            report?.reportData?.inquiries,
+            report?.inquiries
+        ];
+        const source = candidates.find(rows => Array.isArray(rows) && rows.length) ||
+            candidates.find(Array.isArray);
+        return Array.isArray(source)
+            ? source.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({...item}))
+            : [];
     }
 
     function inquirySnapshotIdentity(item) {
@@ -1602,11 +1597,18 @@
         if (currentKeys.some(key => !key) || previousKeys.some(key => !key)) {
             return {available:false, items:[], warning:'Inquiry comparison needs a creditor, bureau, date, and identifiable inquiry type on every hard inquiry. Using the 35-day fallback.', metadata:null};
         }
-        const previousSet = new Set(previousKeys), items = [], seen = new Set();
+        // Consume prior matches one at a time so repeated same-day inquiries
+        // from the same creditor and bureau are not silently collapsed.
+        const previousCounts = new Map();
+        previousKeys.forEach(key => previousCounts.set(key, (previousCounts.get(key) || 0) + 1));
+        const items = [];
         current.forEach((item,index) => {
             const key = currentKeys[index];
-            if (previousSet.has(key) || seen.has(key)) return;
-            seen.add(key);
+            const priorCount = previousCounts.get(key) || 0;
+            if (priorCount > 0) {
+                previousCounts.set(key, priorCount - 1);
+                return;
+            }
             items.push({...item,__newInquirySource:'Previous report comparison'});
         });
         items.sort((a,b) => inquiryDateKey(b).localeCompare(inquiryDateKey(a)));
@@ -1948,7 +1950,8 @@
         count.textContent = results.length + ' new hard inquiries · ' + (latestInquiryComparison?.available
             ? 'current vs previous credit report (' + (latestInquiryComparison.metadata.currentId || 'current') +
               ' vs ' + (latestInquiryComparison.metadata.previousId || 'previous') + ')'
-            : '35-day fallback · ' + (latestInquiryComparison?.warning || 'report comparison unavailable'));
+            : (selectedNewHardInquirySince ? 'date fallback after ' + selectedNewHardInquirySince : '35-day fallback') +
+              ' · ' + (latestInquiryComparison?.warning || 'report comparison unavailable'));
         controls.append(dateLabel, count);
         list.appendChild(controls);
 
