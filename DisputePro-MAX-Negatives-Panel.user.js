@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.48
+// @version      1.9.49
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -487,11 +487,6 @@
     function updateStatus() {
         const launcher = document.getElementById('dpmax-launcher');
         if (launcher) launcher.textContent = 'Show';
-        if (countLabel) {
-            countLabel.textContent = STORE.size
-                ? STORE.size + ' unique negative items · ' + responseCount + ' API responses inspected'
-                : 'No items yet · ' + responseCount + ' API responses inspected · ' + matchingPayloads + ' matching payloads';
-        }
         if (panel?.classList.contains('dp-open')) render();
     }
 
@@ -608,7 +603,8 @@
             .dpmax-api-grid td:first-child{background:#202c3b;color:#d3dfed}
             .dpmax-api-grid tbody tr:nth-child(even) td:first-child{background:#29384a}
             .dpmax-inquiry-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:16px;row-gap:0;flex-wrap:nowrap;min-width:560px;box-sizing:border-box;margin:10px 0 16px;padding:14px 16px;background:linear-gradient(145deg,#192536,#141e2b);border:1px solid #34465d;border-radius:13px;box-shadow:0 5px 18px rgba(0,0,0,.14)}
-            .dpmax-inquiry-cutoff{display:grid;grid-template-columns:max-content max-content;grid-template-rows:auto 14px;align-items:center;justify-content:start;justify-items:start;column-gap:10px;row-gap:4px;min-width:0;white-space:nowrap;color:#dce7f5;font-size:12px;font-weight:650}
+            .dpmax-inquiry-controls-flat{margin:10px 0 16px;padding:12px 0 0;background:none;border:0;border-top:1px solid #34465d;border-radius:0;box-shadow:none}
+            .dpmax-inquiry-cutoff{display:grid;grid-template-columns:max-content;grid-template-rows:auto 14px;align-items:center;justify-content:start;justify-items:start;column-gap:10px;row-gap:4px;min-width:0;white-space:nowrap;color:#dce7f5;font-size:12px;font-weight:650}
             .dpmax-inquiry-date-wrap{display:flex;align-items:center;justify-self:start;margin:0;gap:7px;position:relative;flex-wrap:nowrap;white-space:nowrap}
             .dpmax-inquiry-date-input{box-sizing:border-box;flex:0 0 142px;width:142px;min-width:142px;min-height:36px;padding:8px 11px;color:#f2f6fc;background:#0e1723;border:1px solid #42566f;border-radius:9px;font:13px system-ui;letter-spacing:.2px;outline:none;transition:border-color .15s,box-shadow .15s}
             .dpmax-inquiry-date-input:focus{border-color:#80a9d5;box-shadow:0 0 0 3px rgba(110,159,211,.16)}
@@ -2185,7 +2181,7 @@
         const query = (searchInput?.value || '').trim().toLowerCase();
         const allItems = Array.isArray(inquiries) ? inquiries : [];
         const controls = document.createElement('div');
-        controls.className = 'dpmax-inquiry-controls';
+        controls.className = 'dpmax-inquiry-controls dpmax-inquiry-controls-flat';
         const cutoffLabel = document.createElement('div');
         cutoffLabel.className = 'dpmax-inquiry-cutoff';
         const helpWrap = document.createElement('span');
@@ -2354,8 +2350,8 @@
             clearDateButton.hidden = true;
             renderInquiries(latestInquiries);
         });
-        dateWrap.append(cutoffInput,calendarButton,clearDateButton,nativeDateInput);
-        cutoffLabel.append(helpWrap,dateWrap,dateHelp);
+        dateWrap.append(cutoffInput,calendarButton,helpWrap,clearDateButton,nativeDateInput);
+        cutoffLabel.append(dateWrap,dateHelp);
         const sortControls = document.createElement('div');
         sortControls.className = 'dpmax-inquiry-sort';
         const statusOptions = [['all','All inquiries'],['connected','Connected'],['unconnected','Unconnected']];
