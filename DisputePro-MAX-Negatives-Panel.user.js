@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.46
+// @version      1.9.47
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -620,6 +620,11 @@
             .dpmax-inquiry-date-button:hover,.dpmax-inquiry-date-clear:hover{background:#2a3d54;border-color:#607c9d}
             .dpmax-inquiry-date-native{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:0;bottom:0}
             .dpmax-inquiry-date-help{display:block;grid-column:1/-1;height:14px;min-height:14px;max-height:14px;margin:0;overflow:hidden;color:#8498b0;font-size:10px;font-weight:450;line-height:14px;white-space:nowrap}
+            .dpmax-inquiry-help-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;justify-self:start}
+            .dpmax-inquiry-help-button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;padding:0;border:1px solid #60758f;border-radius:50%;background:#202e40;color:#dce8f6;font:700 12px/1 system-ui;cursor:help}
+            .dpmax-inquiry-help-button:hover,.dpmax-inquiry-help-button:focus-visible,.dpmax-inquiry-help-wrap[data-open="true"] .dpmax-inquiry-help-button{background:#2a3d54;border-color:#91aac8;outline:none}
+            .dpmax-inquiry-help-tooltip{position:absolute;z-index:30;top:calc(100% + 8px);left:0;width:290px;max-width:min(290px,calc(100vw - 56px));padding:11px 12px;border:1px solid #526780;border-radius:9px;background:#1b2635;color:#dce7f5;box-shadow:0 8px 24px rgba(0,0,0,.38);font:400 11px/1.55 system-ui;white-space:normal;text-align:left}
+            .dpmax-inquiry-help-tooltip[hidden]{display:none}
             .dpmax-inquiry-sort{position:relative;display:flex;align-items:center;gap:7px;flex-wrap:nowrap;justify-self:end;align-self:start;white-space:nowrap;color:#9eafc4;font-size:10px}
             .dpmax-inquiry-sort-button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:0 0 154px;width:154px;min-width:154px;height:36px;min-height:36px;padding:0 11px;border:1px solid #3c5068;border-radius:9px;background:#202e40;color:#dce8f6;font:600 12px system-ui;cursor:pointer}
             .dpmax-inquiry-sort-button:hover,.dpmax-inquiry-sort-button[aria-expanded="true"]{background:#2a3a4e;border-color:#7188a5}
@@ -2181,10 +2186,44 @@
         const allItems = Array.isArray(inquiries) ? inquiries : [];
         const controls = document.createElement('div');
         controls.className = 'dpmax-inquiry-controls';
-        const cutoffLabel = document.createElement('label');
+        const cutoffLabel = document.createElement('div');
         cutoffLabel.className = 'dpmax-inquiry-cutoff';
-        const cutoffTitle = document.createElement('span');
-        cutoffTitle.textContent = 'Exclude inquiries on or after';
+        const helpWrap = document.createElement('span');
+        helpWrap.className = 'dpmax-inquiry-help-wrap';
+        const helpButton = document.createElement('button');
+        helpButton.type = 'button';
+        helpButton.className = 'dpmax-inquiry-help-button';
+        helpButton.textContent = '?';
+        helpButton.setAttribute('aria-label','Explain the inquiry date cutoff');
+        helpButton.setAttribute('aria-expanded','false');
+        const helpTooltip = document.createElement('span');
+        helpTooltip.className = 'dpmax-inquiry-help-tooltip';
+        helpTooltip.textContent = 'Enter a date to hide inquiries dated on or after that date. Only inquiries with a known date earlier than the selected date remain visible. Leave the date blank to show inquiries from all dates. This is a display filter for the Inquiries view; it does not change or remove information from the credit report.';
+        helpTooltip.hidden = true;
+        const setHelpOpen = open => {
+            helpWrap.dataset.open = String(open);
+            helpTooltip.hidden = !open;
+            helpButton.setAttribute('aria-expanded',String(open));
+        };
+        helpButton.addEventListener('mouseenter',() => setHelpOpen(true));
+        helpButton.addEventListener('mouseleave',() => {
+            if (helpWrap.dataset.pinned !== 'true') setHelpOpen(false);
+        });
+        helpButton.addEventListener('click',() => {
+            const pinned = helpWrap.dataset.pinned === 'true';
+            helpWrap.dataset.pinned = String(!pinned);
+            setHelpOpen(!pinned);
+        });
+        helpButton.addEventListener('blur',() => {
+            if (helpWrap.dataset.pinned !== 'true') setHelpOpen(false);
+        });
+        helpWrap.addEventListener('mouseenter',() => {
+            if (helpWrap.dataset.pinned !== 'true') setHelpOpen(true);
+        });
+        helpWrap.addEventListener('mouseleave',() => {
+            if (helpWrap.dataset.pinned !== 'true') setHelpOpen(false);
+        });
+        helpWrap.append(helpButton,helpTooltip);
         const dateWrap = document.createElement('span');
         dateWrap.className = 'dpmax-inquiry-date-wrap';
         const cutoffInput = document.createElement('input');
@@ -2319,7 +2358,7 @@
             renderInquiries(latestInquiries);
         });
         dateWrap.append(cutoffInput,calendarButton,clearDateButton,nativeDateInput);
-        cutoffLabel.append(cutoffTitle,dateWrap,dateHelp);
+        cutoffLabel.append(helpWrap,dateWrap,dateHelp);
         const sortControls = document.createElement('div');
         sortControls.className = 'dpmax-inquiry-sort';
         const statusOptions = [['all','All inquiries'],['connected','Connected'],['unconnected','Unconnected']];
