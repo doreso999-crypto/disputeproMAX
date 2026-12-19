@@ -1769,6 +1769,10 @@
             #dpmax-panel #dpmax-settings-button:hover{background:var(--dp-button-bg)!important;color:var(--dp-button-text)!important}
 
 
+            #dpmax-launcher[data-theme="dark"],#dpmax-launcher[data-theme="light"]{background:var(--dp-button-bg,#2563eb)!important;color:var(--dp-button-text,#fff)!important;border-color:var(--dp-button-bg,#2563eb)!important;box-shadow:none!important;animation:none!important}
+            #dpmax-launcher[data-theme="dark"]:hover,#dpmax-launcher[data-theme="light"]:hover{background:var(--dp-button-hover,#1d4ed8)!important}
+
+
         `;
         document.documentElement.appendChild(style);
 
@@ -3960,7 +3964,7 @@
             } else {
                 legacyCopy(copied.plain, () => {});
             }
-            button.textContent = 'Copied';
+            button.title = 'Copied';
             button.classList.add('dp-copied');
         } catch (error) {
             button.title = 'Copy failed';
