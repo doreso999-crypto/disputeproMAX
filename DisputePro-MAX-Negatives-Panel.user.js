@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.8.8
+// @version      1.9.0
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -25,6 +25,7 @@
     let panel, list, searchInput, countLabel, latestDisputesUrl = '', latestCreditReportsUrl = '';
     let activeView = 'negatives';
     let latestInquiries = [];
+    let latestComparison = {items: [], warning: 'Load a report to compare MFSN snapshots.', metadata: null};
     let activeClientId = '';
     let clientGeneration = 0;
     let lastPageRoute = location.pathname + location.search + location.hash;
@@ -77,6 +78,7 @@
         responseCount = 0;
         matchingPayloads = 0;
         latestInquiries = [];
+        latestComparison = {items: [], warning: 'Client changed. Load the new client report to compare MFSN snapshots.', metadata: null};
         window.__DP_MAX_INQUIRIES__ = [];
         window.__DP_MAX_NEGATIVE_ACCOUNTS__ = [];
         updateInquiryCount();
@@ -478,7 +480,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.8.8</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.0</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -487,6 +489,7 @@
             <div id="dpmax-tabs" role="tablist" aria-label="Data categories">
                 <button class="dpmax-tab dp-active" id="dpmax-tab-negatives" type="button" role="tab" aria-selected="true">Negatives</button>
                 <button class="dpmax-tab" id="dpmax-tab-inquiries" type="button" role="tab" aria-selected="false">Inquiries (0)</button>
+                <button class="dpmax-tab" id="dpmax-tab-changes" type="button" role="tab" aria-selected="false">MFSN Changes</button>
             </div>
             <div id="dpmax-counts" aria-live="polite">
                 <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-account-count">—</span><span class="dpmax-count-label">Negative Accounts</span></div>
@@ -508,6 +511,7 @@
         panel.querySelector('#dpmax-copy-table').addEventListener('click', () => copyActiveView());
         panel.querySelector('#dpmax-tab-negatives').addEventListener('click', () => switchView('negatives'));
         panel.querySelector('#dpmax-tab-inquiries').addEventListener('click', () => switchView('inquiries'));
+        panel.querySelector('#dpmax-tab-changes').addEventListener('click', () => switchView('changes'));
         countLabel = panel.querySelector('#dpmax-summary');
         panel.querySelector('#dpmax-close').addEventListener('click', () => panel.classList.remove('dp-open'));
         searchInput.addEventListener('input', render);
@@ -949,6 +953,294 @@
         };
     }
 
+
+    // =========================================================================
+    // MODULE 03 — MFSN HISTORICAL REPORT COMPARISON
+    // =========================================================================
+    // Provider-scoped comparison using DisputePro's existing saved reports.
+    // No browser database, Apps Script tracker, or separate persistence.
+    function isMfsnReport(report) {
+        const source = String(report?.source || '').toLowerCase().replace(/[^a-z]/g, '');
+        return source === 'myfreescorenow' || source === 'mfsn';
+    }
+
+    function reportAccounts(report) {
+        const accounts = report?.analysis?.reportData?.accounts ?? report?.reportData?.accounts ?? null;
+        return Array.isArray(accounts) &&
+            accounts.every(account => account && typeof account === 'object' && !Array.isArray(account))
+            ? accounts : null;
+    }
+
+    function selectMfsnReportPair(payload) {
+        const reports = Array.isArray(payload) ? payload :
+            (Array.isArray(payload?.reports) ? payload.reports : []);
+        const mfsnReports = reports.filter(report => isMfsnReport(report) && reportAccounts(report));
+        if (mfsnReports.length < 2) {
+            return {error: 'MFSN comparison needs two saved MyFreeScoreNow reports with analysis.reportData.accounts[]. Found ' +
+                mfsnReports.length + '.'};
+        }
+
+        const byId = new Map(mfsnReports.filter(report => report.id).map(report => [String(report.id), report]));
+        const progressReports = Array.isArray(payload?.progressReports) ? payload.progressReports : [];
+        const linkedPair = progressReports
+            .filter(progress => progress?.currentReportId && progress?.previousReportId)
+            .sort((a, b) => (Date.parse(b.createdAt || '') || 0) - (Date.parse(a.createdAt || '') || 0))
+            .map(progress => ({
+                current: byId.get(String(progress.currentReportId)),
+                previous: byId.get(String(progress.previousReportId))
+            }))
+            .find(pair => pair.current && pair.previous);
+        if (linkedPair) return {...linkedPair, pairSource: 'DisputePro progress report'};
+
+        const sorted = [...mfsnReports].sort((a, b) =>
+            (Date.parse(b.importedAt || '') || 0) - (Date.parse(a.importedAt || '') || 0));
+        return {current: sorted[0], previous: sorted[1], pairSource: 'Most recent two MFSN imports'};
+    }
+
+    function normalizedAccountText(value) {
+        return String(value ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function mfsnBureauRecords(report) {
+        const output = [];
+        const accounts = reportAccounts(report) || [];
+        for (const account of accounts) {
+            const bureaus = account?.bureaus && typeof account.bureaus === 'object' ? account.bureaus : {};
+            for (const bureauName of ['EQUIFAX', 'EXPERIAN', 'TRANSUNION']) {
+                const data = bureaus[bureauName];
+                if (!data || typeof data !== 'object' || Array.isArray(data)) continue;
+                const name = String(data.accountName || account.name || '').trim();
+                const number = String(data.accountNumber || account.accountNumber || '').trim();
+                const dateOpened = String(data.dateOpened || account.dateOpened || '').trim();
+                const accountType = String(data.accountType || account.accountType || account.accountCategory || '').trim();
+                const normalizedNumber = normalizedAccountText(number);
+                const maskedNumber = /[x*]/i.test(number);
+                let identityKey = '';
+                let identityQuality = 'insufficient';
+                if (normalizedNumber && !maskedNumber && normalizedNumber.replace(/[^0-9]/g, '').length >= 7) {
+                    identityKey = ['FULL', bureauName, normalizedNumber].join('|');
+                    identityQuality = 'strong';
+                } else if (normalizedNumber && name && dateOpened && accountType) {
+                    identityKey = ['MASKED', bureauName, normalizedAccountText(name), normalizedNumber,
+                        normalizedAccountText(dateOpened), normalizedAccountText(accountType)].join('|');
+                    identityQuality = 'composite';
+                } else if (!normalizedNumber && name && dateOpened && accountType) {
+                    identityKey = ['NO_NUMBER', bureauName, normalizedAccountText(name),
+                        normalizedAccountText(dateOpened), normalizedAccountText(accountType)].join('|');
+                    identityQuality = 'composite';
+                }
+                output.push({
+                    bureau: bureauName, name: name || 'Unnamed creditor', accountNumber: number,
+                    dateOpened, accountType, identityKey, identityQuality,
+                    isNegative: bureauHasNegativeEvidence(data),
+                    negativeState: typeof data.isNegative === 'boolean'
+                        ? data.isNegative
+                        : (bureauHasNegativeEvidence(data) ? true : null),
+                    data, account
+                });
+            }
+        }
+        return output;
+    }
+
+    function buildUniqueRecordMap(records) {
+        const grouped = new Map();
+        for (const record of records) {
+            if (!record.identityKey) continue;
+            if (!grouped.has(record.identityKey)) grouped.set(record.identityKey, []);
+            grouped.get(record.identityKey).push(record);
+        }
+        const unique = new Map();
+        const ambiguous = new Set();
+        for (const [key, entries] of grouped) {
+            if (entries.length === 1) unique.set(key, entries[0]);
+            else ambiguous.add(key);
+        }
+        return {unique, ambiguous};
+    }
+
+    const MFSN_COMPARE_FIELDS = [
+        ['Balance', 'balance'], ['Past due', 'pastDue'],
+        ['30-day late count', 'late30'], ['60-day late count', 'late60'],
+        ['90-day late count', 'late90'], ['Credit limit', 'creditLimit'],
+        ['High balance', 'highBalance'], ['Monthly payment', 'monthlyPayment'],
+        ['Payment status', 'paymentStatus'], ['Pay status text', 'payStatusText'],
+        ['Worst payment status', 'worstPayStatus'], ['Account condition', 'accountCondition'],
+        ['Open/closed', 'openClosed'], ['Date opened', 'dateOpened'],
+        ['Date closed', 'dateClosed'], ['First delinquency', 'dateOfFirstDelinquency'],
+        ['Negative flag', 'isNegative'], ['Payment history', 'history']
+    ];
+
+    function comparableValue(value) {
+        if (value === undefined || value === null || value === '') return '';
+        if (typeof value === 'object') return JSON.stringify(value);
+        return String(value).trim();
+    }
+
+    function compareMfsnReports(payload) {
+        const pair = selectMfsnReportPair(payload);
+        if (pair.error) return {items: [], warning: pair.error, metadata: null};
+        const currentRecords = mfsnBureauRecords(pair.current);
+        const previousRecords = mfsnBureauRecords(pair.previous);
+        const currentMap = buildUniqueRecordMap(currentRecords);
+        const previousMap = buildUniqueRecordMap(previousRecords);
+        const items = [];
+        const matchedPrevious = new Set();
+        const currentCoverage = new Set(currentRecords.map(record => record.bureau));
+        const previousCoverage = new Set(previousRecords.map(record => record.bureau));
+
+        for (const current of currentRecords) {
+            if (!current.identityKey) {
+                items.push({...current, changeType: 'Identity needs review', changes: [],
+                    detail: 'Not compared: a reliable account number or unique name + opening date + account type key is unavailable.'});
+                continue;
+            }
+            if (currentMap.ambiguous.has(current.identityKey) || previousMap.ambiguous.has(current.identityKey)) {
+                items.push({...current, changeType: 'Identity is ambiguous', changes: [],
+                    detail: 'Not compared: this identity key appears more than once in a bureau snapshot.'});
+                continue;
+            }
+            const previous = previousMap.unique.get(current.identityKey);
+            if (!previous) {
+                if (!previousCoverage.has(current.bureau)) {
+                    items.push({...current, changeType: 'Bureau not covered in previous snapshot',
+                        changes: [], detail: 'Cannot classify this as new because the previous snapshot contains no records for this bureau.'});
+                } else {
+                    items.push({...current, changeType: 'New in current snapshot', changes: [],
+                        detail: 'No matching identity was found in the previous MFSN snapshot. This does not mean the account was newly opened.'});
+                }
+                continue;
+            }
+            matchedPrevious.add(previous);
+            const changes = [];
+            for (const [label, field] of MFSN_COMPARE_FIELDS) {
+                const before = comparableValue(previous.data[field]);
+                const after = comparableValue(current.data[field]);
+                if (before !== after) changes.push({label, before, after});
+            }
+            if (previous.negativeState === false && current.negativeState === true) {
+                items.push({...current, changeType: 'Newly negative', changes});
+            } else if (previous.negativeState === true && current.negativeState === false) {
+                items.push({...current, changeType: 'Resolved negative', changes});
+            } else if (changes.length) {
+                items.push({...current, changeType: 'Updated', changes});
+            }
+        }
+
+        for (const previous of previousRecords) {
+            if (!previous.identityKey || matchedPrevious.has(previous)) continue;
+            if (previousMap.ambiguous.has(previous.identityKey) || currentMap.ambiguous.has(previous.identityKey)) {
+                items.push({...previous, changeType: 'Identity is ambiguous', changes: [],
+                    detail: 'Previous record could not be matched uniquely in the current snapshot.'});
+                continue;
+            }
+            if (!currentMap.unique.has(previous.identityKey) && currentCoverage.has(previous.bureau)) {
+                items.push({...previous, changeType: 'Missing from current snapshot', changes: [],
+                    detail: 'Not confirmed removed. The response does not expose a reliable per-bureau completeness flag.'});
+            }
+        }
+
+        const missingCoverage = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'].filter(bureau =>
+            !currentCoverage.has(bureau) || !previousCoverage.has(bureau));
+        const warning = missingCoverage.length
+            ? 'Comparison warning: bureau records are missing from one or both snapshots for ' +
+                missingCoverage.join(', ') + '. Missing records cannot be treated as removals.'
+            : 'Bureau-specific comparison. “Missing from current snapshot” is not a confirmed deletion; no per-bureau completeness flag was supplied.';
+        const order = ['Newly negative', 'Resolved negative', 'New in current snapshot', 'Updated',
+            'Bureau not covered in previous snapshot', 'Missing from current snapshot',
+            'Identity is ambiguous', 'Identity needs review'];
+        items.sort((a, b) => order.indexOf(a.changeType) - order.indexOf(b.changeType) ||
+            a.bureau.localeCompare(b.bureau) || a.name.localeCompare(b.name));
+        return {
+            items, warning,
+            metadata: {
+                source: 'MyFreeScoreNow',
+                currentId: pair.current.id || '', previousId: pair.previous.id || '',
+                currentDate: pair.current.importedAt || '', previousDate: pair.previous.importedAt || '',
+                pairSource: pair.pairSource,
+                currentAccounts: (reportAccounts(pair.current) || []).length,
+                previousAccounts: (reportAccounts(pair.previous) || []).length,
+                currentBureauRecords: currentRecords.length, previousBureauRecords: previousRecords.length,
+                currentCoverage: [...currentCoverage], previousCoverage: [...previousCoverage]
+            }
+        };
+    }
+
+    function renderMfsnComparison() {
+        list.replaceChildren();
+        const result = latestComparison;
+        if (!result?.metadata) {
+            const empty = document.createElement('div');
+            empty.className = 'dpmax-empty';
+            empty.textContent = result?.warning || 'No MFSN comparison is available.';
+            list.appendChild(empty);
+            return;
+        }
+        const meta = result.metadata;
+        const summary = document.createElement('div');
+        summary.className = 'dpmax-simple-card';
+        summary.textContent = 'MyFreeScoreNow · Current: ' + normalizeDate(meta.currentDate) +
+            ' · Previous: ' + normalizeDate(meta.previousDate) +
+            ' · Accounts: ' + meta.previousAccounts + ' → ' + meta.currentAccounts +
+            ' · Bureau records: ' + meta.previousBureauRecords + ' → ' + meta.currentBureauRecords +
+            ' · Pair: ' + meta.pairSource;
+        list.appendChild(summary);
+        const warning = document.createElement('div');
+        warning.className = 'dpmax-empty';
+        warning.style.cssText = 'padding:8px 12px;text-align:left;color:#e4c98a';
+        warning.textContent = result.warning;
+        list.appendChild(warning);
+
+        const query = (searchInput?.value || '').trim().toLowerCase();
+        const visible = result.items.filter(item => [
+            item.name, item.accountNumber, item.bureau, item.changeType,
+            ...(item.changes || []).flatMap(change => [change.label, change.before, change.after])
+        ].join(' ').toLowerCase().includes(query));
+        if (!visible.length) {
+            const empty = document.createElement('div');
+            empty.className = 'dpmax-empty';
+            empty.textContent = result.items.length ? 'No changes match your search.' :
+                'No account-level changes were detected between these MFSN snapshots.';
+            list.appendChild(empty);
+            return;
+        }
+        for (const item of visible) {
+            const card = document.createElement('article');
+            card.className = 'dpmax-simple-card';
+            const title = document.createElement('div');
+            title.className = 'dpmax-simple-name';
+            title.textContent = item.changeType + ' · ' + item.name + ' · ' + item.bureau;
+            const identity = document.createElement('div');
+            identity.className = 'dpmax-simple-lines';
+            identity.textContent = (item.accountNumber || 'Account number unavailable') +
+                (item.dateOpened ? ' · Opened ' + item.dateOpened : '') +
+                (item.accountType ? ' · ' + item.accountType : '') +
+                (item.negativeState === true ? ' · Negative' :
+                    item.negativeState === false ? ' · Not negative' : ' · Negative status unknown');
+            card.append(title, identity);
+            if (item.detail) {
+                const detail = document.createElement('div');
+                detail.className = 'dpmax-meta';
+                detail.textContent = item.detail;
+                card.appendChild(detail);
+            }
+            for (const change of item.changes || []) {
+                const row = document.createElement('div');
+                row.className = 'dpmax-field';
+                const label = document.createElement('span');
+                label.className = 'dpmax-field-key';
+                label.textContent = change.label;
+                const values = document.createElement('span');
+                values.className = 'dpmax-field-value';
+                values.textContent = 'Previous: ' + (change.before || '—') +
+                    '  →  Current: ' + (change.after || '—');
+                row.append(label, values);
+                card.appendChild(row);
+            }
+            list.appendChild(card);
+        }
+    }
+
     function updateInquiryCount() {
         const count = latestInquiries.length;
         const node = panel?.querySelector('#dpmax-inquiry-count');
@@ -958,14 +1250,18 @@
     }
 
     function switchView(view) {
-        activeView = view === 'inquiries' ? 'inquiries' : 'negatives';
+        activeView = view === 'inquiries' ? 'inquiries' : view === 'changes' ? 'changes' : 'negatives';
         const negativeTab = panel.querySelector('#dpmax-tab-negatives');
         const inquiryTab = panel.querySelector('#dpmax-tab-inquiries');
+        const changesTab = panel.querySelector('#dpmax-tab-changes');
         negativeTab.classList.toggle('dp-active', activeView === 'negatives');
         inquiryTab.classList.toggle('dp-active', activeView === 'inquiries');
+        changesTab.classList.toggle('dp-active', activeView === 'changes');
         negativeTab.setAttribute('aria-selected', String(activeView === 'negatives'));
         inquiryTab.setAttribute('aria-selected', String(activeView === 'inquiries'));
+        changesTab.setAttribute('aria-selected', String(activeView === 'changes'));
         const copyButton = panel.querySelector('#dpmax-copy-table');
+        copyButton.style.display = activeView === 'changes' ? 'none' : '';
         copyButton.textContent = activeView === 'inquiries' ? 'Copy Inquiries' : 'Copy Negative Items';
         render();
     }
@@ -1137,6 +1433,7 @@
                     const payload = await requestApiJson(requestUrl, 'Credit report');
                     if (requestGeneration !== clientGeneration || !isActiveClientUrl(requestUrl)) return;
                     const {newest, rows, accounts, inquiries} = getNegativeAccounts(payload);
+                    latestComparison = compareMfsnReports(payload);
                     latestInquiries = inquiries;
                     window.__DP_MAX_INQUIRIES__ = inquiries;
                     updateInquiryCount();
@@ -1150,6 +1447,7 @@
                 } catch (apiError) {
                     if (requestGeneration !== clientGeneration) return;
                     latestInquiries = [];
+                    latestComparison = {items: [], warning: 'MFSN comparison unavailable because the credit-reports API request or validation failed.', metadata: null};
                     window.__DP_MAX_INQUIRIES__ = [];
                     updateInquiryCount();
                     const fallbackAccounts = extractNegativeAccountsFromDom();
@@ -1168,6 +1466,7 @@
             }
 
             latestInquiries = [];
+            latestComparison = {items: [], warning: 'MFSN comparison requires the authenticated credit-reports API response.', metadata: null};
             window.__DP_MAX_INQUIRIES__ = [];
             updateInquiryCount();
             const fallbackAccounts = extractNegativeAccountsFromDom();
@@ -1246,7 +1545,9 @@
 
     function render() {
         if (!list) return;
-        if (activeView === 'inquiries') {
+        if (activeView === 'changes') {
+            renderMfsnComparison();
+        } else if (activeView === 'inquiries') {
             renderInquiries(latestInquiries);
         } else if (Array.isArray(window.__DP_MAX_NEGATIVE_ACCOUNTS__)) {
             renderNegativeAccounts(window.__DP_MAX_NEGATIVE_ACCOUNTS__);
@@ -1257,9 +1558,12 @@
             list.appendChild(empty);
         }
         const button = panel.querySelector('#dpmax-copy-table');
-        if (button) button.disabled = activeView === 'inquiries'
-            ? latestInquiries.length === 0
-            : !(window.__DP_MAX_NEGATIVE_ACCOUNTS__ || []).length;
+        if (button) {
+            button.style.display = activeView === 'changes' ? 'none' : '';
+            button.disabled = activeView === 'inquiries'
+                ? latestInquiries.length === 0
+                : !(window.__DP_MAX_NEGATIVE_ACCOUNTS__ || []).length;
+        }
     }
 
     function handlePageNavigation() {
