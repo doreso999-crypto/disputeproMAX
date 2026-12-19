@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.35
+// @version      1.9.36
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -2236,8 +2236,8 @@
         });
         cutoffInput.addEventListener('input',() => {
             const cursor = cutoffInput.selectionStart ?? cutoffInput.value.length;
-            const digitsBeforeCursor = cutoffInput.value.slice(0,cursor).replace(/\\D/g,'').length;
-            const digits = cutoffInput.value.replace(/\\D/g,'').slice(0,8);
+            const digitsBeforeCursor = cutoffInput.value.slice(0,cursor).replace(/\D/g,'').length;
+            const digits = cutoffInput.value.replace(/\D/g,'').slice(0,8);
             const formatted = digits.length > 4
                 ? digits.slice(0,2) + '/' + digits.slice(2,4) + '/' + digits.slice(4)
                 : digits.length > 2
