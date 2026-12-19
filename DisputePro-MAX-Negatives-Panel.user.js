@@ -2253,7 +2253,7 @@
                 const daysInMonth = month === 2
                     ? (year === null ? 29 : new Date(year,1,29).getMonth() === 1 ? 29 : 28)
                     : [4,6,9,11].includes(month) ? 30 : 31;
-                if (day < 1 || day > daysInMonth) digits = digits.slice(0,3);
+                if (day < 1 || day > daysInMonth) digits = digits.slice(0,2);
             }
             const formatted = digits.length > 4
                 ? digits.slice(0,2) + '/' + digits.slice(2,4) + '/' + digits.slice(4)
