@@ -1896,7 +1896,7 @@
         const results = getNewNegativeItems();
         const summary = document.createElement('div');
         summary.className = 'dpmax-inquiry-counts';
-        summary.textContent = results.length + ' new negative bureau record(s) · Comparing current MFSN report with previous report';
+        summary.textContent = results.length + ' new negative bureau record(s) · Current report: ' + (meta.currentId || 'unknown ID') + ' · Previous report: ' + (meta.previousId || 'unknown ID');
         list.appendChild(summary);
 
         const query = (searchInput?.value || '').trim().toLowerCase();
