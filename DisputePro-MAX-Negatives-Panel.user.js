@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.59
+// @version      1.9.60
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -1185,7 +1185,97 @@
             #dpmax-launcher{background:#49675a;color:#fff;border:0;box-shadow:none}
             #dpmax-launcher:hover{background:#3e5a4e;box-shadow:none}
             #dpmax-api-modal .dpmax-api-empty{background:#edf1ed;color:#4e5d53}
-        `;
+        
+            /* v1.9.60 — medieval adventure palette: parchment, forest, walnut and aged brass */
+            #dpmax-panel{
+                --dp-bg:#e7dfcf;--dp-surface:#eee6d6;--dp-paper:#f5efdf;--dp-paper-alt:#e9dfcb;
+                --dp-line:#d2c4aa;--dp-line-soft:#e3d8c4;--dp-ink:#382f25;--dp-muted:#685b49;
+                --dp-accent:#536849;--dp-accent-hover:#43573b;--dp-accent-soft:#e2e8d9;
+                --dp-positive:#405d3c;--dp-positive-bg:#e5eadc;
+                --dp-warning:#795727;--dp-warning-bg:#f1e6cd;
+                --dp-negative:#793f39;--dp-negative-bg:#efe0d9;
+                background:var(--dp-bg);color:var(--dp-ink);border-color:var(--dp-line)
+            }
+            #dpmax-head,#dpmax-tools,#dpmax-counts,#dpmax-tabs,#dpmax-foot{background:var(--dp-bg);border-color:var(--dp-line)}
+            #dpmax-summary,#dpmax-list{background:var(--dp-paper);color:var(--dp-muted)}
+            #dpmax-head{border-bottom:1px solid var(--dp-line)}
+            .dpmax-brand-mark{background:#d9ddca;color:#4e6244}
+            .dpmax-brand-name,.dpmax-simple-name,.dpmax-name{color:#382f25}
+            .dpmax-brand-name span{color:#806335}
+            .dpmax-version{background:#e1d5bd;color:#655239}
+            #dpmax-close,#dpmax-api-close{color:#685b49}
+            #dpmax-close:hover,#dpmax-api-close:hover{background:#ded2bd;color:#382f25}
+            #dpmax-search{background:var(--dp-paper);border:1px solid var(--dp-line);color:var(--dp-ink)}
+            #dpmax-search::placeholder{color:#82745f}
+            #dpmax-search:focus{border-color:#8b966e;background:var(--dp-paper);outline:2px solid rgba(83,104,73,.18)}
+            #dpmax-copy-table,#dpmax-api-table{background:#e4d8bd;color:#604a27;border:0}
+            #dpmax-copy-table{background:#536849;color:#fff}
+            #dpmax-copy-table:hover{background:#43573b}
+            #dpmax-api-table:hover{background:#d9c9a7;color:#4f3d20}
+            .dpmax-count-card,.dpmax-count-card:nth-child(1),.dpmax-count-card:nth-child(2),.dpmax-count-card:nth-child(3),.dpmax-count-card:nth-child(4){
+                background:var(--dp-surface);border:0;border-radius:10px
+            }
+            .dpmax-count-value{color:#3f3528}
+            .dpmax-count-label,.dpmax-meta,.dpmax-date,.dpmax-field-key{color:#685b49}
+            #dpmax-tabs::after{background:var(--dp-line)}
+            .dpmax-tab{color:#685b49}
+            .dpmax-tab:hover{background:#ded5c4;color:#3f3528}
+            .dpmax-tab.dp-active{background:var(--dp-paper);color:#43573b;box-shadow:inset 0 -2px #806335!important}
+            .dpmax-simple-card,.dpmax-item{border-color:var(--dp-line-soft)}
+            .dpmax-simple-card:hover,.dpmax-item:hover{background:#eee7d8;border-color:var(--dp-line-soft)}
+            .dpmax-simple-lines{color:#514638}
+            .dpmax-bureau{background:#e6dece;color:#5c503e}
+            .dpmax-bottom,.dpmax-field{border-color:var(--dp-line)}
+            .dpmax-copy,.dpmax-expand{background:#e2e8d9;color:#43573b}
+            .dpmax-copy:hover,.dpmax-expand:hover{background:#d6dfca;color:#354b31}
+            .dpmax-copy.dp-copied{background:#e1eadb;color:#405d3c}
+            .dpmax-fields,.dpmax-empty{background:#eee6d6;color:#685b49}
+            .dpmax-field-value{color:#44392c}
+            .dpmax-inquiry-section-title,.dpmax-simple-name.dpmax-section-title{color:#536849}
+            .dpmax-inquiry-counts{background:#eee7d8;color:#685b49}
+            .dpmax-inquiry-controls{border-color:var(--dp-line)}
+            .dpmax-inquiry-cutoff{color:#514638}
+            .dpmax-inquiry-date-input{background:var(--dp-paper);border-color:#d2c4aa;color:#382f25}
+            .dpmax-inquiry-date-input::placeholder{color:#82745f}
+            .dpmax-inquiry-date-input:focus{border-color:#84936f;background:var(--dp-paper)}
+            .dpmax-inquiry-date-button,.dpmax-inquiry-date-clear,.dpmax-inquiry-sort-button{background:#e5ddcd;color:#4d6043}
+            .dpmax-inquiry-date-button:hover,.dpmax-inquiry-date-clear:hover,.dpmax-inquiry-sort-button:hover{background:#d9e0cf;color:#3c5236}
+            .dpmax-inquiry-help-button{background:#e1e7d8;color:#4b6141}
+            .dpmax-inquiry-help-button:hover,.dpmax-inquiry-help-button:focus-visible,.dpmax-inquiry-help-wrap[data-open="true"] .dpmax-inquiry-help-button{background:#d2ddc8}
+            .dpmax-inquiry-help-tooltip,.dpmax-inquiry-sort-menu{border:1px solid var(--dp-line);background:#f5efdf;color:#44392c;box-shadow:none!important}
+            .dpmax-inquiry-sort-option{color:#514638}
+            .dpmax-inquiry-sort-option:hover{background:#eee6d6}
+            .dpmax-inquiry-sort-option[aria-checked="true"]{background:#e2e8d9;color:#43573b}
+            .dpmax-inquiry-card-connected{background:var(--dp-positive-bg)!important;border:0!important;border-bottom:1px solid #d2dcc9!important}
+            .dpmax-inquiry-card-unconnected{background:var(--dp-negative-bg)!important;border:0!important;border-bottom:1px solid #e2cfc7!important}
+            .dpmax-match-connected{background:#d8e3d1;color:#405d3c}
+            .dpmax-match-unconnected{background:#ead6cf;color:#793f39}
+            .dpmax-open-row-positive{background:var(--dp-positive-bg);border-color:#d2dcc9;color:#405d3c}
+            .dpmax-open-row-negative{background:var(--dp-negative-bg);border-color:#e2cfc7;color:#793f39}
+            #dpmax-foot{border-top:1px solid var(--dp-line);color:#685b49}
+            #dpmax-api-modal{background:var(--dp-bg);color:var(--dp-ink);border-color:var(--dp-line)}
+            #dpmax-api-modal header,#dpmax-api-status{background:var(--dp-bg);border-color:var(--dp-line);color:#514638}
+            #dpmax-api-content{background:var(--dp-bg)}
+            .dpmax-api-account,.dpmax-diff-card{background:var(--dp-surface);border-color:var(--dp-line)}
+            .dpmax-api-title,.dpmax-diff-card header,.dpmax-api-grid th{background:#e4dccb!important;color:#4e5f42!important;border-color:var(--dp-line)!important}
+            .dpmax-api-grid{background:var(--dp-paper);border:0}
+            .dpmax-api-grid td{background:var(--dp-paper)!important;color:#44392c;border-color:var(--dp-line-soft)!important}
+            .dpmax-api-grid td:first-child{background:#eee6d6!important;color:#685b49!important}
+            .dpmax-api-grid tbody tr:nth-child(even) td:not(:first-child){background:#f0e9da!important}
+            .dpmax-api-grid tbody tr:hover td{background:#e9e2d2!important}
+            .dpmax-diff-stat{background:#e4e8dc;border:0}
+            .dpmax-diff-stat strong{color:#43573b}
+            .dpmax-diff-stat span,.dpmax-diff-note{color:#685b49}
+            .dpmax-diff-note{background:#eee6d6;border:0}
+            #dpmax-api-compare{background:#e2e8d9;color:#43573b;border:0}
+            #dpmax-api-compare:hover{background:#d6dfca}
+            #dpmax-panel button:focus-visible,#dpmax-api-modal button:focus-visible{outline:2px solid #806335;outline-offset:3px}
+            #dpmax-panel input:focus-visible{outline:2px solid #806335;outline-offset:1px}
+            .dpmax-inquiry-date-input[aria-invalid="true"]{border-color:#a94f45!important;background:#f3e2dc!important;color:#793f39!important;box-shadow:none!important}
+            #dpmax-launcher{background:#536849;color:#fff;border:1px solid #43573b;box-shadow:none}
+            #dpmax-launcher:hover{background:#43573b;box-shadow:none}
+            #dpmax-api-modal .dpmax-api-empty{background:#eee6d6;color:#685b49}
+`;
         document.documentElement.appendChild(style);
 
         const launcher = document.createElement('button');
