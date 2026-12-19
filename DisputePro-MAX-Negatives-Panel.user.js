@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.38
+// @version      1.9.39
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -523,6 +523,10 @@
             .dpmax-meta{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px;color:#aeb9c9;font-size:11px}
             .dpmax-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
             .dpmax-date{color:#dce5f2;font-variant-numeric:tabular-nums}
+            .dpmax-inquiry-date-input[aria-invalid="true"]{border-color:#ef4444!important;box-shadow:0 0 0 2px #ef444455!important;color:#fecaca!important;background:#2a171b!important}
+            .dpmax-inquiry-date-input.dp-date-shake{animation:dpmax-date-shake .32s ease-in-out}
+            @keyframes dpmax-date-shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+            @media(prefers-reduced-motion:reduce){.dpmax-inquiry-date-input.dp-date-shake{animation:none}}
             .dpmax-copy{padding:6px 10px;color:#fff;background:#315fba;border:0;border-radius:6px;cursor:pointer;font-size:11px;font-weight:600}
             .dpmax-copy.dp-copied{background:#18794e}
             .dpmax-empty{padding:25px 12px;text-align:center;color:#9eabbc}
@@ -2215,7 +2219,13 @@
             const parsed = parseInquiryCutoffDate(cutoffInput.value);
             if (!parsed.valid) {
                 cutoffInput.setAttribute('aria-invalid','true');
-                dateHelp.textContent = 'Enter a valid date like 04/25/2026.';
+                dateHelp.textContent = /^\d{2}/.test(cutoffInput.value) && Number(cutoffInput.value.slice(0,2)) > 12
+                    ? 'Invalid month. Enter a month from 01 to 12.'
+                    : 'Enter a valid date like 04/25/2026.';
+                cutoffInput.classList.remove('dp-date-shake');
+                void cutoffInput.offsetWidth;
+                cutoffInput.classList.add('dp-date-shake');
+                window.setTimeout(() => cutoffInput.classList.remove('dp-date-shake'), 380);
                 return false;
             }
             cutoffInput.removeAttribute('aria-invalid');
@@ -2240,19 +2250,14 @@
             let digits = cutoffInput.value.replace(/\D/g,'').slice(0,8);
             let cursorDigitCount = digitsBeforeCursor;
 
-            // If a two-digit month is above 12, read it as a one-digit month
-            // followed by a one-digit day (e.g. 99 becomes 09/09).
-            if (digits.length >= 2) {
-                const month = Number(digits.slice(0,2));
-                if (month > 12 && Number(digits[0]) >= 1) {
-                    digits = '0' + digits[0] + '0' + digits[1] + digits.slice(2);
-                    if (cursorDigitCount >= 2) cursorDigitCount += 2;
-                } else if (month === 0) {
-                    digits = digits.slice(0,1);
-                    cursorDigitCount = Math.min(cursorDigitCount,1);
-                }
+            // A month above 12 is invalid. Keep the user's digits visible and
+            // flag the field instead of silently reinterpreting them as a day.
+            const monthInvalid = digits.length >= 2 && Number(digits.slice(0,2)) > 12;
+            if (digits.length >= 2 && Number(digits.slice(0,2)) === 0) {
+                digits = digits.slice(0,1);
+                cursorDigitCount = Math.min(cursorDigitCount,1);
             }
-            if (digits.length >= 4) {
+            if (digits.length >= 4 && !monthInvalid) {
                 const month = Number(digits.slice(0,2));
                 const day = Number(digits.slice(2,4));
                 const yearText = digits.slice(4,8);
@@ -2277,8 +2282,18 @@
                     ? cursorDigitCount + 1
                     : cursorDigitCount + 2;
             cutoffInput.setSelectionRange(nextCursor,nextCursor);
-            cutoffInput.removeAttribute('aria-invalid');
-            dateHelp.textContent = 'Enter MM/DD/YYYY, or choose a date. Leave blank to include all dates.';
+            if (monthInvalid) {
+                cutoffInput.setAttribute('aria-invalid','true');
+                cutoffInput.classList.remove('dp-date-shake');
+                void cutoffInput.offsetWidth;
+                cutoffInput.classList.add('dp-date-shake');
+                window.setTimeout(() => cutoffInput.classList.remove('dp-date-shake'), 380);
+                dateHelp.textContent = 'Invalid month. Enter a month from 01 to 12.';
+            } else {
+                cutoffInput.removeAttribute('aria-invalid');
+                cutoffInput.classList.remove('dp-date-shake');
+                dateHelp.textContent = 'Enter MM/DD/YYYY, or choose a date. Leave blank to include all dates.';
+            }
         });
         nativeDateInput.addEventListener('change',() => {
             inquiryExcludeFromDate = nativeDateInput.value || '';
