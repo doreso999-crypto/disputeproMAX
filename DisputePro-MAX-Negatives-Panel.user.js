@@ -2404,8 +2404,6 @@
             renderInquiries(latestInquiries);
         } else if (activeView === 'open') {
             renderOpenAccounts();
-        } else if (activeView === 'changes') {
-            renderMfsnComparison();
         } else if (Array.isArray(latestNegativeAccounts)) {
             renderNegativeAccounts(latestNegativeAccounts);
         } else if (!list.children.length) {
