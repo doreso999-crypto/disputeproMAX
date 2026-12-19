@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.45
+// @version      1.9.46
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -621,7 +621,7 @@
             .dpmax-inquiry-date-native{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:0;bottom:0}
             .dpmax-inquiry-date-help{display:block;grid-column:1/-1;height:14px;min-height:14px;max-height:14px;margin:0;overflow:hidden;color:#8498b0;font-size:10px;font-weight:450;line-height:14px;white-space:nowrap}
             .dpmax-inquiry-sort{position:relative;display:flex;align-items:center;gap:7px;flex-wrap:nowrap;justify-self:end;align-self:start;white-space:nowrap;color:#9eafc4;font-size:10px}
-            .dpmax-inquiry-sort-button{box-sizing:border-box;flex:0 0 154px;width:154px;min-width:154px;padding:7px 11px;border:1px solid #46566c;border-radius:6px;background:#202b3a;color:#e5edf8;font:650 11px system-ui;cursor:pointer}
+            .dpmax-inquiry-sort-button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:0 0 154px;width:154px;min-width:154px;height:36px;min-height:36px;padding:0 11px;border:1px solid #3c5068;border-radius:9px;background:#202e40;color:#dce8f6;font:600 12px system-ui;cursor:pointer}
             .dpmax-inquiry-sort-button:hover,.dpmax-inquiry-sort-button[aria-expanded="true"]{background:#2a3a4e;border-color:#7188a5}
             .dpmax-inquiry-sort-menu{position:absolute;z-index:20;right:0;top:calc(100% + 5px);min-width:180px;padding:5px;background:#1b2635;border:1px solid #46566c;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
             .dpmax-inquiry-sort-menu[hidden]{display:none}
