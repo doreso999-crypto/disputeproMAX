@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.68
+// @version      1.9.69
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -1368,7 +1368,7 @@
             #dpmax-launcher{position:fixed!important;display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;z-index:2147483647!important;right:22px!important;bottom:22px!important;left:auto!important;top:auto!important;min-width:76px!important;min-height:44px!important}
             #dpmax-api-modal .dpmax-api-empty{background:#FAF0E4;color:#335B63}
 
-            /* v1.9.68 — warm forest / walnut dark theme; keep every primary surface dark. */
+            /* v1.9.69 — warm forest / walnut dark theme; keep every primary surface dark. */
             #dpmax-panel{
                 --dp-bg:#202923;--dp-surface:#2b372f;--dp-paper:#303d34;--dp-paper-alt:#39483d;
                 --dp-line:#4b5b4d;--dp-line-soft:#405044;--dp-ink:#eee7d9;--dp-muted:#b9b29f;
@@ -1575,6 +1575,161 @@
             #dpmax-panel[data-theme="light"] #dpmax-settings-popover button{background:#e1e9df;color:#405443;border-color:#cbd7c9}
             #dpmax-panel[data-theme="light"] #dpmax-settings-popover button[aria-pressed="true"]{background:#536d59;color:#fff;border-color:#536d59}
 
+            /* v1.9.69 — neutral monochrome dark theme and clean white/blue light theme. */
+            #dpmax-panel{
+                --dp-bg:#111315;--dp-surface:#1a1d20;--dp-paper:#202428;--dp-paper-alt:#272c31;
+                --dp-line:#363c42;--dp-line-soft:#2b3035;--dp-ink:#e7e9ec;--dp-muted:#a0a7af;
+                --dp-accent:#aeb5bd;--dp-accent-hover:#c4cbd2;--dp-accent-soft:#30363c;
+                --dp-positive:#a7c5ad;--dp-positive-bg:#202b24;
+                --dp-warning:#d7c18b;--dp-warning-bg:#302b20;
+                --dp-negative:#d9a2a2;--dp-negative-bg:#302326;
+                background:var(--dp-bg)!important;color:var(--dp-ink)!important;border-color:var(--dp-line)!important
+            }
+            #dpmax-panel #dpmax-head,#dpmax-panel #dpmax-tools,#dpmax-panel #dpmax-counts,#dpmax-panel #dpmax-tabs,#dpmax-panel #dpmax-foot{background:#191c1f!important;border-color:#363c42!important;color:#e7e9ec!important}
+            #dpmax-panel #dpmax-summary,#dpmax-panel #dpmax-list{background:#111315!important;color:#a0a7af!important}
+            #dpmax-panel .dpmax-brand-mark{background:#d1d5db!important;color:#171a1d!important}
+            #dpmax-panel .dpmax-brand-name,#dpmax-panel .dpmax-simple-name,#dpmax-panel .dpmax-name{color:#e7e9ec!important}
+            #dpmax-panel .dpmax-brand-name span{color:#aeb5bd!important}
+            #dpmax-panel .dpmax-version{background:#30363c!important;color:#d8dde3!important}
+            #dpmax-panel #dpmax-close{color:#d8dde3!important}
+            #dpmax-panel #dpmax-close:hover{background:#30363c!important;color:#fff!important}
+            #dpmax-panel #dpmax-search,#dpmax-panel .dpmax-inquiry-date-input{background:#15181b!important;border:1px solid #41484f!important;color:#e7e9ec!important}
+            #dpmax-panel #dpmax-search::placeholder,#dpmax-panel .dpmax-inquiry-date-input::placeholder{color:#858d96!important}
+            #dpmax-panel #dpmax-search:focus,#dpmax-panel .dpmax-inquiry-date-input:focus{border-color:#9ca3af!important;outline:2px solid #9ca3af33!important}
+            #dpmax-panel #dpmax-copy-table,#dpmax-panel #dpmax-api-table{background:#d1d5db!important;color:#171a1d!important;border:1px solid #d1d5db!important}
+            #dpmax-panel #dpmax-copy-table:hover,#dpmax-panel #dpmax-api-table:hover{background:#f3f4f6!important}
+            #dpmax-panel .dpmax-count-card{background:#202428!important;border:1px solid #363c42!important}
+            #dpmax-panel .dpmax-count-value{color:#f3f4f6!important}
+            #dpmax-panel .dpmax-count-label,#dpmax-panel .dpmax-meta,#dpmax-panel .dpmax-date,#dpmax-panel .dpmax-field-key{color:#a0a7af!important}
+            #dpmax-panel #dpmax-tabs::after{background:#363c42!important}
+            #dpmax-panel .dpmax-tab{color:#b7bec6!important;background:#1a1d20!important;border-color:#363c42!important}
+            #dpmax-panel .dpmax-tab:hover{background:#2a3036!important;color:#fff!important}
+            #dpmax-panel .dpmax-tab.dp-active{background:#111315!important;color:#fff!important;border-color:#505860!important;box-shadow:inset 0 -3px #c3c9d0!important}
+            #dpmax-panel .dpmax-simple-card,#dpmax-panel .dpmax-item{background:#1c2024!important;border:1px solid #30363c!important}
+            #dpmax-panel .dpmax-simple-card:hover,#dpmax-panel .dpmax-item:hover{background:#252a2f!important;border-color:#4a525a!important}
+            #dpmax-panel .dpmax-simple-lines{color:#c4c9cf!important}
+            #dpmax-panel .dpmax-bureau{background:#30363c!important;color:#e1e5e9!important}
+            #dpmax-panel .dpmax-bottom,#dpmax-panel .dpmax-field{border-color:#30363c!important}
+            #dpmax-panel .dpmax-copy,#dpmax-panel .dpmax-expand,#dpmax-panel .dpmax-inquiry-date-button,#dpmax-panel .dpmax-inquiry-date-clear,#dpmax-panel .dpmax-inquiry-sort-button,#dpmax-panel .dpmax-inquiry-help-button{background:#2a3036!important;color:#e1e5e9!important;border:1px solid #454d55!important}
+            #dpmax-panel .dpmax-copy:hover,#dpmax-panel .dpmax-expand:hover,#dpmax-panel .dpmax-inquiry-date-button:hover,#dpmax-panel .dpmax-inquiry-date-clear:hover,#dpmax-panel .dpmax-inquiry-sort-button:hover,#dpmax-panel .dpmax-inquiry-help-button:hover{background:#394149!important;color:#fff!important}
+            #dpmax-panel .dpmax-copy.dp-copied{background:#26352b!important;color:#c6e2cd!important}
+            #dpmax-panel .dpmax-fields,#dpmax-panel .dpmax-empty{background:#191c1f!important;color:#a0a7af!important}
+            #dpmax-panel .dpmax-field-value{color:#e1e5e9!important}
+            #dpmax-panel .dpmax-inquiry-section-title,#dpmax-panel .dpmax-simple-name.dpmax-section-title{color:#d1d5db!important}
+            #dpmax-panel .dpmax-inquiry-counts{background:#202428!important;color:#c4c9cf!important}
+            #dpmax-panel .dpmax-inquiry-controls{background:#191c1f!important;border-color:#363c42!important}
+            #dpmax-panel .dpmax-inquiry-cutoff{color:#c4c9cf!important}
+            #dpmax-panel .dpmax-inquiry-help-tooltip,#dpmax-panel .dpmax-inquiry-sort-menu{border:1px solid #454d55!important;background:#202428!important;color:#e7e9ec!important}
+            #dpmax-panel .dpmax-inquiry-sort-option{color:#d8dde3!important}
+            #dpmax-panel .dpmax-inquiry-sort-option:hover{background:#30363c!important}
+            #dpmax-panel .dpmax-inquiry-sort-option[aria-checked="true"]{background:#394149!important;color:#fff!important}
+            #dpmax-panel .dpmax-inquiry-card-connected,#dpmax-panel .dpmax-open-row-positive{background:#202b24!important;border:1px solid #405a48!important;color:#c6e2cd!important}
+            #dpmax-panel .dpmax-inquiry-card-unconnected,#dpmax-panel .dpmax-open-row-negative{background:#302326!important;border:1px solid #684247!important;color:#f0caca!important}
+            #dpmax-panel .dpmax-match-connected{background:#304b39!important;color:#d7eadb!important}
+            #dpmax-panel .dpmax-match-unconnected{background:#553238!important;color:#f4d9dc!important}
+            #dpmax-panel #dpmax-foot{color:#929aa3!important}
+            #dpmax-panel button:focus-visible,#dpmax-api-modal button:focus-visible{outline:2px solid #9ca3af!important;outline-offset:3px}
+            #dpmax-panel .dpmax-inquiry-date-input[aria-invalid="true"]{border-color:#d77f86!important;background:#302326!important;color:#f0caca!important}
+            #dpmax-api-modal{background:#111315!important;color:#e7e9ec!important;border-color:#363c42!important}
+            #dpmax-api-modal header,#dpmax-api-modal #dpmax-api-status{background:#191c1f!important;border-color:#363c42!important;color:#d8dde3!important}
+            #dpmax-api-modal #dpmax-api-content{background:#111315!important}
+            #dpmax-api-modal .dpmax-api-account,#dpmax-api-modal .dpmax-diff-card{background:#1c2024!important;border-color:#363c42!important}
+            #dpmax-api-modal .dpmax-api-title,#dpmax-api-modal .dpmax-diff-card header,#dpmax-api-modal .dpmax-api-grid th{background:#2a3036!important;color:#e7e9ec!important;border-color:#454d55!important}
+            #dpmax-api-modal .dpmax-api-grid td{background:#1c2024!important;color:#d8dde3!important;border-color:#30363c!important}
+            #dpmax-api-modal .dpmax-api-grid td:first-child{background:#252a2f!important;color:#e1e5e9!important}
+            #dpmax-api-modal .dpmax-api-grid tbody tr:nth-child(even) td:not(:first-child){background:#202428!important}
+            #dpmax-api-modal .dpmax-api-grid tbody tr:hover td{background:#30363c!important}
+            #dpmax-api-modal .dpmax-diff-stat{background:#202428!important;border-color:#363c42!important}
+            #dpmax-api-modal .dpmax-diff-stat strong{color:#e7e9ec!important}
+            #dpmax-api-modal .dpmax-diff-stat span,#dpmax-api-modal .dpmax-diff-note{color:#a0a7af!important}
+            #dpmax-api-modal .dpmax-diff-note{background:#1c2024!important;border-color:#363c42!important}
+            #dpmax-api-modal #dpmax-api-compare{background:#30363c!important;color:#e7e9ec!important;border-color:#505860!important}
+            #dpmax-api-modal #dpmax-api-close{color:#d8dde3!important}
+            #dpmax-api-modal .dpmax-api-empty{background:#202428!important;color:#a0a7af!important}
+            #dpmax-launcher[data-theme="dark"]{background:#191c1f!important;color:#f3f4f6!important;border:1px solid #59616a!important;box-shadow:none!important}
+            #dpmax-launcher[data-theme="dark"]:hover{background:#30363c!important}
+            #dpmax-settings-button{background:#2a3036!important;color:#e7e9ec!important;border:1px solid #454d55!important}
+            #dpmax-settings-button:hover{background:#394149!important}
+            #dpmax-settings-popover{background:#202428!important;color:#e7e9ec!important;border:1px solid #454d55!important}
+            #dpmax-settings-popover button{background:#2a3036!important;color:#e7e9ec!important;border:1px solid #454d55!important}
+            #dpmax-settings-popover button[aria-pressed="true"]{background:#d1d5db!important;color:#171a1d!important;border-color:#d1d5db!important}
+
+            /* Light: white surfaces, restrained blue controls and selection states. */
+            #dpmax-panel[data-theme="light"]{
+                --dp-bg:#f7faff;--dp-surface:#ffffff;--dp-paper:#ffffff;--dp-paper-alt:#edf4ff;
+                --dp-line:#d6e2f1;--dp-line-soft:#e5edf7;--dp-ink:#1e293b;--dp-muted:#64748b;
+                --dp-accent:#2563eb;--dp-accent-hover:#1d4ed8;--dp-accent-soft:#dbeafe;
+                background:#f7faff!important;color:#1e293b!important;border-color:#d6e2f1!important
+            }
+            #dpmax-panel[data-theme="light"] #dpmax-head,#dpmax-panel[data-theme="light"] #dpmax-tools,#dpmax-panel[data-theme="light"] #dpmax-counts,#dpmax-panel[data-theme="light"] #dpmax-tabs,#dpmax-panel[data-theme="light"] #dpmax-foot{background:#ffffff!important;border-color:#d6e2f1!important;color:#1e293b!important}
+            #dpmax-panel[data-theme="light"] #dpmax-summary,#dpmax-panel[data-theme="light"] #dpmax-list{background:#f7faff!important;color:#64748b!important}
+            #dpmax-panel[data-theme="light"] .dpmax-brand-mark{background:#2563eb!important;color:#fff!important}
+            #dpmax-panel[data-theme="light"] .dpmax-brand-name,#dpmax-panel[data-theme="light"] .dpmax-simple-name,#dpmax-panel[data-theme="light"] .dpmax-name{color:#1e293b!important}
+            #dpmax-panel[data-theme="light"] .dpmax-brand-name span{color:#2563eb!important}
+            #dpmax-panel[data-theme="light"] .dpmax-version{background:#dbeafe!important;color:#1d4ed8!important}
+            #dpmax-panel[data-theme="light"] #dpmax-close{color:#475569!important}
+            #dpmax-panel[data-theme="light"] #dpmax-close:hover{background:#eff6ff!important;color:#1d4ed8!important}
+            #dpmax-panel[data-theme="light"] #dpmax-search,#dpmax-panel[data-theme="light"] .dpmax-inquiry-date-input{background:#fff!important;border-color:#cbd5e1!important;color:#1e293b!important}
+            #dpmax-panel[data-theme="light"] #dpmax-search::placeholder,#dpmax-panel[data-theme="light"] .dpmax-inquiry-date-input::placeholder{color:#94a3b8!important}
+            #dpmax-panel[data-theme="light"] #dpmax-search:focus,#dpmax-panel[data-theme="light"] .dpmax-inquiry-date-input:focus{border-color:#3b82f6!important;outline:2px solid #3b82f633!important}
+            #dpmax-panel[data-theme="light"] #dpmax-copy-table,#dpmax-panel[data-theme="light"] #dpmax-api-table{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
+            #dpmax-panel[data-theme="light"] #dpmax-copy-table:hover,#dpmax-panel[data-theme="light"] #dpmax-api-table:hover{background:#1d4ed8!important}
+            #dpmax-panel[data-theme="light"] .dpmax-count-card{background:#fff!important;border:1px solid #d6e2f1!important}
+            #dpmax-panel[data-theme="light"] .dpmax-count-value{color:#1e293b!important}
+            #dpmax-panel[data-theme="light"] .dpmax-count-label,#dpmax-panel[data-theme="light"] .dpmax-meta,#dpmax-panel[data-theme="light"] .dpmax-date,#dpmax-panel[data-theme="light"] .dpmax-field-key{color:#64748b!important}
+            #dpmax-panel[data-theme="light"] #dpmax-tabs::after{background:#d6e2f1!important}
+            #dpmax-panel[data-theme="light"] .dpmax-tab{background:#f1f5f9!important;color:#475569!important;border-color:#d6e2f1!important}
+            #dpmax-panel[data-theme="light"] .dpmax-tab:hover{background:#dbeafe!important;color:#1d4ed8!important}
+            #dpmax-panel[data-theme="light"] .dpmax-tab.dp-active{background:#fff!important;color:#1d4ed8!important;border-color:#bfdbfe!important;box-shadow:inset 0 -3px #2563eb!important}
+            #dpmax-panel[data-theme="light"] .dpmax-simple-card,#dpmax-panel[data-theme="light"] .dpmax-item{background:#fff!important;border:1px solid #e2e8f0!important}
+            #dpmax-panel[data-theme="light"] .dpmax-simple-card:hover,#dpmax-panel[data-theme="light"] .dpmax-item:hover{background:#f1f7ff!important;border-color:#bfdbfe!important}
+            #dpmax-panel[data-theme="light"] .dpmax-simple-lines{color:#475569!important}
+            #dpmax-panel[data-theme="light"] .dpmax-bureau{background:#dbeafe!important;color:#1d4ed8!important}
+            #dpmax-panel[data-theme="light"] .dpmax-bottom,#dpmax-panel[data-theme="light"] .dpmax-field{border-color:#e2e8f0!important}
+            #dpmax-panel[data-theme="light"] .dpmax-copy,#dpmax-panel[data-theme="light"] .dpmax-expand,#dpmax-panel[data-theme="light"] .dpmax-inquiry-date-button,#dpmax-panel[data-theme="light"] .dpmax-inquiry-date-clear,#dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-button,#dpmax-panel[data-theme="light"] .dpmax-inquiry-help-button{background:#eff6ff!important;color:#1d4ed8!important;border:1px solid #bfdbfe!important}
+            #dpmax-panel[data-theme="light"] .dpmax-copy:hover,#dpmax-panel[data-theme="light"] .dpmax-expand:hover,#dpmax-panel[data-theme="light"] .dpmax-inquiry-date-button:hover,#dpmax-panel[data-theme="light"] .dpmax-inquiry-date-clear:hover,#dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-button:hover,#dpmax-panel[data-theme="light"] .dpmax-inquiry-help-button:hover{background:#dbeafe!important}
+            #dpmax-panel[data-theme="light"] .dpmax-copy.dp-copied{background:#dcfce7!important;color:#166534!important}
+            #dpmax-panel[data-theme="light"] .dpmax-fields,#dpmax-panel[data-theme="light"] .dpmax-empty{background:#f1f5f9!important;color:#64748b!important}
+            #dpmax-panel[data-theme="light"] .dpmax-field-value{color:#1e293b!important}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-section-title,#dpmax-panel[data-theme="light"] .dpmax-simple-name.dpmax-section-title{color:#1d4ed8!important}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-counts{background:#eff6ff!important;color:#475569!important}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-controls{background:#f1f5f9!important;border-color:#d6e2f1!important}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-cutoff{color:#475569!important}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-help-tooltip,#dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-menu{background:#fff!important;color:#1e293b!important;border-color:#d6e2f1!important;box-shadow:0 8px 20px #1e3a5f18!important}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-option{color:#334155!important}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-option:hover{background:#eff6ff!important}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-option[aria-checked="true"]{background:#dbeafe!important;color:#1d4ed8!important}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-card-connected,#dpmax-panel[data-theme="light"] .dpmax-open-row-positive{background:#ecfdf3!important;border:1px solid #bbf7d0!important;color:#166534!important}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-card-unconnected,#dpmax-panel[data-theme="light"] .dpmax-open-row-negative{background:#fff1f2!important;border:1px solid #fecdd3!important;color:#9f1239!important}
+            #dpmax-panel[data-theme="light"] .dpmax-match-connected{background:#dcfce7!important;color:#166534!important}
+            #dpmax-panel[data-theme="light"] .dpmax-match-unconnected{background:#ffe4e6!important;color:#9f1239!important}
+            #dpmax-panel[data-theme="light"] #dpmax-foot{color:#64748b!important}
+            #dpmax-panel[data-theme="light"] button:focus-visible,#dpmax-panel[data-theme="light"] input:focus-visible{outline-color:#3b82f6!important}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-date-input[aria-invalid="true"]{border-color:#dc2626!important;background:#fef2f2!important;color:#991b1b!important}
+            #dpmax-api-modal[data-theme="light"]{background:#f7faff!important;color:#1e293b!important;border-color:#d6e2f1!important}
+            #dpmax-api-modal[data-theme="light"] header,#dpmax-api-modal[data-theme="light"] #dpmax-api-status{background:#fff!important;border-color:#d6e2f1!important;color:#334155!important}
+            #dpmax-api-modal[data-theme="light"] #dpmax-api-content{background:#f7faff!important}
+            #dpmax-api-modal[data-theme="light"] .dpmax-api-account,#dpmax-api-modal[data-theme="light"] .dpmax-diff-card{background:#fff!important;border-color:#d6e2f1!important}
+            #dpmax-api-modal[data-theme="light"] .dpmax-api-title,#dpmax-api-modal[data-theme="light"] .dpmax-diff-card header,#dpmax-api-modal[data-theme="light"] .dpmax-api-grid th{background:#eff6ff!important;color:#1e40af!important;border-color:#d6e2f1!important}
+            #dpmax-api-modal[data-theme="light"] .dpmax-api-grid td{background:#fff!important;color:#334155!important;border-color:#e2e8f0!important}
+            #dpmax-api-modal[data-theme="light"] .dpmax-api-grid td:first-child{background:#f1f5f9!important;color:#334155!important}
+            #dpmax-api-modal[data-theme="light"] .dpmax-api-grid tbody tr:nth-child(even) td:not(:first-child){background:#f8fbff!important}
+            #dpmax-api-modal[data-theme="light"] .dpmax-api-grid tbody tr:hover td{background:#eff6ff!important}
+            #dpmax-api-modal[data-theme="light"] .dpmax-diff-stat{background:#eff6ff!important;border-color:#d6e2f1!important}
+            #dpmax-api-modal[data-theme="light"] .dpmax-diff-stat strong{color:#1e293b!important}
+            #dpmax-api-modal[data-theme="light"] .dpmax-diff-stat span,#dpmax-api-modal[data-theme="light"] .dpmax-diff-note{color:#64748b!important}
+            #dpmax-api-modal[data-theme="light"] .dpmax-diff-note{background:#f1f5f9!important;border-color:#d6e2f1!important}
+            #dpmax-api-modal[data-theme="light"] #dpmax-api-compare{background:#eff6ff!important;color:#1d4ed8!important;border-color:#bfdbfe!important}
+            #dpmax-api-modal[data-theme="light"] #dpmax-api-close{color:#475569!important}
+            #dpmax-api-modal[data-theme="light"] .dpmax-api-empty{background:#f1f5f9!important;color:#64748b!important}
+            #dpmax-launcher[data-theme="light"]{background:#2563eb!important;color:#fff!important;border:1px solid #1d4ed8!important;box-shadow:none!important}
+            #dpmax-launcher[data-theme="light"]:hover{background:#1d4ed8!important}
+            #dpmax-panel[data-theme="light"] #dpmax-settings-button{background:#eff6ff!important;color:#1d4ed8!important;border-color:#bfdbfe!important}
+            #dpmax-panel[data-theme="light"] #dpmax-settings-popover{background:#fff!important;color:#1e293b!important;border-color:#d6e2f1!important}
+            #dpmax-panel[data-theme="light"] #dpmax-settings-popover button{background:#eff6ff!important;color:#1d4ed8!important;border-color:#bfdbfe!important}
+            #dpmax-panel[data-theme="light"] #dpmax-settings-popover button[aria-pressed="true"]{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
+
+
         `;
         document.documentElement.appendChild(style);
 
@@ -1652,7 +1807,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong><span class="dpmax-brand-mark" aria-hidden="true">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.68</span></strong><div style="display:flex;align-items:center;gap:7px"><button id="dpmax-settings-button" type="button" aria-expanded="false">Settings</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div><div id="dpmax-settings-popover" role="group" aria-label="Appearance settings"><strong>Appearance</strong><div class="dpmax-theme-choice"><button type="button" data-theme-choice="dark" aria-pressed="true">Dark</button><button type="button" data-theme-choice="light" aria-pressed="false">Light</button></div></div></div>
+            <div id="dpmax-head"><strong><span class="dpmax-brand-mark" aria-hidden="true">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.69</span></strong><div style="display:flex;align-items:center;gap:7px"><button id="dpmax-settings-button" type="button" aria-expanded="false">Settings</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div><div id="dpmax-settings-popover" role="group" aria-label="Appearance settings"><strong>Appearance</strong><div class="dpmax-theme-choice"><button type="button" data-theme-choice="dark" aria-pressed="true">Dark</button><button type="button" data-theme-choice="light" aria-pressed="false">Light</button></div></div></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" aria-label="Search current view" placeholder="Search names, accounts, bureaus…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
