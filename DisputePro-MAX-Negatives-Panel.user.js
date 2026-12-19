@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.63
+// @version      1.9.64
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -1276,43 +1276,43 @@
             #dpmax-launcher:hover{background:#43573b;box-shadow:none}
             #dpmax-api-modal .dpmax-api-empty{background:#eee6d6;color:#685b49}
 
-            /* v1.9.63 — balanced palette distribution: 40% peach, 20% each remaining color */
+            /* v1.9.64 — 40% deep teal, 20% peach, 20% cream, 20% muted turquoise */
             #dpmax-panel{
-                --dp-bg:#F9A86F;--dp-surface:#5CA299;--dp-paper:#FAF0E4;--dp-paper-alt:#fbe0ca;
-                --dp-line:rgba(51,91,99,.22);--dp-line-soft:rgba(51,91,99,.14);--dp-ink:#335B63;--dp-muted:#335B63;
-                --dp-accent:#335B63;--dp-accent-hover:#274950;--dp-accent-soft:#5CA299;
+                --dp-bg:#335B63;--dp-surface:#FAF0E4;--dp-paper:#FAF0E4;--dp-paper-alt:#f9dfc8;
+                --dp-line:rgba(250,240,228,.28);--dp-line-soft:rgba(51,91,99,.16);--dp-ink:#FAF0E4;--dp-muted:#FAF0E4;
+                --dp-accent:#F9A86F;--dp-accent-hover:#ef965d;--dp-accent-soft:#5CA299;
                 --dp-positive:#335B63;--dp-positive-bg:#5CA299;
-                --dp-warning:#704b32;--dp-warning-bg:#fbe0ca;
+                --dp-warning:#704b32;--dp-warning-bg:#f9dfc8;
                 --dp-negative:#81483b;--dp-negative-bg:#f3dfd8;
                 background:var(--dp-bg);color:var(--dp-ink);border-color:var(--dp-line)
             }
-            #dpmax-head,#dpmax-tools,#dpmax-counts,#dpmax-tabs,#dpmax-foot{background:#F9A86F;border-color:var(--dp-line)}
+            #dpmax-head,#dpmax-tools,#dpmax-counts,#dpmax-tabs,#dpmax-foot{background:#335B63;border-color:rgba(250,240,228,.28)}
             #dpmax-summary,#dpmax-list{background:#FAF0E4;color:#335B63}
             #dpmax-head{border-bottom:1px solid var(--dp-line)}
-            .dpmax-brand-mark{background:#335B63;color:#FAF0E4}
+            .dpmax-brand-mark{background:#F9A86F;color:#335B63}
             .dpmax-brand-name,.dpmax-simple-name,.dpmax-name{color:#335B63}
-            .dpmax-brand-name span{color:#335B63}
+            .dpmax-brand-name span{color:#FAF0E4}
             .dpmax-version{background:#5CA299;color:#335B63}
-            #dpmax-close,#dpmax-api-close{color:#335B63}
+            #dpmax-close,#dpmax-api-close{color:#FAF0E4}
             #dpmax-close:hover,#dpmax-api-close:hover{background:#5CA299;color:#335B63}
-            #dpmax-search{background:#FAF0E4;border:1px solid var(--dp-line);color:#335B63}
+            #dpmax-search{background:#FAF0E4;border:1px solid rgba(51,91,99,.25);color:#335B63}
             #dpmax-search::placeholder{color:#55777a}
-            #dpmax-search:focus{border-color:#335B63;background:#FAF0E4;outline:2px solid rgba(51,91,99,.18)}
-            #dpmax-copy-table,#dpmax-api-table{background:#5CA299;color:#335B63;border:0}
-            #dpmax-copy-table{background:#335B63;color:#FAF0E4}
-            #dpmax-copy-table:hover{background:#274950}
+            #dpmax-search:focus{border-color:#5CA299;background:#FAF0E4;outline:2px solid rgba(92,162,153,.3)}
+            #dpmax-copy-table,#dpmax-api-table{background:#F9A86F;color:#335B63;border:0}
+            #dpmax-copy-table{background:#F9A86F;color:#335B63}
+            #dpmax-copy-table:hover{background:#ef965d}
             #dpmax-api-table:hover{background:#4b9189;color:#FAF0E4}
             .dpmax-count-card,.dpmax-count-card:nth-child(1),.dpmax-count-card:nth-child(2),.dpmax-count-card:nth-child(3),.dpmax-count-card:nth-child(4){
-                background:#5CA299;border:0;border-radius:10px
+                background:#F9A86F;border:0;border-radius:10px
             }
             .dpmax-count-value{color:#335B63}
             .dpmax-count-label,.dpmax-meta,.dpmax-date,.dpmax-field-key{color:#335B63}
-            #dpmax-tabs::after{background:rgba(51,91,99,.25)}
-            .dpmax-tab{color:#335B63}
+            #dpmax-tabs::after{background:rgba(250,240,228,.3)}
+            .dpmax-tab{color:#FAF0E4}
             .dpmax-tab:hover{background:#5CA299;color:#335B63}
-            .dpmax-tab.dp-active{background:#FAF0E4;color:#335B63;box-shadow:inset 0 -3px #335B63!important}
+            .dpmax-tab.dp-active{background:#FAF0E4;color:#335B63;box-shadow:inset 0 -3px #F9A86F!important}
             .dpmax-simple-card,.dpmax-item{border-color:var(--dp-line-soft)}
-            .dpmax-simple-card:hover,.dpmax-item:hover{background:#fbe0ca;border-color:var(--dp-line-soft)}
+            .dpmax-simple-card:hover,.dpmax-item:hover{background:#f9dfc8;border-color:var(--dp-line-soft)}
             .dpmax-simple-lines{color:#335B63}
             .dpmax-bureau{background:#335B63;color:#FAF0E4}
             .dpmax-bottom,.dpmax-field{border-color:var(--dp-line)}
@@ -1322,7 +1322,7 @@
             .dpmax-fields,.dpmax-empty{background:#FAF0E4;color:#335B63}
             .dpmax-field-value{color:#335B63}
             .dpmax-inquiry-section-title,.dpmax-simple-name.dpmax-section-title{color:#335B63}
-            .dpmax-inquiry-counts{background:#5CA299;color:#335B63}
+            .dpmax-inquiry-counts{background:#F9A86F;color:#335B63}
             .dpmax-inquiry-controls{border-color:var(--dp-line)}
             .dpmax-inquiry-cutoff{color:#335B63}
             .dpmax-inquiry-date-input{background:#FAF0E4;border-color:rgba(51,91,99,.35);color:#335B63}
@@ -1334,7 +1334,7 @@
             .dpmax-inquiry-help-button:hover,.dpmax-inquiry-help-button:focus-visible,.dpmax-inquiry-help-wrap[data-open="true"] .dpmax-inquiry-help-button{background:#4b9189;color:#FAF0E4}
             .dpmax-inquiry-help-tooltip,.dpmax-inquiry-sort-menu{border:1px solid var(--dp-line);background:#FAF0E4;color:#335B63;box-shadow:none!important}
             .dpmax-inquiry-sort-option{color:#335B63}
-            .dpmax-inquiry-sort-option:hover{background:#fbe0ca}
+            .dpmax-inquiry-sort-option:hover{background:#f9dfc8}
             .dpmax-inquiry-sort-option[aria-checked="true"]{background:#5CA299;color:#335B63}
             .dpmax-inquiry-card-connected{background:#5CA299!important;border:0!important;border-bottom:1px solid rgba(51,91,99,.22)!important}
             .dpmax-inquiry-card-unconnected{background:var(--dp-negative-bg)!important;border:0!important;border-bottom:1px solid #e7cfc7!important}
@@ -1342,78 +1342,29 @@
             .dpmax-match-unconnected{background:#e9d5ca;color:#81483b}
             .dpmax-open-row-positive{background:#5CA299;border-color:rgba(51,91,99,.22);color:#335B63}
             .dpmax-open-row-negative{background:var(--dp-negative-bg);border-color:#e7cfc7;color:#81483b}
-            #dpmax-foot{border-top:1px solid var(--dp-line);color:#335B63}
-            #dpmax-api-modal{background:#F9A86F;color:#335B63;border-color:var(--dp-line)}
-            #dpmax-api-modal header,#dpmax-api-status{background:#335B63;border-color:var(--dp-line);color:#FAF0E4}
-            #dpmax-api-content{background:#F9A86F}
+            #dpmax-foot{border-top:1px solid var(--dp-line);color:#FAF0E4}
+            #dpmax-api-modal{background:#335B63;color:#FAF0E4;border-color:var(--dp-line)}
+            #dpmax-api-modal header,#dpmax-api-status{background:#274950;border-color:var(--dp-line);color:#FAF0E4}
+            #dpmax-api-content{background:#335B63}
             .dpmax-api-account,.dpmax-diff-card{background:#5CA299;border-color:var(--dp-line)}
-            .dpmax-api-title,.dpmax-diff-card header,.dpmax-api-grid th{background:#335B63!important;color:#FAF0E4!important;border-color:var(--dp-line)!important}
+            .dpmax-api-title,.dpmax-diff-card header,.dpmax-api-grid th{background:#274950!important;color:#FAF0E4!important;border-color:var(--dp-line)!important}
             .dpmax-api-grid{background:#FAF0E4;border:0}
             .dpmax-api-grid td{background:#FAF0E4!important;color:#335B63;border-color:var(--dp-line-soft)!important}
             .dpmax-api-grid td:first-child{background:#5CA299!important;color:#335B63!important}
-            .dpmax-api-grid tbody tr:nth-child(even) td:not(:first-child){background:#fbe0ca!important}
+            .dpmax-api-grid tbody tr:nth-child(even) td:not(:first-child){background:#f9dfc8!important}
             .dpmax-api-grid tbody tr:hover td{background:#f5d0b2!important}
-            .dpmax-diff-stat{background:#5CA299;border:0}
+            .dpmax-diff-stat{background:#F9A86F;border:0}
             .dpmax-diff-stat strong{color:#335B63}
             .dpmax-diff-stat span,.dpmax-diff-note{color:#335B63}
             .dpmax-diff-note{background:#FAF0E4;border:0}
-            #dpmax-api-compare{background:#335B63;color:#FAF0E4;border:0}
-            #dpmax-api-compare:hover{background:#274950}
-            #dpmax-panel button:focus-visible,#dpmax-api-modal button:focus-visible{outline:2px solid #335B63;outline-offset:3px}
-            #dpmax-panel input:focus-visible{outline:2px solid #335B63;outline-offset:1px}
+            #dpmax-api-compare{background:#F9A86F;color:#335B63;border:0}
+            #dpmax-api-compare:hover{background:#ef965d}
+            #dpmax-panel button:focus-visible,#dpmax-api-modal button:focus-visible{outline:2px solid #F9A86F;outline-offset:3px}
+            #dpmax-panel input:focus-visible{outline:2px solid #5CA299;outline-offset:1px}
             .dpmax-inquiry-date-input[aria-invalid="true"]{border-color:#a94f45!important;background:#f3e2dc!important;color:#793f39!important;box-shadow:none!important}
             #dpmax-launcher{background:#335B63;color:#FAF0E4;border:1px solid #274950;box-shadow:none}
             #dpmax-launcher:hover{background:#274950;box-shadow:none}
             #dpmax-api-modal .dpmax-api-empty{background:#FAF0E4;color:#335B63}
-`;
-        document.documentElement.appendChild(style);
-
-        const launcher = document.createElement('button');
-        launcher.id = 'dpmax-launcher';
-        launcher.type = 'button';
-        launcher.textContent = 'DP MAX';
-        launcher.addEventListener('click', () => {
-            const opening = !panel.classList.contains('dp-open');
-            panel.classList.toggle('dp-open', opening);
-            backdrop.classList.toggle('dp-visible', opening);
-            if (opening) loadNegativeItems();
-        });
-
-        const backdrop = document.createElement('div');
-        backdrop.id = 'dpmax-backdrop';
-        backdrop.addEventListener('click', () => {
-            const apiModal = document.getElementById('dpmax-api-modal');
-            if (apiModal.classList.contains('dp-visible')) apiModal.classList.remove('dp-visible');
-            else {
-                panel.classList.remove('dp-open');
-                backdrop.classList.remove('dp-visible');
-            }
-        });
-
-        panel = document.createElement('section');
-        panel.id = 'dpmax-panel';
-        panel.innerHTML = `
-            <div id="dpmax-head"><strong><span class="dpmax-brand-mark" aria-hidden="true">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.59</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
-            <div id="dpmax-tools">
-                <input id="dpmax-search" type="search" aria-label="Search current view" placeholder="Search names, accounts, bureaus…">
-                <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
-                <button id="dpmax-api-table" type="button">Raw Data</button>
-            </div>
-            <div id="dpmax-counts" aria-live="polite">
-                <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-account-count">—</span><span class="dpmax-count-label">Negative Accounts</span></div>
-                <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-item-count">—</span><span class="dpmax-count-label">Negative Items</span></div>
-                <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-inquiry-count">—</span><span class="dpmax-count-label">Inquiries</span></div>
-            </div>
-            <div id="dpmax-tabs" role="tablist" aria-label="Data categories">
-                <button class="dpmax-tab dp-active" id="dpmax-tab-negatives" type="button" role="tab" aria-selected="true">Negatives</button>
-                <button class="dpmax-tab" id="dpmax-tab-inquiries" type="button" role="tab" aria-selected="false">Inquiries</button>
-                <button class="dpmax-tab" id="dpmax-tab-new-hard-inquiries" type="button" role="tab" aria-selected="false">New Hard Inquiries</button>
-                <button class="dpmax-tab" id="dpmax-tab-new-negative-items" type="button" role="tab" aria-selected="false">New Negative Items</button>
-                <button class="dpmax-tab" id="dpmax-tab-open" type="button" role="tab" aria-selected="false">Open Accounts</button>
-            </div>
-            <div id="dpmax-summary">Waiting for API responses…</div>
-            <div id="dpmax-list" aria-live="polite"><div class="dpmax-empty">Opening the panel loads the latest negative accounts automatically.</div></div>
-
         `;
         const apiModal = document.createElement('section');
         apiModal.id = 'dpmax-api-modal';
