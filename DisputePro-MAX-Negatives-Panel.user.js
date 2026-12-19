@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.64
+// @version      1.9.65
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -1364,6 +1364,8 @@
             .dpmax-inquiry-date-input[aria-invalid="true"]{border-color:#a94f45!important;background:#f3e2dc!important;color:#793f39!important;box-shadow:none!important}
             #dpmax-launcher{background:#335B63;color:#FAF0E4;border:1px solid #274950;box-shadow:none}
             #dpmax-launcher:hover{background:#274950;box-shadow:none}
+            /* Keep the launcher above the backdrop and page overlays. */
+            #dpmax-launcher{position:fixed!important;display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;z-index:2147483647!important;right:22px!important;bottom:22px!important;left:auto!important;top:auto!important;min-width:76px!important;min-height:44px!important}
             #dpmax-api-modal .dpmax-api-empty{background:#FAF0E4;color:#335B63}
         `;
         const apiModal = document.createElement('section');
