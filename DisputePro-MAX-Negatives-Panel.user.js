@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.54
+// @version      1.9.55
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -605,7 +605,7 @@
             .dpmax-api-grid td:first-child{background:#202c3b;color:#d3dfed}
             .dpmax-api-grid tbody tr:nth-child(even) td:first-child{background:#29384a}
             .dpmax-inquiry-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:16px;row-gap:0;flex-wrap:nowrap;min-width:560px;box-sizing:border-box;margin:10px 0 16px;padding:14px 16px;background:linear-gradient(145deg,#192536,#141e2b);border:1px solid #34465d;border-radius:13px;box-shadow:0 5px 18px rgba(0,0,0,.14)}
-            .dpmax-inquiry-controls-flat{margin:10px 0 16px;padding:12px 0 0;background:none;border:0;border-top:1px solid #34465d;border-radius:0;box-shadow:none}
+            .dpmax-inquiry-controls-flat{margin:10px 0 16px;padding:12px 0 0;background:none;border:0;border-radius:0;box-shadow:none}
             .dpmax-inquiry-cutoff{display:grid;grid-template-columns:max-content;grid-template-rows:auto 14px;align-items:center;justify-content:start;justify-items:start;column-gap:10px;row-gap:4px;min-width:0;white-space:nowrap;color:#dce7f5;font-size:12px;font-weight:650}
             .dpmax-inquiry-date-wrap{display:flex;align-items:center;justify-self:start;margin:0;gap:7px;position:relative;flex-wrap:nowrap;white-space:nowrap}
             .dpmax-inquiry-date-input{box-sizing:border-box;flex:0 0 142px;width:142px;min-width:142px;min-height:36px;padding:8px 11px;color:#f2f6fc;background:#0e1723;border:1px solid #42566f;border-radius:9px;font:13px system-ui;letter-spacing:.2px;outline:none;transition:border-color .15s,box-shadow .15s}
@@ -669,7 +669,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.54</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.55</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
