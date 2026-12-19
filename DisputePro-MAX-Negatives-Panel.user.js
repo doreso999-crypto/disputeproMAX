@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.58
+// @version      1.9.59
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -643,7 +643,7 @@
             @media(prefers-reduced-motion:reduce){#dpmax-backdrop{transition:none}}
 
 
-            /* v1.9.58 — cohesive production UI system */
+            /* v1.9.59 — cohesive production UI system */
             :root{color-scheme:dark}
             #dpmax-launcher{width:88px;height:42px;border:1px solid #5d8d9b;background:linear-gradient(135deg,#173746,#24596a);background-size:100% 100%;color:#e9fbff;font:750 12px/1 system-ui,sans-serif;letter-spacing:.08em;box-shadow:0 8px 24px rgba(2,10,18,.38),inset 0 1px rgba(255,255,255,.08);animation:none;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
             #dpmax-launcher:hover{transform:translateY(-2px);border-color:#83b9c3;box-shadow:0 12px 30px rgba(2,10,18,.48),0 0 0 3px rgba(85,164,177,.12)}
@@ -761,7 +761,7 @@
                 #dpmax-launcher,#dpmax-copy-table,#dpmax-api-table,.dpmax-simple-card,.dpmax-item{transition:none}
             }
 
-            /* v1.9.58 — warm, quiet planner-style application */
+            /* v1.9.59 — warm, quiet planner-style application */
             #dpmax-launcher{width:88px;height:42px;border:1px solid #718675;border-radius:12px;background:#687d6b;color:#fffdf7;font:650 12px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.035em;box-shadow:0 5px 14px rgba(52,65,49,.18);animation:none;transition:background .16s,box-shadow .16s,transform .16s}
             #dpmax-launcher:hover{background:#596f5d;border-color:#596f5d;transform:translateY(-1px);box-shadow:0 7px 18px rgba(52,65,49,.22)}
             #dpmax-panel{width:min(940px,calc(100vw - 36px));height:min(900px,91vh);max-height:91vh;border:1px solid #e4dfd4;border-radius:16px;background:#f7f6f1;color:#343b34;box-shadow:0 24px 70px rgba(49,48,39,.22);font:13px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -890,7 +890,7 @@
                 #dpmax-launcher,#dpmax-copy-table,#dpmax-api-table,.dpmax-simple-card,.dpmax-item,#dpmax-backdrop{transition:none}
             }
 
-            /* v1.9.58 — cozy gray, editorial planner system; flat surfaces and deliberate spacing */
+            /* v1.9.59 — cozy gray, editorial planner system; flat surfaces and deliberate spacing */
             #dpmax-panel{
                 --dp-bg:#e9e8e3;--dp-surface:#f2f1ec;--dp-paper:#f8f7f3;--dp-paper-alt:#eeede7;
                 --dp-line:#ddddd5;--dp-line-soft:#e5e4dc;--dp-ink:#414541;--dp-muted:#85877f;
@@ -1083,6 +1083,108 @@
             @media(prefers-reduced-motion:reduce){
                 #dpmax-launcher,#dpmax-copy-table,#dpmax-api-table,.dpmax-simple-card,.dpmax-item,#dpmax-backdrop{transition:none}
             }
+
+            /* v1.9.59 — restrained neutral-gray system with a single accessible accent */
+            #dpmax-panel{
+                --dp-bg:#f0f2f0;--dp-surface:#f8f9f7;--dp-paper:#fbfcfa;--dp-paper-alt:#e9ede9;
+                --dp-line:#d9dfda;--dp-line-soft:#e5e9e5;--dp-ink:#2f3833;--dp-muted:#5f6a63;
+                --dp-accent:#49675a;--dp-accent-hover:#3e5a4e;--dp-accent-soft:#e5ece7;
+                --dp-positive:#42634d;--dp-positive-bg:#e8efe9;
+                --dp-warning:#805f35;--dp-warning-bg:#f3eee4;
+                --dp-negative:#874f48;--dp-negative-bg:#f3eae8;
+                background:var(--dp-bg);color:var(--dp-ink);border-color:var(--dp-line)
+            }
+            #dpmax-panel *,#dpmax-api-modal *{text-shadow:none!important}
+            #dpmax-head,#dpmax-tools,#dpmax-counts,#dpmax-tabs,#dpmax-foot{background:var(--dp-bg);border-color:var(--dp-line)}
+            #dpmax-head{border-bottom:1px solid var(--dp-line)}
+            .dpmax-brand-mark{background:#e1e8e2;color:var(--dp-accent)}
+            .dpmax-brand-name{color:var(--dp-ink)}
+            .dpmax-brand-name span{color:var(--dp-accent)}
+            .dpmax-version{background:#e4e8e4;color:#536159}
+            #dpmax-close,#dpmax-api-close{color:#59655e}
+            #dpmax-close:hover,#dpmax-api-close:hover{background:#e3e8e3;color:#2f3833}
+            #dpmax-search{background:var(--dp-paper);border:1px solid var(--dp-line);color:var(--dp-ink)}
+            #dpmax-search::placeholder{color:#737e77}
+            #dpmax-search:focus{border-color:#789184;background:var(--dp-paper);box-shadow:0 0 0 2px rgba(73,103,90,.13)!important}
+            #dpmax-copy-table,#dpmax-api-table{background:var(--dp-accent-soft);color:#385445;border:0}
+            #dpmax-copy-table{background:var(--dp-accent);color:#fff}
+            #dpmax-copy-table:hover{background:var(--dp-accent-hover)}
+            #dpmax-api-table:hover{background:#dce6df;color:#304c3c}
+            #dpmax-counts{background:var(--dp-bg)}
+            .dpmax-count-card,.dpmax-count-card:nth-child(1),.dpmax-count-card:nth-child(2),.dpmax-count-card:nth-child(3),.dpmax-count-card:nth-child(4){
+                background:var(--dp-surface);border:0;border-radius:10px
+            }
+            .dpmax-count-value{color:#34443a}
+            .dpmax-count-label{color:#59675f}
+            #dpmax-tabs{background:var(--dp-bg)}
+            #dpmax-tabs::after{background:var(--dp-line)}
+            .dpmax-tab{color:#59665e}
+            .dpmax-tab:hover{background:#e7ebe7;color:#34483b}
+            .dpmax-tab.dp-active{background:var(--dp-paper);color:#355744;box-shadow:inset 0 -2px var(--dp-accent)!important}
+            #dpmax-summary,#dpmax-list{background:var(--dp-paper);color:var(--dp-muted)}
+            #dpmax-list{scrollbar-color:#cbd3cc transparent}
+            .dpmax-simple-card,.dpmax-item{border-color:var(--dp-line-soft)}
+            .dpmax-simple-card:hover,.dpmax-item:hover{background:#f1f4f1;border-color:var(--dp-line-soft)}
+            .dpmax-simple-name,.dpmax-name{color:#303b34}
+            .dpmax-simple-lines{color:#46544b}
+            .dpmax-meta,.dpmax-date,.dpmax-field-key{color:#59665e}
+            .dpmax-bureau{background:#e9ede9;color:#4e5d53}
+            .dpmax-bottom{border-color:var(--dp-line)}
+            .dpmax-copy,.dpmax-expand{background:var(--dp-accent-soft);color:#385445}
+            .dpmax-copy:hover,.dpmax-expand:hover{background:#dbe6de;color:#304c3c}
+            .dpmax-copy.dp-copied{background:#e0ebe2;color:#345b3e}
+            .dpmax-fields{background:#f0f3f0}
+            .dpmax-field{border-color:#dfe5df}
+            .dpmax-field-value{color:#39463e}
+            .dpmax-empty{background:#eef1ee;color:#536158}
+            .dpmax-inquiry-section-title,.dpmax-simple-name.dpmax-section-title{color:#4c6958}
+            .dpmax-inquiry-counts{background:#edf1ed;color:#526057}
+            .dpmax-inquiry-controls{border-color:var(--dp-line)}
+            .dpmax-inquiry-cutoff{color:#46544b}
+            .dpmax-inquiry-date-input{background:#fbfcfa;border-color:#d5ddd6;color:#303b34}
+            .dpmax-inquiry-date-input::placeholder{color:#737e77}
+            .dpmax-inquiry-date-input:focus{border-color:#789184;background:#fbfcfa}
+            .dpmax-inquiry-date-button,.dpmax-inquiry-date-clear,.dpmax-inquiry-sort-button{background:#e9eeea;color:#40594a}
+            .dpmax-inquiry-date-button:hover,.dpmax-inquiry-date-clear:hover,.dpmax-inquiry-sort-button:hover{background:#dce6df;color:#304c3c}
+            .dpmax-inquiry-help-button{background:#e5ece7;color:#3f5e4b}
+            .dpmax-inquiry-help-button:hover,.dpmax-inquiry-help-button:focus-visible,.dpmax-inquiry-help-wrap[data-open="true"] .dpmax-inquiry-help-button{background:#d8e4db}
+            .dpmax-inquiry-help-tooltip,.dpmax-inquiry-sort-menu{border:1px solid #d8dfd9;background:#fbfcfa;color:#344139;box-shadow:0 6px 16px rgba(39,51,43,.07)!important}
+            .dpmax-inquiry-sort-option{color:#405047}
+            .dpmax-inquiry-sort-option:hover{background:#edf1ed}
+            .dpmax-inquiry-sort-option[aria-checked="true"]{background:#e3ebe5;color:#355744}
+            .dpmax-inquiry-card-connected{background:var(--dp-positive-bg)!important;border:0!important;border-bottom:1px solid #d6e2d8!important}
+            .dpmax-inquiry-card-unconnected{background:var(--dp-negative-bg)!important;border:0!important;border-bottom:1px solid #e7d8d5!important}
+            .dpmax-match-connected{background:#dce9df;color:#345b3e}
+            .dpmax-match-unconnected{background:#eddfdc;color:#79453f}
+            .dpmax-open-row-positive{background:var(--dp-positive-bg);border-color:#d6e2d8;color:#365b40}
+            .dpmax-open-row-negative{background:var(--dp-negative-bg);border-color:#e7d8d5;color:#794740}
+            #dpmax-foot{border-top:1px solid var(--dp-line);color:#59665e}
+            #dpmax-api-modal{background:var(--dp-bg);color:var(--dp-ink);border:1px solid var(--dp-line)}
+            #dpmax-api-modal header,#dpmax-api-status{background:var(--dp-bg);color:var(--dp-ink);border-color:var(--dp-line)}
+            #dpmax-api-content{background:var(--dp-bg)}
+            .dpmax-api-account{background:var(--dp-surface);border-color:var(--dp-line)}
+            .dpmax-api-title{background:#e7ece8;color:#354b3c}
+            .dpmax-api-section{border-color:var(--dp-line)}
+            .dpmax-api-grid{background:var(--dp-paper);border-color:var(--dp-line)}
+            .dpmax-api-grid th{background:#e8ede9!important;color:#3f5547!important;border-color:var(--dp-line)!important}
+            .dpmax-api-grid td{background:var(--dp-paper)!important;color:#354139;border-color:var(--dp-line-soft)!important}
+            .dpmax-api-grid td:first-child{background:#eff2ef!important;color:#4d5b52!important}
+            .dpmax-api-grid tbody tr:nth-child(even) td:not(:first-child){background:#f4f6f3!important}
+            .dpmax-api-grid tbody tr:hover td{background:#eaf0eb!important}
+            .dpmax-diff-card{background:var(--dp-surface);border-color:var(--dp-line)}
+            .dpmax-diff-card header{background:#e8ede9;border-color:var(--dp-line)}
+            .dpmax-diff-stat{background:#e9efea}
+            .dpmax-diff-stat strong{color:#354b3c}
+            .dpmax-diff-stat span{color:#59665e}
+            .dpmax-diff-note{background:#edf1ed;color:#4e5d53}
+            #dpmax-api-compare{background:var(--dp-accent-soft);color:#385445}
+            #dpmax-api-compare:hover{background:#dce6df}
+            #dpmax-panel button:focus-visible,#dpmax-api-modal button:focus-visible{outline:2px solid #49675a;outline-offset:3px}
+            #dpmax-panel input:focus-visible{outline:2px solid #49675a;outline-offset:2px}
+            .dpmax-inquiry-date-input[aria-invalid="true"]{border:1px solid #a94f45!important;background:#f8ece9!important;color:#783b35!important;box-shadow:none!important}
+            #dpmax-launcher{background:#49675a;color:#fff;border:0;box-shadow:none}
+            #dpmax-launcher:hover{background:#3e5a4e;box-shadow:none}
+            #dpmax-api-modal .dpmax-api-empty{background:#edf1ed;color:#4e5d53}
         `;
         document.documentElement.appendChild(style);
 
@@ -1111,7 +1213,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong><span class="dpmax-brand-mark" aria-hidden="true">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.58</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong><span class="dpmax-brand-mark" aria-hidden="true">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.59</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" aria-label="Search current view" placeholder="Search names, accounts, bureaus…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
