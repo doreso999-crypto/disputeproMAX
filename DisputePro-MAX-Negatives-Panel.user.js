@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.52
+// @version      1.9.53
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -2202,9 +2202,9 @@
         };
         helpButton.addEventListener('mouseenter',() => setHelpOpen(true));
         helpButton.addEventListener('click',() => {
-            const pinned = helpWrap.dataset.pinned === 'true';
-            helpWrap.dataset.pinned = String(!pinned);
-            setHelpOpen(!pinned);
+            const opening = helpTooltip.hidden;
+            helpWrap.dataset.pinned = String(opening);
+            setHelpOpen(opening);
         });
         helpButton.addEventListener('blur',() => {
             if (helpWrap.dataset.pinned !== 'true') setHelpOpen(false);
@@ -2214,6 +2214,17 @@
         });
         helpWrap.addEventListener('mouseleave',() => {
             if (helpWrap.dataset.pinned !== 'true') setHelpOpen(false);
+        });
+        // General UI rule: an open help tooltip closes when the user clicks elsewhere.
+        document.addEventListener('pointerdown',event => {
+            const currentHelp = panel?.querySelector('.dpmax-inquiry-help-wrap[data-open="true"]');
+            if (!currentHelp || currentHelp.contains(event.target)) return;
+            currentHelp.dataset.pinned = 'false';
+            const button = currentHelp.querySelector('.dpmax-inquiry-help-button');
+            const tooltip = currentHelp.querySelector('.dpmax-inquiry-help-tooltip');
+            currentHelp.dataset.open = 'false';
+            if (button) button.setAttribute('aria-expanded','false');
+            if (tooltip) tooltip.hidden = true;
         });
         helpWrap.append(helpButton,helpTooltip);
         const dateWrap = document.createElement('span');
@@ -2439,27 +2450,11 @@
             const section = document.createElement('section');
             section.className = 'dpmax-inquiry-group';
 
-            const toggle = document.createElement('button');
-            toggle.type = 'button';
-            toggle.className = 'dpmax-bureau-toggle';
-            toggle.setAttribute('aria-expanded','true');
-            const label = document.createElement('span');
-            label.textContent = bureau + ' (' + groups.get(bureau).length + ')';
-            const chevron = document.createElement('span');
-            chevron.className = 'dpmax-bureau-chevron';
-            chevron.setAttribute('aria-hidden','true');
-            chevron.textContent = '▶';
-            toggle.append(label,chevron);
-
-            const cards = document.createElement('div');
-            cards.className = 'dpmax-bureau-cards';
-            cards.hidden = false;
-            toggle.addEventListener('click',() => {
-                const opening = cards.hidden;
-                cards.hidden = !opening;
-                toggle.setAttribute('aria-expanded',String(opening));
-            });
-            section.append(toggle,cards);
+            // General UI rule: bureau groups remain permanently expanded; no collapse control.
+            const heading = document.createElement('div');
+            heading.className = 'dpmax-simple-name';
+            heading.textContent = bureau + ' (' + groups.get(bureau).length + ')';
+            section.appendChild(heading);
 
             groups.get(bureau).forEach(item => {
                 const relationship = relationshipByInquiry.get(item);
@@ -2480,7 +2475,7 @@
                 marker.textContent=relationship.status==='connected'?'CONNECTED TO OPEN ACCOUNT':'UNCONNECTED';
                 if(relationship.matches.length)marker.title=relationship.matches.map(x=>x.name+' ('+x.bureau+') · '+x.reason).join(' | ');
                 card.append(name,dateLine,marker);
-                cards.appendChild(card);
+                section.appendChild(card);
             });
 
             list.appendChild(section);
