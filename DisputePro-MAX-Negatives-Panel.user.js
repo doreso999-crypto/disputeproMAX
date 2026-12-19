@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.74
+// @version      1.9.75
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -1965,6 +1965,63 @@
             #dpmax-panel[data-theme="light"] #dpmax-search{background:#fff!important;color:#243247!important;border-color:#d5dfec!important}
             #dpmax-panel[data-theme="light"] .dpmax-simple-card,#dpmax-panel[data-theme="light"] .dpmax-item{background:#fff!important;border-color:#e0e7f0!important}
             @media(max-width:520px){#dpmax-panel .dpmax-tab{min-height:76px!important;height:76px!important;padding:9px 3px!important;gap:7px!important}#dpmax-panel .dpmax-tab-icon{width:21px!important;height:21px!important;flex-basis:21px!important}#dpmax-panel .dpmax-tab-label{font-size:10px!important}#dpmax-panel #dpmax-counts{gap:7px!important;padding-left:12px!important;padding-right:12px!important}#dpmax-panel .dpmax-count-card{padding:11px 9px!important}}
+
+
+            /* v1.9.75 — browser-style connected tabs: active tab merges into its content surface. */
+            #dpmax-panel #dpmax-tabs{
+                display:flex!important;align-items:stretch!important;justify-content:stretch!important;
+                width:100%!important;gap:0!important;padding:9px 10px 0!important;margin:0!important;
+                overflow:hidden!important;white-space:normal!important;
+                background:#191c20!important;border:0!important;border-bottom:1px solid #3b424a!important;
+                border-radius:0!important
+            }
+            #dpmax-panel .dpmax-tab{
+                position:relative!important;display:flex!important;flex:1 1 20%!important;width:20%!important;
+                min-width:0!important;height:88px!important;min-height:88px!important;
+                margin:0 2px!important;padding:12px 5px 13px!important;gap:8px!important;
+                flex-direction:column!important;align-items:center!important;justify-content:center!important;
+                background:#22272d!important;color:#aeb8c3!important;
+                border:1px solid #3b424a!important;border-bottom:0!important;
+                border-radius:12px 12px 0 0!important;
+                box-shadow:none!important;text-shadow:none!important;filter:none!important;
+                font:650 12px/1.25 system-ui,sans-serif!important;text-align:center!important;
+                white-space:normal!important;overflow-wrap:anywhere!important
+            }
+            #dpmax-panel .dpmax-tab:hover{
+                background:#2b323a!important;color:#f1f4f7!important;border-color:#515c68!important
+            }
+            #dpmax-panel .dpmax-tab.dp-active{
+                z-index:1!important;
+                background:#303944!important;color:#f7f9fb!important;
+                border-color:#596675!important;border-bottom:1px solid #303944!important;
+                margin-bottom:-1px!important;box-shadow:none!important
+            }
+            #dpmax-panel .dpmax-tab-icon{
+                width:24px!important;height:24px!important;flex:0 0 24px!important;
+                stroke:currentColor!important;stroke-width:1.9!important;fill:none!important
+            }
+            #dpmax-panel .dpmax-tab-label{font-size:12px!important;line-height:1.25!important}
+            #dpmax-panel[data-theme="light"] #dpmax-tabs{
+                background:#f4f7fb!important;border-bottom-color:#d5dfec!important
+            }
+            #dpmax-panel[data-theme="light"] .dpmax-tab{
+                background:#e8eef6!important;color:#5a6a7e!important;
+                border-color:#d5dfec!important;border-bottom:0!important
+            }
+            #dpmax-panel[data-theme="light"] .dpmax-tab:hover{
+                background:#dce8f8!important;color:#244b91!important;border-color:#b9cce8!important
+            }
+            #dpmax-panel[data-theme="light"] .dpmax-tab.dp-active{
+                background:#fff!important;color:#1d4ed8!important;
+                border-color:#c5d5eb!important;border-bottom:1px solid #fff!important
+            }
+            #dpmax-panel #dpmax-tabs button{box-shadow:none!important;text-shadow:none!important;filter:none!important}
+            @media(max-width:520px){
+                #dpmax-panel #dpmax-tabs{padding:7px 6px 0!important}
+                #dpmax-panel .dpmax-tab{height:82px!important;min-height:82px!important;margin:0 1px!important;padding:9px 3px 10px!important;gap:7px!important}
+                #dpmax-panel .dpmax-tab-icon{width:21px!important;height:21px!important;flex-basis:21px!important}
+                #dpmax-panel .dpmax-tab-label{font-size:10px!important}
+            }
 
         `;
         document.documentElement.appendChild(style);
