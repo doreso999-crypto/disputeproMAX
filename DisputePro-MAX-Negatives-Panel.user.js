@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.32
+// @version      1.9.33
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -1652,6 +1652,7 @@
                 currentDate: pair.current.importedAt || '', previousDate: pair.previous.importedAt || '',
                 pairSource: pair.pairSource,
                 historyReports: priorReports.length + 1,
+                availableHistoryReports: orderedReports.length,
                 currentAccounts: (mfsnReportAccounts(pair.current) || []).length,
                 previousAccounts: (mfsnReportAccounts(pair.previous) || []).length,
                 currentBureauRecords: currentRecords.length, previousBureauRecords: previousRecords.length,
@@ -1728,6 +1729,14 @@
         if (node) node.textContent = String(count);
         const tab = panel?.querySelector('#dpmax-tab-inquiries');
         if (tab) tab.textContent = 'Inquiries';
+        updateComparisonTabCounts();
+    }
+
+    function updateComparisonTabCounts() {
+        const newHardTab = panel?.querySelector('#dpmax-tab-new-hard-inquiries');
+        const newNegativeTab = panel?.querySelector('#dpmax-tab-new-negative-items');
+        if (newHardTab) newHardTab.textContent = 'New Hard Inquiries (' + getNewHardInquiries().length + ')';
+        if (newNegativeTab) newNegativeTab.textContent = 'New Negative Items (' + getNewNegativeItems().length + ')';
     }
 
     function switchView(view) {
@@ -1970,6 +1979,7 @@
     }
 
     function renderNewNegativeItems() {
+        updateComparisonTabCounts();
         list.replaceChildren();
         if (!latestComparison?.metadata) {
             const empty = document.createElement('div');
@@ -1986,9 +1996,10 @@
             'Reinserted - Previously Deleted','Needs Review'].map(label =>
                 label + ': ' + results.filter(item => item.newNegativeClassification === label).length);
         summary.textContent = results.length + ' current negative bureau record(s) · ' +
-            classificationCounts.join(' · ') + ' · History reports checked: ' + (meta.historyReports || 2) +
-            ' · Current report: ' + (meta.currentId || 'unknown ID') +
-            ' · Previous report: ' + (meta.previousId || 'unknown ID');
+            classificationCounts.join(' · ') + ' · History coverage: ' +
+            (meta.availableHistoryReports ?? meta.historyReports ?? 2) + ' saved MFSN report(s) available · ' +
+            (meta.historyReports || 2) + ' report(s) through the current snapshot used for classification · Current report: ' +
+            (meta.currentId || 'unknown ID') + ' · Previous report: ' + (meta.previousId || 'unknown ID');
         list.appendChild(summary);
 
         const query = (searchInput?.value || '').trim().toLowerCase();
@@ -2042,6 +2053,7 @@
     }
 
     function renderNewHardInquiries() {
+        updateComparisonTabCounts();
         list.replaceChildren();
         const controls = document.createElement('div');
         controls.className = 'dpmax-inquiry-controls';
