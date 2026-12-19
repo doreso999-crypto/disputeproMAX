@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.67
+// @version      1.9.68
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -1368,7 +1368,7 @@
             #dpmax-launcher{position:fixed!important;display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;z-index:2147483647!important;right:22px!important;bottom:22px!important;left:auto!important;top:auto!important;min-width:76px!important;min-height:44px!important}
             #dpmax-api-modal .dpmax-api-empty{background:#FAF0E4;color:#335B63}
 
-            /* v1.9.67 — warm forest / walnut dark theme; keep every primary surface dark. */
+            /* v1.9.68 — warm forest / walnut dark theme; keep every primary surface dark. */
             #dpmax-panel{
                 --dp-bg:#202923;--dp-surface:#2b372f;--dp-paper:#303d34;--dp-paper-alt:#39483d;
                 --dp-line:#4b5b4d;--dp-line-soft:#405044;--dp-ink:#eee7d9;--dp-muted:#b9b29f;
@@ -1457,8 +1457,175 @@
             #dpmax-api-modal .dpmax-api-empty{background:#2b372f;color:#b9b29f}
             @media(prefers-reduced-motion:reduce){#dpmax-launcher{animation:none}}
 
+
+            /* User-selectable theme overrides. Dark is the default; light is opt-in. */
+            #dpmax-panel[data-theme="light"]{
+                --dp-bg:#f4f0e8;--dp-surface:#fffaf1;--dp-paper:#fffaf1;--dp-paper-alt:#eee7db;
+                --dp-line:#d9d0c2;--dp-line-soft:#e7dfd3;--dp-ink:#343b35;--dp-muted:#6d756d;
+                background:var(--dp-bg);color:var(--dp-ink);border-color:var(--dp-line)
+            }
+            #dpmax-panel[data-theme="light"] #dpmax-head,
+            #dpmax-panel[data-theme="light"] #dpmax-tools,
+            #dpmax-panel[data-theme="light"] #dpmax-counts,
+            #dpmax-panel[data-theme="light"] #dpmax-tabs,
+            #dpmax-panel[data-theme="light"] #dpmax-foot{background:#eae5da;border-color:var(--dp-line);color:var(--dp-ink)}
+            #dpmax-panel[data-theme="light"] #dpmax-summary,
+            #dpmax-panel[data-theme="light"] #dpmax-list{background:#f4f0e8;color:#6d756d}
+            #dpmax-panel[data-theme="light"] .dpmax-brand-mark{background:#d8e0d2;color:#405443}
+            #dpmax-panel[data-theme="light"] .dpmax-brand-name,
+            #dpmax-panel[data-theme="light"] .dpmax-simple-name,
+            #dpmax-panel[data-theme="light"] .dpmax-name{color:#343b35}
+            #dpmax-panel[data-theme="light"] .dpmax-brand-name span{color:#9b704b}
+            #dpmax-panel[data-theme="light"] .dpmax-version{background:#dce5d9;color:#405443}
+            #dpmax-panel[data-theme="light"] #dpmax-close{color:#4c584d}
+            #dpmax-panel[data-theme="light"] #dpmax-close:hover{background:#dce5d9}
+            #dpmax-panel[data-theme="light"] #dpmax-search{background:#fffaf1;border-color:#d9d0c2;color:#343b35}
+            #dpmax-panel[data-theme="light"] #dpmax-search::placeholder{color:#85877e}
+            #dpmax-panel[data-theme="light"] #dpmax-search:focus{border-color:#829783;outline:2px solid rgba(130,151,131,.2)}
+            #dpmax-panel[data-theme="light"] #dpmax-copy-table,
+            #dpmax-panel[data-theme="light"] #dpmax-api-table{background:#536d59;color:#fff}
+            #dpmax-panel[data-theme="light"] #dpmax-copy-table:hover,
+            #dpmax-panel[data-theme="light"] #dpmax-api-table:hover{background:#425b48}
+            #dpmax-panel[data-theme="light"] .dpmax-count-card{background:#e6e9df;border:1px solid #d4dbce}
+            #dpmax-panel[data-theme="light"] .dpmax-count-value{color:#343b35}
+            #dpmax-panel[data-theme="light"] .dpmax-count-label,
+            #dpmax-panel[data-theme="light"] .dpmax-meta,
+            #dpmax-panel[data-theme="light"] .dpmax-date,
+            #dpmax-panel[data-theme="light"] .dpmax-field-key{color:#697268}
+            #dpmax-panel[data-theme="light"] #dpmax-tabs::after{background:#d9d0c2}
+            #dpmax-panel[data-theme="light"] .dpmax-tab{background:#eae5da;color:#626c62;border-color:#d9d0c2}
+            #dpmax-panel[data-theme="light"] .dpmax-tab:hover{background:#dce5d9;color:#405443}
+            #dpmax-panel[data-theme="light"] .dpmax-tab.dp-active{background:#fffaf1;color:#405443;border-color:#d9d0c2;box-shadow:inset 0 -3px #bd8a5a!important}
+            #dpmax-panel[data-theme="light"] .dpmax-simple-card,
+            #dpmax-panel[data-theme="light"] .dpmax-item{background:#fffaf1;border-color:#e1d9cc}
+            #dpmax-panel[data-theme="light"] .dpmax-simple-card:hover,
+            #dpmax-panel[data-theme="light"] .dpmax-item:hover{background:#f0eadf}
+            #dpmax-panel[data-theme="light"] .dpmax-simple-lines{color:#485249}
+            #dpmax-panel[data-theme="light"] .dpmax-bureau{background:#e3e9df;color:#405443}
+            #dpmax-panel[data-theme="light"] .dpmax-fields,
+            #dpmax-panel[data-theme="light"] .dpmax-empty{background:#eee9df;color:#697268}
+            #dpmax-panel[data-theme="light"] .dpmax-field-value{color:#343b35}
+            #dpmax-panel[data-theme="light"] .dpmax-copy,
+            #dpmax-panel[data-theme="light"] .dpmax-expand{background:#e1e9df;color:#405443;border:1px solid #cbd7c9}
+            #dpmax-panel[data-theme="light"] .dpmax-copy:hover,
+            #dpmax-panel[data-theme="light"] .dpmax-expand:hover{background:#d3dfd1}
+            #dpmax-panel[data-theme="light"] .dpmax-copy.dp-copied{background:#dce9d8;color:#355b3e}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-section-title,
+            #dpmax-panel[data-theme="light"] .dpmax-simple-name.dpmax-section-title{color:#536d59}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-counts{background:#e6e9df;color:#697268}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-controls{background:#eee9df;border-color:#d9d0c2}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-cutoff{color:#485249}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-date-input{background:#fffaf1;border-color:#d2cabb;color:#343b35}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-date-input::placeholder{color:#85877e}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-date-button,
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-date-clear,
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-button,
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-help-button{background:#e1e9df;color:#405443;border-color:#cbd7c9}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-date-button:hover,
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-date-clear:hover,
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-button:hover,
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-help-button:hover{background:#d3dfd1}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-help-tooltip,
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-menu{background:#fffaf1;color:#343b35;border-color:#d9d0c2;box-shadow:0 8px 20px rgba(40,45,38,.12)!important}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-option{color:#485249}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-option:hover{background:#eee9df}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-option[aria-checked="true"]{background:#e1e9df;color:#405443}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-card-connected{background:#e3eee3!important;border:1px solid #cbdcc9!important}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-card-unconnected{background:#f2e4e1!important;border:1px solid #e2c9c3!important}
+            #dpmax-panel[data-theme="light"] .dpmax-match-connected{background:#d3e4d1;color:#355b3e}
+            #dpmax-panel[data-theme="light"] .dpmax-match-unconnected{background:#ecd8d3;color:#794b45}
+            #dpmax-panel[data-theme="light"] .dpmax-open-row-positive{background:#e3eee3;border-color:#cbdcc9;color:#355b3e}
+            #dpmax-panel[data-theme="light"] .dpmax-open-row-negative{background:#f2e4e1;border-color:#e2c9c3;color:#794b45}
+            #dpmax-panel[data-theme="light"] #dpmax-foot{color:#737b70}
+            #dpmax-panel[data-theme="light"] button:focus-visible,
+            #dpmax-panel[data-theme="light"] input:focus-visible{outline-color:#829783}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-date-input[aria-invalid="true"]{border-color:#b6534b!important;background:#f8e9e6!important;color:#793b36!important}
+            #dpmax-api-modal[data-theme="light"]{background:#f4f0e8;color:#343b35;border-color:#d9d0c2}
+            #dpmax-api-modal[data-theme="light"] header,
+            #dpmax-api-modal[data-theme="light"] #dpmax-api-status{background:#eae5da;color:#485249;border-color:#d9d0c2}
+            #dpmax-api-modal[data-theme="light"] #dpmax-api-content{background:#f4f0e8}
+            #dpmax-api-modal[data-theme="light"] .dpmax-api-account,
+            #dpmax-api-modal[data-theme="light"] .dpmax-diff-card{background:#fffaf1;border-color:#d9d0c2}
+            #dpmax-api-modal[data-theme="light"] .dpmax-api-title,
+            #dpmax-api-modal[data-theme="light"] .dpmax-diff-card header,
+            #dpmax-api-modal[data-theme="light"] .dpmax-api-grid th{background:#e3e9df!important;color:#405443!important;border-color:#d9d0c2!important}
+            #dpmax-api-modal[data-theme="light"] .dpmax-api-grid td{background:#fffaf1!important;color:#343b35;border-color:#e7dfd3!important}
+            #dpmax-api-modal[data-theme="light"] .dpmax-api-grid td:first-child{background:#eee9df!important;color:#59665a!important}
+            #dpmax-api-modal[data-theme="light"] .dpmax-api-grid tbody tr:nth-child(even) td:not(:first-child){background:#f5f0e7!important}
+            #dpmax-api-modal[data-theme="light"] .dpmax-api-grid tbody tr:hover td{background:#eaeedf!important}
+            #dpmax-api-modal[data-theme="light"] .dpmax-diff-stat{background:#e6e9df;border-color:#d4dbce}
+            #dpmax-api-modal[data-theme="light"] .dpmax-diff-stat strong{color:#343b35}
+            #dpmax-api-modal[data-theme="light"] .dpmax-diff-stat span,
+            #dpmax-api-modal[data-theme="light"] .dpmax-diff-note{color:#697268}
+            #dpmax-api-modal[data-theme="light"] .dpmax-diff-note{background:#eee9df;border-color:#d9d0c2}
+            #dpmax-api-modal[data-theme="light"] #dpmax-api-compare{background:#e1e9df;color:#405443;border-color:#cbd7c9}
+            #dpmax-api-modal[data-theme="light"] #dpmax-api-close{color:#4c584d}
+            #dpmax-api-modal[data-theme="light"] .dpmax-api-empty{background:#eee9df;color:#697268}
+            #dpmax-launcher[data-theme="light"]{background:#536d59;color:#fff;border-color:#425b48}
+            #dpmax-settings-button{padding:6px 10px;border:1px solid #526253;border-radius:7px;background:#344238;color:#eee7d9;font:600 11px system-ui;cursor:pointer}
+            #dpmax-settings-button:hover{background:#465b4b}
+            #dpmax-settings-popover{position:absolute;z-index:50;right:48px;top:54px;display:none;min-width:190px;padding:12px;background:#2b372f;border:1px solid #536653;border-radius:9px;color:#eee7d9}
+            #dpmax-settings-popover.dp-visible{display:block}
+            #dpmax-settings-popover strong{display:block;margin-bottom:10px;font-size:12px}
+            #dpmax-settings-popover .dpmax-theme-choice{display:flex;gap:7px}
+            #dpmax-settings-popover button{flex:1;padding:7px 9px;border:1px solid #536653;border-radius:6px;background:#344238;color:#eee7d9;font:600 11px system-ui;cursor:pointer}
+            #dpmax-settings-popover button[aria-pressed="true"]{background:#c58b5a;border-color:#c58b5a;color:#202923}
+            #dpmax-panel[data-theme="light"] #dpmax-settings-button{background:#e1e9df;color:#405443;border-color:#cbd7c9}
+            #dpmax-panel[data-theme="light"] #dpmax-settings-popover{background:#fffaf1;color:#343b35;border-color:#d9d0c2}
+            #dpmax-panel[data-theme="light"] #dpmax-settings-popover button{background:#e1e9df;color:#405443;border-color:#cbd7c9}
+            #dpmax-panel[data-theme="light"] #dpmax-settings-popover button[aria-pressed="true"]{background:#536d59;color:#fff;border-color:#536d59}
+
         `;
         document.documentElement.appendChild(style);
+
+
+        // Appearance preference is stored in IndexedDB so it survives refreshes and browser restarts.
+        const DP_SETTINGS_DB = 'disputepro-max-browser-settings';
+        const DP_SETTINGS_STORE = 'preferences';
+        let dpCurrentTheme = 'dark';
+        function dpOpenSettingsDb() {
+            return new Promise((resolve, reject) => {
+                if (!window.indexedDB) return reject(new Error('IndexedDB is unavailable'));
+                const request = indexedDB.open(DP_SETTINGS_DB, 1);
+                request.onupgradeneeded = () => {
+                    const db = request.result;
+                    if (!db.objectStoreNames.contains(DP_SETTINGS_STORE)) db.createObjectStore(DP_SETTINGS_STORE);
+                };
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error || new Error('Could not open settings database'));
+            });
+        }
+        async function dpReadTheme() {
+            const db = await dpOpenSettingsDb();
+            try {
+                return await new Promise((resolve, reject) => {
+                    const request = db.transaction(DP_SETTINGS_STORE, 'readonly').objectStore(DP_SETTINGS_STORE).get('theme');
+                    request.onsuccess = () => resolve(request.result === 'light' ? 'light' : 'dark');
+                    request.onerror = () => reject(request.error);
+                });
+            } finally { db.close(); }
+        }
+        async function dpSaveTheme(theme) {
+            const db = await dpOpenSettingsDb();
+            try {
+                await new Promise((resolve, reject) => {
+                    const tx = db.transaction(DP_SETTINGS_STORE, 'readwrite');
+                    tx.objectStore(DP_SETTINGS_STORE).put(theme, 'theme');
+                    tx.oncomplete = resolve;
+                    tx.onerror = () => reject(tx.error);
+                    tx.onabort = () => reject(tx.error || new Error('Settings save was aborted'));
+                });
+            } finally { db.close(); }
+        }
+        function dpApplyTheme(theme) {
+            dpCurrentTheme = theme === 'light' ? 'light' : 'dark';
+            panel.dataset.theme = dpCurrentTheme;
+            apiModal.dataset.theme = dpCurrentTheme;
+            launcher.dataset.theme = dpCurrentTheme;
+            panel.querySelectorAll('[data-theme-choice]').forEach(button => {
+                button.setAttribute('aria-pressed', String(button.dataset.themeChoice === dpCurrentTheme));
+            });
+        }
 
         const launcher = document.createElement('button');
         launcher.id = 'dpmax-launcher';
@@ -1485,7 +1652,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong><span class="dpmax-brand-mark" aria-hidden="true">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.67</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong><span class="dpmax-brand-mark" aria-hidden="true">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.68</span></strong><div style="display:flex;align-items:center;gap:7px"><button id="dpmax-settings-button" type="button" aria-expanded="false">Settings</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div><div id="dpmax-settings-popover" role="group" aria-label="Appearance settings"><strong>Appearance</strong><div class="dpmax-theme-choice"><button type="button" data-theme-choice="dark" aria-pressed="true">Dark</button><button type="button" data-theme-choice="light" aria-pressed="false">Light</button></div></div></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" aria-label="Search current view" placeholder="Search names, accounts, bureaus…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -1511,6 +1678,36 @@
         apiModal.id = 'dpmax-api-modal';
         apiModal.innerHTML = '<header><strong>Credit Report Data</strong><div id="dpmax-api-actions"><button id="dpmax-api-compare" type="button">Compare bureaus</button><button id="dpmax-api-close" type="button" aria-label="Close">×</button></div></header><div id="dpmax-api-status">Waiting for the DisputePro disputes API endpoint…</div><div id="dpmax-api-content"></div>';
         document.body.append(backdrop, panel, launcher, apiModal);
+
+        const settingsButton = panel.querySelector('#dpmax-settings-button');
+        const settingsPopover = panel.querySelector('#dpmax-settings-popover');
+        settingsButton.addEventListener('click', () => {
+            const isOpen = settingsPopover.classList.toggle('dp-visible');
+            settingsButton.setAttribute('aria-expanded', String(isOpen));
+        });
+        settingsPopover.querySelectorAll('[data-theme-choice]').forEach(button => {
+            button.addEventListener('click', async () => {
+                const selectedTheme = button.dataset.themeChoice;
+                dpApplyTheme(selectedTheme);
+                try {
+                    await dpSaveTheme(selectedTheme);
+                } catch (error) {
+                    console.warn('[DP MAX] Could not save appearance setting:', error);
+                }
+            });
+        });
+        document.addEventListener('pointerdown', event => {
+            if (settingsPopover.classList.contains('dp-visible') &&
+                !settingsPopover.contains(event.target) && !settingsButton.contains(event.target)) {
+                settingsPopover.classList.remove('dp-visible');
+                settingsButton.setAttribute('aria-expanded', 'false');
+            }
+        });
+        dpApplyTheme('dark');
+        dpReadTheme().then(dpApplyTheme).catch(error => {
+            console.warn('[DP MAX] Could not load saved appearance setting:', error);
+        });
+
         apiModal.querySelector('#dpmax-api-close').addEventListener('click', () => apiModal.classList.remove('dp-visible'));
         apiModal.querySelector('#dpmax-api-compare').addEventListener('click', renderCrossBureauDiscrepancies);
         document.addEventListener('keydown', event => {
