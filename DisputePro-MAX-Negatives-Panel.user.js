@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.72
+// @version      1.9.73
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -1893,6 +1893,22 @@
             #dpmax-api-modal[data-theme="light"] header,#dpmax-api-modal[data-theme="light"] #dpmax-api-content{background:#eee8de!important;color:#39332c!important;border-color:#ddd3c5!important}
             #dpmax-launcher[data-theme="light"]{background:#a96f49!important;color:#fffaf3!important;border:1px solid #925b3a!important}
             #dpmax-launcher[data-theme="light"]:hover{background:#925b3a!important}
+            /* v1.9.73 — remove only the inquiry controls container card; keep every control. */
+            #dpmax-panel .dpmax-inquiry-controls-flat{
+                display:flex!important;align-items:center!important;justify-content:space-between!important;
+                flex-wrap:wrap!important;gap:10px!important;width:100%!important;
+                margin:0 0 14px!important;padding:0!important;background:transparent!important;
+                border:0!important;border-radius:0!important;box-shadow:none!important
+            }
+            #dpmax-panel .dpmax-inquiry-cutoff{display:flex!important;align-items:center!important;gap:7px!important;flex-wrap:wrap!important}
+            #dpmax-panel .dpmax-inquiry-date-wrap{display:flex!important;align-items:center!important;gap:6px!important}
+            #dpmax-panel .dpmax-inquiry-date-input{width:126px!important;min-width:126px!important;border-radius:8px!important;background:#28231e!important;color:#eee6da!important;border:1px solid #514438!important;padding:8px 10px!important}
+            #dpmax-panel .dpmax-inquiry-date-button,#dpmax-panel .dpmax-inquiry-date-clear,#dpmax-panel .dpmax-inquiry-sort-button{border-radius:8px!important;background:#342b23!important;color:#e9ddcf!important;border:1px solid #514438!important;padding:8px 10px!important}
+            #dpmax-panel .dpmax-inquiry-sort{margin-left:auto!important}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-date-input{background:#fffdf8!important;color:#39332c!important;border-color:#ddd3c5!important}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-date-button,#dpmax-panel[data-theme="light"] .dpmax-inquiry-date-clear,
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-button{background:#f3eee5!important;color:#594a3c!important;border-color:#ddd3c5!important}
+
 
 
             #dpmax-launcher[data-theme="dark"]:hover,#dpmax-launcher[data-theme="light"]:hover{background:var(--dp-button-hover,#1d4ed8)!important}
@@ -2025,7 +2041,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong><span class="dpmax-brand-mark" aria-hidden="true">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.72</span></strong><div style="display:flex;align-items:center;gap:7px"><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" title="Appearance settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="m19.4 13.5 1.1.85-1.1 1.9-1.3-.5a7.9 7.9 0 0 1-1.45.84l-.2 1.38h-2.2l-.2-1.38a7.9 7.9 0 0 1-1.65 0l-.2 1.38H10l-.2-1.38a7.9 7.9 0 0 1-1.45-.84l-1.3.5-1.1-1.9 1.1-.85a7.4 7.4 0 0 1 0-1.7l-1.1-.85 1.1-1.9 1.3.5a7.9 7.9 0 0 1 1.45-.84L10 7.33h2.2l.2 1.38a7.9 7.9 0 0 1 1.65 0l.2-1.38h2.2l.2 1.38a7.9 7.9 0 0 1 1.45.84l1.3-.5 1.1 1.9-1.1.85a7.4 7.4 0 0 1 0 1.7Z"/></svg></button><button id="dpmax-close" type="button" aria-label="Close">×</button></div><div id="dpmax-settings-popover" role="group" aria-label="Settings"><div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Theme</span><div class="dpmax-theme-choice"><button type="button" data-theme-choice="dark" aria-pressed="true">Dark</button><button type="button" data-theme-choice="light" aria-pressed="false">Light</button></div><span class="dpmax-settings-label">Button color</span><div class="dpmax-button-color-choice"><button type="button" data-button-color-choice="blue" aria-label="Blue buttons" title="Blue" aria-pressed="true"><i></i></button><button type="button" data-button-color-choice="gray" aria-label="Gray buttons" title="Gray" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="violet" aria-label="Violet buttons" title="Violet" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="teal" aria-label="Teal buttons" title="Teal" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="rose" aria-label="Rose buttons" title="Rose" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="amber" aria-label="Amber buttons" title="Amber" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="emerald" aria-label="Emerald buttons" title="Emerald" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="indigo" aria-label="Indigo buttons" title="Indigo" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="sky" aria-label="Sky buttons" title="Sky" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="orange" aria-label="Orange buttons" title="Orange" aria-pressed="false"><i></i></button></div></div></div></div>
+            <div id="dpmax-head"><strong><span class="dpmax-brand-mark" aria-hidden="true">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.73</span></strong><div style="display:flex;align-items:center;gap:7px"><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" title="Appearance settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="m19.4 13.5 1.1.85-1.1 1.9-1.3-.5a7.9 7.9 0 0 1-1.45.84l-.2 1.38h-2.2l-.2-1.38a7.9 7.9 0 0 1-1.65 0l-.2 1.38H10l-.2-1.38a7.9 7.9 0 0 1-1.45-.84l-1.3.5-1.1-1.9 1.1-.85a7.4 7.4 0 0 1 0-1.7l-1.1-.85 1.1-1.9 1.3.5a7.9 7.9 0 0 1 1.45-.84L10 7.33h2.2l.2 1.38a7.9 7.9 0 0 1 1.65 0l.2-1.38h2.2l.2 1.38a7.9 7.9 0 0 1 1.45.84l1.3-.5 1.1 1.9-1.1.85a7.4 7.4 0 0 1 0 1.7Z"/></svg></button><button id="dpmax-close" type="button" aria-label="Close">×</button></div><div id="dpmax-settings-popover" role="group" aria-label="Settings"><div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Theme</span><div class="dpmax-theme-choice"><button type="button" data-theme-choice="dark" aria-pressed="true">Dark</button><button type="button" data-theme-choice="light" aria-pressed="false">Light</button></div><span class="dpmax-settings-label">Button color</span><div class="dpmax-button-color-choice"><button type="button" data-button-color-choice="blue" aria-label="Blue buttons" title="Blue" aria-pressed="true"><i></i></button><button type="button" data-button-color-choice="gray" aria-label="Gray buttons" title="Gray" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="violet" aria-label="Violet buttons" title="Violet" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="teal" aria-label="Teal buttons" title="Teal" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="rose" aria-label="Rose buttons" title="Rose" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="amber" aria-label="Amber buttons" title="Amber" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="emerald" aria-label="Emerald buttons" title="Emerald" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="indigo" aria-label="Indigo buttons" title="Indigo" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="sky" aria-label="Sky buttons" title="Sky" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="orange" aria-label="Orange buttons" title="Orange" aria-pressed="false"><i></i></button></div></div></div></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" aria-label="Search current view" placeholder="Search names, accounts, bureaus…">
                 <button id="dpmax-copy-table" type="button" aria-label="Copy current view" title="Copy current view">Copy</button>
@@ -3576,6 +3592,225 @@
         list.replaceChildren();
         const query = (searchInput?.value || '').trim().toLowerCase();
         const allItems = Array.isArray(inquiries) ? inquiries : [];
+        const controls = document.createElement('div');
+        controls.className = 'dpmax-inquiry-controls dpmax-inquiry-controls-flat';
+        const cutoffLabel = document.createElement('div');
+        cutoffLabel.className = 'dpmax-inquiry-cutoff';
+        const helpWrap = document.createElement('span');
+        helpWrap.className = 'dpmax-inquiry-help-wrap';
+        const helpButton = document.createElement('button');
+        helpButton.type = 'button';
+        helpButton.className = 'dpmax-inquiry-help-button';
+        helpButton.textContent = '?';
+        helpButton.setAttribute('aria-label','Explain the inquiry date cutoff');
+        helpButton.setAttribute('aria-expanded','false');
+        const helpTooltip = document.createElement('span');
+        helpTooltip.className = 'dpmax-inquiry-help-tooltip';
+        helpTooltip.textContent = 'Enter a date to hide inquiries dated on or after that date. Only inquiries with a known date earlier than the selected date remain visible. Leave the date blank to show inquiries from all dates. This is a display filter for the Inquiries view; it does not change or remove information from the credit report.';
+        helpTooltip.hidden = true;
+        const setHelpOpen = open => {
+            helpWrap.dataset.open = String(open);
+            helpTooltip.hidden = !open;
+            helpButton.setAttribute('aria-expanded',String(open));
+        };
+        helpButton.addEventListener('mouseenter',() => setHelpOpen(true));
+        helpButton.addEventListener('click',() => {
+            const opening = helpTooltip.hidden;
+            helpWrap.dataset.pinned = String(opening);
+            setHelpOpen(opening);
+        });
+        helpButton.addEventListener('blur',() => {
+            if (helpWrap.dataset.pinned !== 'true') setHelpOpen(false);
+        });
+        helpWrap.addEventListener('mouseenter',() => {
+            if (helpWrap.dataset.pinned !== 'true') setHelpOpen(true);
+        });
+        helpWrap.addEventListener('mouseleave',() => {
+            if (helpWrap.dataset.pinned !== 'true') setHelpOpen(false);
+        });
+        // General UI rule: an open help tooltip closes when the user clicks elsewhere.
+        document.addEventListener('pointerdown',event => {
+            const currentHelp = panel?.querySelector('.dpmax-inquiry-help-wrap[data-open="true"]');
+            if (!currentHelp || currentHelp.contains(event.target)) return;
+            currentHelp.dataset.pinned = 'false';
+            const button = currentHelp.querySelector('.dpmax-inquiry-help-button');
+            const tooltip = currentHelp.querySelector('.dpmax-inquiry-help-tooltip');
+            currentHelp.dataset.open = 'false';
+            if (button) button.setAttribute('aria-expanded','false');
+            if (tooltip) tooltip.hidden = true;
+        });
+        helpWrap.append(helpButton,helpTooltip);
+        const dateWrap = document.createElement('span');
+        dateWrap.className = 'dpmax-inquiry-date-wrap';
+        const cutoffInput = document.createElement('input');
+        cutoffInput.type = 'text';
+        cutoffInput.className = 'dpmax-inquiry-date-input';
+        cutoffInput.inputMode = 'numeric';
+        cutoffInput.autocomplete = 'off';
+        cutoffInput.maxLength = 10;
+        cutoffInput.placeholder = 'MM/DD/YYYY';
+        cutoffInput.value = formatInquiryCutoffDate(inquiryExcludeFromDate);
+        cutoffInput.setAttribute('aria-label','Inquiry cutoff date.');
+        const nativeDateInput = document.createElement('input');
+        nativeDateInput.type = 'date';
+        nativeDateInput.className = 'dpmax-inquiry-date-native';
+        nativeDateInput.value = inquiryExcludeFromDate;
+        nativeDateInput.setAttribute('tabindex','-1');
+        nativeDateInput.setAttribute('aria-hidden','true');
+        const calendarButton = document.createElement('button');
+        calendarButton.type = 'button';
+        calendarButton.className = 'dpmax-inquiry-date-button';
+        calendarButton.textContent = 'Calendar';
+        calendarButton.setAttribute('aria-label','Choose cutoff date from calendar');
+        const clearDateButton = document.createElement('button');
+        clearDateButton.type = 'button';
+        clearDateButton.className = 'dpmax-inquiry-date-clear';
+        clearDateButton.textContent = 'Clear';
+        clearDateButton.hidden = !inquiryExcludeFromDate;
+        const dateHelp = document.createElement('span');
+        dateHelp.className = 'dpmax-inquiry-date-help';
+        dateHelp.textContent = '';
+        const applyCutoffDate = () => {
+            const parsed = parseInquiryCutoffDate(cutoffInput.value);
+            if (!parsed.valid) {
+                cutoffInput.setAttribute('aria-invalid','true');
+                dateHelp.textContent = /^\d{2}/.test(cutoffInput.value) && Number(cutoffInput.value.slice(0,2)) > 12
+                    ? 'Invalid month. Enter a month from 01 to 12.'
+                    : 'Enter a valid date like 04/25/2026.';
+                cutoffInput.classList.remove('dp-date-shake');
+                void cutoffInput.offsetWidth;
+                cutoffInput.classList.add('dp-date-shake');
+                window.setTimeout(() => cutoffInput.classList.remove('dp-date-shake'), 380);
+                return false;
+            }
+            cutoffInput.removeAttribute('aria-invalid');
+            inquiryExcludeFromDate = parsed.value;
+            nativeDateInput.value = parsed.value;
+            cutoffInput.value = formatInquiryCutoffDate(parsed.value);
+            clearDateButton.hidden = !parsed.value;
+            renderInquiries(latestInquiries);
+            return true;
+        };
+        cutoffInput.addEventListener('change',applyCutoffDate);
+        cutoffInput.addEventListener('keydown',event => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                applyCutoffDate();
+                cutoffInput.blur();
+            }
+        });
+        cutoffInput.addEventListener('input',() => {
+            const cursor = cutoffInput.selectionStart ?? cutoffInput.value.length;
+            const digitsBeforeCursor = cutoffInput.value.slice(0,cursor).replace(/\D/g,'').length;
+            let digits = cutoffInput.value.replace(/\D/g,'').slice(0,8);
+            let cursorDigitCount = digitsBeforeCursor;
+
+            // A month above 12 is invalid. Keep the user's digits visible and
+            // flag the field instead of silently reinterpreting them as a day.
+            const monthInvalid = digits.length >= 2 && Number(digits.slice(0,2)) > 12;
+            if (digits.length >= 2 && Number(digits.slice(0,2)) === 0) {
+                digits = digits.slice(0,1);
+                cursorDigitCount = Math.min(cursorDigitCount,1);
+            }
+            if (digits.length >= 4 && !monthInvalid) {
+                const month = Number(digits.slice(0,2));
+                const day = Number(digits.slice(2,4));
+                const yearText = digits.slice(4,8);
+                const year = yearText.length === 4 ? Number(yearText) : null;
+                const daysInMonth = month === 2
+                    ? (year === null ? 29 : new Date(year,1,29).getMonth() === 1 ? 29 : 28)
+                    : [4,6,9,11].includes(month) ? 30 : 31;
+                if (day < 1 || day > daysInMonth) {
+                    digits = digits.slice(0,2);
+                    cursorDigitCount = Math.min(cursorDigitCount,2);
+                }
+            }
+            const formatted = digits.length > 4
+                ? digits.slice(0,2) + '/' + digits.slice(2,4) + '/' + digits.slice(4)
+                : digits.length > 2
+                    ? digits.slice(0,2) + '/' + digits.slice(2)
+                    : digits;
+            cutoffInput.value = formatted;
+            const nextCursor = cursorDigitCount <= 2
+                ? cursorDigitCount
+                : cursorDigitCount <= 4
+                    ? cursorDigitCount + 1
+                    : cursorDigitCount + 2;
+            cutoffInput.setSelectionRange(nextCursor,nextCursor);
+            if (monthInvalid) {
+                cutoffInput.setAttribute('aria-invalid','true');
+                cutoffInput.classList.remove('dp-date-shake');
+                void cutoffInput.offsetWidth;
+                cutoffInput.classList.add('dp-date-shake');
+                window.setTimeout(() => cutoffInput.classList.remove('dp-date-shake'), 380);
+                dateHelp.textContent = 'Invalid month. Enter a month from 01 to 12.';
+            } else {
+                cutoffInput.removeAttribute('aria-invalid');
+                cutoffInput.classList.remove('dp-date-shake');
+                dateHelp.textContent = '';
+            }
+        });
+        nativeDateInput.addEventListener('change',() => {
+            inquiryExcludeFromDate = nativeDateInput.value || '';
+            cutoffInput.value = formatInquiryCutoffDate(inquiryExcludeFromDate);
+            cutoffInput.removeAttribute('aria-invalid');
+            clearDateButton.hidden = !inquiryExcludeFromDate;
+            renderInquiries(latestInquiries);
+        });
+        calendarButton.addEventListener('click',() => {
+            try {
+                if (typeof nativeDateInput.showPicker === 'function') nativeDateInput.showPicker();
+                else nativeDateInput.click();
+            } catch (_) {
+                nativeDateInput.click();
+            }
+        });
+        clearDateButton.addEventListener('click',() => {
+            inquiryExcludeFromDate = '';
+            cutoffInput.value = '';
+            nativeDateInput.value = '';
+            cutoffInput.removeAttribute('aria-invalid');
+            clearDateButton.hidden = true;
+            renderInquiries(latestInquiries);
+        });
+        dateWrap.append(cutoffInput,calendarButton,helpWrap,clearDateButton,nativeDateInput);
+        cutoffLabel.append(dateWrap,dateHelp);
+        const sortControls = document.createElement('div');
+        sortControls.className = 'dpmax-inquiry-sort';
+        const statusOptions = [['all','All inquiries'],['connected','Connected'],['unconnected','Unconnected']];
+        const currentStatus = statusOptions.find(([value]) => value === inquiryStatusFilter) || statusOptions[0];
+        const sortButton = document.createElement('button');
+        sortButton.type = 'button';
+        sortButton.className = 'dpmax-inquiry-sort-button';
+        sortButton.textContent = 'Show: ' + currentStatus[1] + ' ▾';
+        sortButton.setAttribute('aria-label','Choose inquiry display: ' + currentStatus[1]);
+        sortButton.setAttribute('aria-haspopup','menu');
+        sortButton.setAttribute('aria-expanded','false');
+        const sortMenu = document.createElement('div');
+        sortMenu.className = 'dpmax-inquiry-sort-menu';
+        sortMenu.setAttribute('role','menu');
+        sortMenu.hidden = true;
+        statusOptions.forEach(([value,label]) => {
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.className = 'dpmax-inquiry-sort-option';
+            option.setAttribute('role','menuitemradio');
+            option.setAttribute('aria-checked',String(inquiryStatusFilter === value));
+            option.textContent = (inquiryStatusFilter === value ? '✓ ' : '') + label;
+            option.addEventListener('click',() => {
+                inquiryStatusFilter = value;
+                renderInquiries(latestInquiries);
+            });
+            sortMenu.appendChild(option);
+        });
+        sortButton.addEventListener('click',() => {
+            const opening = sortMenu.hidden;
+            sortMenu.hidden = !opening;
+            sortButton.setAttribute('aria-expanded',String(opening));
+        });
+        sortControls.append(sortButton,sortMenu);
+        controls.append(cutoffLabel,sortControls);
+        list.appendChild(controls);
 
         const visible = allItems.filter(item => {
             if (!inquiryIsBeforeCutoff(item)) return false;
