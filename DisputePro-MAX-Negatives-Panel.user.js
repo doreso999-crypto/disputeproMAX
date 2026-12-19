@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.29
+// @version      1.9.30
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -26,6 +26,7 @@
     let activeView = 'negatives';
     let latestInquiries = [];
     let latestComparison = {items: [], warning: 'Load a report to compare MFSN snapshots.', metadata: null};
+    let latestInquiryComparison = {available:false, items:[], warning:'Load a credit report to compare inquiry history.', metadata:null};
     let inquiryExcludeFromDate = '';
     let inquiryStatusFilter = 'all';
     let selectedNewHardInquirySince = '';
@@ -88,6 +89,7 @@
         matchingPayloads = 0;
         latestInquiries = [];
         latestComparison = {items: [], warning: 'Client changed. Load the new client report to compare MFSN snapshots.', metadata: null};
+        latestInquiryComparison = {available:false, items:[], warning:'Client changed. Load the new client report to compare inquiry history.', metadata:null};
         latestNegativeAccounts = [];
         apiAccountsCache = [];
         openAccountMatchIndex = [];
@@ -651,7 +653,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.29</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.30</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -663,7 +665,6 @@
                 <button class="dpmax-tab" id="dpmax-tab-new-hard-inquiries" type="button" role="tab" aria-selected="false">New Hard Inquiries</button>
                 <button class="dpmax-tab" id="dpmax-tab-new-negative-items" type="button" role="tab" aria-selected="false">New Negative Items</button>
                 <button class="dpmax-tab" id="dpmax-tab-open" type="button" role="tab" aria-selected="false">Open Accounts</button>
-                <button class="dpmax-tab" id="dpmax-tab-changes" type="button" role="tab" aria-selected="false">MFSN Changes</button>
             </div>
             <div id="dpmax-counts" aria-live="polite">
                 <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-account-count">—</span><span class="dpmax-count-label">Negative Accounts</span></div>
@@ -697,7 +698,6 @@
         panel.querySelector('#dpmax-tab-new-hard-inquiries').addEventListener('click', () => switchView('new-hard-inquiries'));
         panel.querySelector('#dpmax-tab-new-negative-items').addEventListener('click', () => switchView('new-negative-items'));
         panel.querySelector('#dpmax-tab-open').addEventListener('click', () => switchView('open'));
-        panel.querySelector('#dpmax-tab-changes').addEventListener('click', () => switchView('changes'));
         countLabel = panel.querySelector('#dpmax-summary');
         panel.querySelector('#dpmax-close').addEventListener('click', () => {
             panel.classList.remove('dp-open');
@@ -1557,85 +1557,66 @@
         };
     }
 
-    function renderMfsnComparison() {
-        list.replaceChildren();
-        const result = latestComparison;
-        if (!result?.metadata) {
-            const empty = document.createElement('div');
-            empty.className = 'dpmax-empty';
-            empty.textContent = result?.warning || 'No MFSN comparison is available.';
-            list.appendChild(empty);
-            return;
+    function getReportInquiryRows(report) {
+        // Prefer the actual credit-report inquiry array. disputeItems are
+        // dispute-workflow records and often omit the original inquiry date.
+        const candidates = [
+            report?.analysis?.reportData?.inquiries,
+            report?.reportData?.inquiries,
+            report?.inquiries
+        ];
+        const source = candidates.find(rows => Array.isArray(rows) && rows.length) ||
+            candidates.find(Array.isArray);
+        return Array.isArray(source)
+            ? source.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({...item}))
+            : [];
+    }
+
+    function inquirySnapshotIdentity(item) {
+        const creditor = normalizeCreditor(item?.creditorName || item?.accountName ||
+            item?.subscriberName || item?.name || '');
+        const bureau = bureauCode(item?.bureau);
+        const date = inquiryDateKey(item);
+        const type = inquiryType(item);
+        if (!creditor || !bureau || !date || !['Hard Inquiry','Soft Inquiry'].includes(type)) return '';
+        return [bureau, creditor, date, type].join('|');
+    }
+
+    function compareMfsnInquiries(payload) {
+        const pair = selectMfsnReportPair(payload);
+        if (pair.error) return {available:false, items:[], warning:pair.error, metadata:null};
+        const currentRaw = getReportInquiryRows(pair.current);
+        const previousRaw = getReportInquiryRows(pair.previous);
+        if (!currentRaw.length || !previousRaw.length) {
+            return {available:false, items:[], warning:'The selected current/previous reports do not both contain inquiry records.', metadata:null};
         }
-
-        const meta = result.metadata;
-        const summary = document.createElement('div');
-        summary.className = 'dpmax-simple-card';
-        summary.textContent = 'MyFreeScoreNow · Current: ' + (meta.currentDate || 'date unavailable') +
-            ' · Previous: ' + (meta.previousDate || 'date unavailable') +
-            ' · Accounts: ' + meta.previousAccounts + ' → ' + meta.currentAccounts +
-            ' · Bureau records: ' + meta.previousBureauRecords + ' → ' + meta.currentBureauRecords +
-            ' · Pair: ' + meta.pairSource;
-        list.appendChild(summary);
-
-        const warning = document.createElement('div');
-        warning.className = 'dpmax-empty';
-        warning.style.cssText = 'padding:8px 12px;text-align:left;color:#e4c98a';
-        warning.textContent = result.warning;
-        list.appendChild(warning);
-
-        const query = (searchInput?.value || '').trim().toLowerCase();
-        const visible = result.items.filter(item => [
-            item.name, item.accountNumber, item.bureau, item.changeType,
-            ...(item.changes || []).flatMap(change => [change.label, change.before, change.after])
-        ].join(' ').toLowerCase().includes(query));
-
-        if (!visible.length) {
-            const empty = document.createElement('div');
-            empty.className = 'dpmax-empty';
-            empty.textContent = result.items.length ? 'No changes match your search.' :
-                'No account-level changes were detected between these MFSN snapshots.';
-            list.appendChild(empty);
-            return;
+        const current = currentRaw.filter(item => inquiryType(item) === 'Hard Inquiry');
+        const previous = previousRaw.filter(item => inquiryType(item) === 'Hard Inquiry');
+        const currentKeys = current.map(inquirySnapshotIdentity);
+        const previousKeys = previous.map(inquirySnapshotIdentity);
+        if (currentKeys.some(key => !key) || previousKeys.some(key => !key)) {
+            return {available:false, items:[], warning:'Inquiry comparison needs a creditor, bureau, date, and identifiable inquiry type on every hard inquiry. Using the 35-day fallback.', metadata:null};
         }
-
-        for (const item of visible) {
-            const card = document.createElement('article');
-            card.className = 'dpmax-simple-card';
-            const title = document.createElement('div');
-            title.className = 'dpmax-simple-name';
-            title.textContent = item.changeType + ' · ' + item.name + ' · ' + item.bureau;
-            const identity = document.createElement('div');
-            identity.className = 'dpmax-simple-lines';
-            identity.textContent = (item.accountNumber || 'Account number unavailable') +
-                (item.dateOpened ? ' · Opened ' + item.dateOpened : '') +
-                (item.accountType ? ' · ' + item.accountType : '') +
-                (item.negativeState === true ? ' · Negative' :
-                    item.negativeState === false ? ' · Not negative' : ' · Negative status unknown');
-            card.append(title, identity);
-
-            if (item.detail) {
-                const detail = document.createElement('div');
-                detail.className = 'dpmax-meta';
-                detail.textContent = item.detail;
-                card.appendChild(detail);
+        // Consume prior matches one at a time so repeated same-day inquiries
+        // from the same creditor and bureau are not silently collapsed.
+        const previousCounts = new Map();
+        previousKeys.forEach(key => previousCounts.set(key, (previousCounts.get(key) || 0) + 1));
+        const items = [];
+        current.forEach((item,index) => {
+            const key = currentKeys[index];
+            const priorCount = previousCounts.get(key) || 0;
+            if (priorCount > 0) {
+                previousCounts.set(key, priorCount - 1);
+                return;
             }
-
-            for (const change of item.changes || []) {
-                const row = document.createElement('div');
-                row.className = 'dpmax-field';
-                const label = document.createElement('span');
-                label.className = 'dpmax-field-key';
-                label.textContent = change.label;
-                const values = document.createElement('span');
-                values.className = 'dpmax-field-value';
-                values.textContent = 'Previous: ' + (change.before || '—') +
-                    '  →  Current: ' + (change.after || '—');
-                row.append(label, values);
-                card.appendChild(row);
-            }
-            list.appendChild(card);
-        }
+            items.push({...item,__newInquirySource:'Previous report comparison'});
+        });
+        items.sort((a,b) => inquiryDateKey(b).localeCompare(inquiryDateKey(a)));
+        return {available:true,items,warning:'',metadata:{
+            currentId:pair.current.id || '',previousId:pair.previous.id || '',
+            currentDate:pair.current.importedAt || '',previousDate:pair.previous.importedAt || '',
+            pairSource:pair.pairSource,currentHardInquiries:current.length,previousHardInquiries:previous.length
+        }};
     }
 
     function updateInquiryCount() {
@@ -1647,21 +1628,19 @@
     }
 
     function switchView(view) {
-        activeView = ['inquiries','new-hard-inquiries','new-negative-items','open','changes'].includes(view) ? view : 'negatives';
+        activeView = ['inquiries','new-hard-inquiries','new-negative-items','open'].includes(view) ? view : 'negatives';
         const tabs = [
             ['negatives', panel.querySelector('#dpmax-tab-negatives')],
             ['inquiries', panel.querySelector('#dpmax-tab-inquiries')],
             ['new-hard-inquiries', panel.querySelector('#dpmax-tab-new-hard-inquiries')],
             ['new-negative-items', panel.querySelector('#dpmax-tab-new-negative-items')],
-            ['open', panel.querySelector('#dpmax-tab-open')],
-            ['changes', panel.querySelector('#dpmax-tab-changes')]
+            ['open', panel.querySelector('#dpmax-tab-open')]
         ];
         tabs.forEach(([key, tab]) => {
             tab.classList.toggle('dp-active', activeView === key);
             tab.setAttribute('aria-selected', String(activeView === key));
         });
         const copyButton = panel.querySelector('#dpmax-copy-table');
-        copyButton.style.display = activeView === 'changes' ? 'none' : '';
         copyButton.textContent = activeView === 'new-negative-items' ? 'Copy New Negative Items' :
             activeView === 'new-hard-inquiries' ? 'Copy New Hard Inquiries' :
             activeView === 'inquiries' ? 'Copy Inquiries' :
@@ -1896,6 +1875,7 @@
         const results = getNewNegativeItems();
         const summary = document.createElement('div');
         summary.className = 'dpmax-inquiry-counts';
+        const meta = latestComparison.metadata;
         summary.textContent = results.length + ' new negative bureau record(s) · Current report: ' + (meta.currentId || 'unknown ID') + ' · Previous report: ' + (meta.previousId || 'unknown ID');
         list.appendChild(summary);
 
@@ -1937,13 +1917,14 @@
     }
 
     function getNewHardInquiries() {
+        if (latestInquiryComparison?.available) return latestInquiryComparison.items || [];
+        const cutoff = selectedNewHardInquirySince || getDateDaysAgo(35);
         return (Array.isArray(latestInquiries) ? latestInquiries : []).filter(item => {
             if (inquiryType(item) !== 'Hard Inquiry') return false;
             const date = inquiryDateKey(item);
-            // Only inquiries after the last-disputed date are considered new.
-            const cutoff = selectedNewHardInquirySince || getDateDaysAgo(35);
             return Boolean(date) && (selectedNewHardInquirySince ? date > cutoff : date >= cutoff);
-        }).sort((a,b) => inquiryDateKey(b).localeCompare(inquiryDateKey(a)));
+        }).map(item => ({...item,__newInquirySource:'35-day date fallback'}))
+         .sort((a,b) => inquiryDateKey(b).localeCompare(inquiryDateKey(a)));
     }
 
     function renderNewHardInquiries() {
@@ -1952,12 +1933,12 @@
         controls.className = 'dpmax-inquiry-controls';
         const dateLabel = document.createElement('label');
         dateLabel.className = 'dpmax-inquiry-cutoff';
-        dateLabel.textContent = 'Last Disputed Date';
+        dateLabel.textContent = 'Fallback cutoff date';
         const dateInput = document.createElement('input');
         dateInput.type = 'date';
         dateInput.value = selectedNewHardInquirySince;
         dateInput.max = [new Date().getFullYear(), String(new Date().getMonth() + 1).padStart(2,'0'), String(new Date().getDate()).padStart(2,'0')].join('-');
-        dateInput.setAttribute('aria-label', 'Last disputed date');
+        dateInput.setAttribute('aria-label', 'Fallback cutoff date; used only when report comparison is unavailable');
         dateInput.addEventListener('change', () => {
             selectedNewHardInquirySince = dateInput.value || '';
             renderNewHardInquiries();
@@ -1966,7 +1947,11 @@
         const results = getNewHardInquiries();
         const count = document.createElement('div');
         count.className = 'dpmax-inquiry-counts';
-        count.textContent = results.length + ' new hard inquiries · ' + (selectedNewHardInquirySince ? 'after ' + selectedNewHardInquirySince : 'last 35 days');
+        count.textContent = results.length + ' new hard inquiries · ' + (latestInquiryComparison?.available
+            ? 'current vs previous credit report (' + (latestInquiryComparison.metadata.currentId || 'current') +
+              ' vs ' + (latestInquiryComparison.metadata.previousId || 'previous') + ')'
+            : (selectedNewHardInquirySince ? 'date fallback after ' + selectedNewHardInquirySince : '35-day fallback') +
+              ' · ' + (latestInquiryComparison?.warning || 'report comparison unavailable'));
         controls.append(dateLabel, count);
         list.appendChild(controls);
 
@@ -1979,7 +1964,9 @@
             empty.className = 'dpmax-empty';
             empty.textContent = results.length
                 ? 'No new hard inquiries match your search.'
-                : 'No hard inquiries were found after the selected last-disputed date.';
+                : latestInquiryComparison?.available
+                    ? 'No new hard inquiries were found when comparing the current and previous credit reports.'
+                    : 'No hard inquiries were found within the 35-day fallback period.';
             list.appendChild(empty);
             return;
         }
@@ -2012,7 +1999,7 @@
                 name.textContent = String(item?.accountName || item?.creditorName || 'Creditor unavailable');
                 const date = document.createElement('div');
                 date.className = 'dpmax-simple-lines';
-                date.textContent = inquiryDateKey(item) + ' · Hard Inquiry';
+                date.textContent = inquiryDateKey(item) + ' · Hard Inquiry · ' + (item.__newInquirySource || 'Report comparison');
                 card.append(name, date);
                 section.appendChild(card);
             });
@@ -2299,6 +2286,7 @@
                     rebuildOpenAccountMatchIndex();
                     latestInquiries = inquiries;
                     latestComparison = compareMfsnReports(payload);
+                    latestInquiryComparison = compareMfsnInquiries(payload);
                     updateInquiryCount();
                     latestNegativeAccounts = accounts;
                     updateNegativeCounts(accounts);
@@ -2311,6 +2299,7 @@
                     if (requestGeneration !== clientGeneration) return;
                     latestInquiries = [];
                     latestComparison = {items: [], warning: 'MFSN comparison unavailable because the credit-reports API request or validation failed.', metadata: null};
+                    latestInquiryComparison = {available:false, items:[], warning:'Credit-report comparison unavailable because the API request or validation failed.', metadata:null};
                     updateInquiryCount();
                     const fallbackAccounts = extractNegativeAccountsFromDom();
                     if (fallbackAccounts.length) {
@@ -2328,6 +2317,7 @@
             }
 
             latestInquiries = [];
+            latestInquiryComparison = {available:false, items:[], warning:'Credit-report comparison unavailable because the credit-report API could not be loaded.', metadata:null};
             updateInquiryCount();
             const fallbackAccounts = extractNegativeAccountsFromDom();
             if (fallbackAccounts.length) {
@@ -2417,8 +2407,6 @@
             renderInquiries(latestInquiries);
         } else if (activeView === 'open') {
             renderOpenAccounts();
-        } else if (activeView === 'changes') {
-            renderMfsnComparison();
         } else if (Array.isArray(latestNegativeAccounts)) {
             renderNegativeAccounts(latestNegativeAccounts);
         } else if (!list.children.length) {
@@ -2429,8 +2417,7 @@
         }
         const button = panel.querySelector('#dpmax-copy-table');
         if (button) {
-            button.style.display = activeView === 'changes' ? 'none' : '';
-            button.disabled = activeView === 'changes' ? true : activeView === 'new-negative-items'
+            button.disabled = activeView === 'new-negative-items'
             ? getNewNegativeItems().length === 0
             : activeView === 'new-hard-inquiries' ? getNewHardInquiries().length === 0
             : activeView === 'inquiries' ? latestInquiries.length === 0
