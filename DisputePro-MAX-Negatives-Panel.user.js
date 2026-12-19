@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.50
+// @version      1.9.51
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -510,13 +510,6 @@
             #dpmax-list{flex:1;min-height:0;overflow-y:auto;padding:0 10px 10px}
             .dpmax-simple-card{margin:0 0 9px;padding:12px;background:#202633;border:1px solid #343e4e;border-radius:9px}
             .dpmax-simple-name{margin:0 0 7px;color:#f5f7fb;font-size:13px;font-weight:700}
-            .dpmax-bureau-group{margin:0 0 12px;border-bottom:1px solid #344154;padding-bottom:9px}
-            .dpmax-bureau-toggle{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:10px 4px;border:0;background:transparent;color:#c9d8eb;text-align:left;font:700 13px system-ui;cursor:pointer}
-            .dpmax-bureau-toggle:hover{color:#fff}
-            .dpmax-bureau-toggle:focus-visible{outline:2px solid #7298d4;outline-offset:2px;border-radius:5px}
-            .dpmax-bureau-chevron{color:#91a4bd;font-size:12px;transition:transform .15s ease}
-            .dpmax-bureau-toggle[aria-expanded="true"] .dpmax-bureau-chevron{transform:rotate(90deg)}
-            .dpmax-bureau-cards[hidden]{display:none}
             .dpmax-simple-lines{color:#dce5f2;font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
             .dpmax-item{padding:11px;margin-bottom:8px;background:#202633;border:1px solid #343e4e;border-radius:9px}
             .dpmax-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
@@ -674,7 +667,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.50</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.51</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -2161,7 +2154,6 @@
             const heading = document.createElement('h3');
             heading.className = 'dpmax-inquiry-section-title';
             heading.textContent = bureau;
-            section.appendChild(heading);
             groups.get(bureau).forEach(item => {
                 const card = document.createElement('article');
                 card.className = 'dpmax-simple-card';
@@ -2172,7 +2164,7 @@
                 date.className = 'dpmax-simple-lines';
                 date.textContent = inquiryDateKey(item) + ' · Hard Inquiry · ' + (item.__newInquirySource || 'Report comparison');
                 card.append(name, date);
-                section.appendChild(card);
+                cards.appendChild(card);
             });
             list.appendChild(section);
         });
@@ -2447,11 +2439,27 @@
             const section = document.createElement('section');
             section.className = 'dpmax-inquiry-group';
 
-            const heading = document.createElement('div');
-            heading.className = 'dpmax-simple-name';
-            heading.textContent = bureau + ' (' + groups.get(bureau).length + ')';
-            heading.style.cssText = 'margin:12px 2px 7px;padding-bottom:6px;border-bottom:1px solid #394354;color:#aebfd5;';
-            section.appendChild(heading);
+            const toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.className = 'dpmax-bureau-toggle';
+            toggle.setAttribute('aria-expanded','false');
+            const label = document.createElement('span');
+            label.textContent = bureau + ' (' + groups.get(bureau).length + ')';
+            const chevron = document.createElement('span');
+            chevron.className = 'dpmax-bureau-chevron';
+            chevron.setAttribute('aria-hidden','true');
+            chevron.textContent = '▶';
+            toggle.append(label,chevron);
+
+            const cards = document.createElement('div');
+            cards.className = 'dpmax-bureau-cards';
+            cards.hidden = true;
+            toggle.addEventListener('click',() => {
+                const opening = cards.hidden;
+                cards.hidden = !opening;
+                toggle.setAttribute('aria-expanded',String(opening));
+            });
+            section.append(toggle,cards);
 
             groups.get(bureau).forEach(item => {
                 const relationship = relationshipByInquiry.get(item);
@@ -2565,7 +2573,7 @@
         if (itemNode) itemNode.textContent = String(itemCount);
     }
 
-    /** Render negative account cards inside independently collapsible bureau groups. */
+    /** Render normalized negative-account cards without bureau grouping. */
     function renderNegativeAccounts(accounts) {
         list.replaceChildren();
         if (!accounts.length) {
@@ -2576,74 +2584,21 @@
             return;
         }
 
-        const bureauNames = ['EXPERIAN', 'EQUIFAX', 'TRANSUNION'];
-        const groups = new Map(bureauNames.map(name => [name, []]));
-        groups.set('BUREAU UNAVAILABLE', []);
-
         accounts.forEach(account => {
-            const negativeEntries = getNegativeBureauEntries(account);
-            if (!negativeEntries.length) {
-                groups.get('BUREAU UNAVAILABLE').push({account, displayAccount:account});
-                return;
-            }
-            negativeEntries.forEach(entry => {
-                // Limit each rendered card to the bureau it belongs to, so
-                // bureau-specific values are not mixed across group sections.
-                const displayAccount = {
-                    ...account,
-                    bureaus: {[entry.name]: entry.data}
-                };
-                groups.get(entry.name)?.push({account, displayAccount});
-            });
-        });
+            const formatted = formatNegativeAccount(account);
+            const card = document.createElement('article');
+            card.className = 'dpmax-simple-card';
 
-        [...groups.entries()].forEach(([bureau, entries]) => {
-            if (!entries.length) return;
+            const name = document.createElement('div');
+            name.className = 'dpmax-simple-name';
+            name.textContent = formatted.name;
 
-            const section = document.createElement('section');
-            section.className = 'dpmax-bureau-group';
+            const details = document.createElement('div');
+            details.className = 'dpmax-simple-lines';
+            details.textContent = formatted.details;
 
-            const toggle = document.createElement('button');
-            toggle.type = 'button';
-            toggle.className = 'dpmax-bureau-toggle';
-            toggle.setAttribute('aria-expanded', 'false');
-
-            const label = document.createElement('span');
-            label.textContent = bureau + ' (' + entries.length + ')';
-            const chevron = document.createElement('span');
-            chevron.className = 'dpmax-bureau-chevron';
-            chevron.setAttribute('aria-hidden', 'true');
-            chevron.textContent = '▶';
-            toggle.append(label, chevron);
-
-            const cards = document.createElement('div');
-            cards.className = 'dpmax-bureau-cards';
-            cards.hidden = true;
-            toggle.addEventListener('click', () => {
-                const opening = cards.hidden;
-                cards.hidden = !opening;
-                toggle.setAttribute('aria-expanded', String(opening));
-            });
-
-            entries.forEach(({displayAccount}) => {
-                const formatted = formatNegativeAccount(displayAccount);
-                const card = document.createElement('article');
-                card.className = 'dpmax-simple-card';
-
-                const name = document.createElement('div');
-                name.className = 'dpmax-simple-name';
-                name.textContent = formatted.name;
-
-                const details = document.createElement('div');
-                details.className = 'dpmax-simple-lines';
-                details.textContent = formatted.details;
-
-                card.append(name, details);
-                cards.appendChild(card);
-            });
-
-            section.append(toggle, cards);
-            list.appendChild(section);
+            card.append(name, details);
+            list.appendChild(card);
         });
     }
 
