@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.47
+// @version      1.9.48
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -2206,9 +2206,6 @@
             helpButton.setAttribute('aria-expanded',String(open));
         };
         helpButton.addEventListener('mouseenter',() => setHelpOpen(true));
-        helpButton.addEventListener('mouseleave',() => {
-            if (helpWrap.dataset.pinned !== 'true') setHelpOpen(false);
-        });
         helpButton.addEventListener('click',() => {
             const pinned = helpWrap.dataset.pinned === 'true';
             helpWrap.dataset.pinned = String(!pinned);
@@ -2234,7 +2231,7 @@
         cutoffInput.maxLength = 10;
         cutoffInput.placeholder = 'MM/DD/YYYY';
         cutoffInput.value = formatInquiryCutoffDate(inquiryExcludeFromDate);
-        cutoffInput.setAttribute('aria-label','Exclude inquiries on or after this date.');
+        cutoffInput.setAttribute('aria-label','Inquiry cutoff date.');
         const nativeDateInput = document.createElement('input');
         nativeDateInput.type = 'date';
         nativeDateInput.className = 'dpmax-inquiry-date-native';
