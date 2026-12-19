@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.49
+// @version      1.9.50
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -510,6 +510,13 @@
             #dpmax-list{flex:1;min-height:0;overflow-y:auto;padding:0 10px 10px}
             .dpmax-simple-card{margin:0 0 9px;padding:12px;background:#202633;border:1px solid #343e4e;border-radius:9px}
             .dpmax-simple-name{margin:0 0 7px;color:#f5f7fb;font-size:13px;font-weight:700}
+            .dpmax-bureau-group{margin:0 0 12px;border-bottom:1px solid #344154;padding-bottom:9px}
+            .dpmax-bureau-toggle{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:10px 4px;border:0;background:transparent;color:#c9d8eb;text-align:left;font:700 13px system-ui;cursor:pointer}
+            .dpmax-bureau-toggle:hover{color:#fff}
+            .dpmax-bureau-toggle:focus-visible{outline:2px solid #7298d4;outline-offset:2px;border-radius:5px}
+            .dpmax-bureau-chevron{color:#91a4bd;font-size:12px;transition:transform .15s ease}
+            .dpmax-bureau-toggle[aria-expanded="true"] .dpmax-bureau-chevron{transform:rotate(90deg)}
+            .dpmax-bureau-cards[hidden]{display:none}
             .dpmax-simple-lines{color:#dce5f2;font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
             .dpmax-item{padding:11px;margin-bottom:8px;background:#202633;border:1px solid #343e4e;border-radius:9px}
             .dpmax-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
@@ -667,7 +674,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.34</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputeProMAX <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.50</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
@@ -687,7 +694,7 @@
             </div>
             <div id="dpmax-summary">Waiting for API responses…</div>
             <div id="dpmax-list" aria-live="polite"><div class="dpmax-empty">Opening the panel loads the latest negative accounts automatically.</div></div>
-            <div id="dpmax-foot">Exports every field captured from the API, including nested values. One row per bureau record; data stays in this tab.</div>
+
         `;
         const apiModal = document.createElement('section');
         apiModal.id = 'dpmax-api-modal';
@@ -2558,7 +2565,7 @@
         if (itemNode) itemNode.textContent = String(itemCount);
     }
 
-    /** Render normalized records only; presentation code does not parse source data. */
+    /** Render negative account cards inside independently collapsible bureau groups. */
     function renderNegativeAccounts(accounts) {
         list.replaceChildren();
         if (!accounts.length) {
@@ -2569,21 +2576,74 @@
             return;
         }
 
+        const bureauNames = ['EXPERIAN', 'EQUIFAX', 'TRANSUNION'];
+        const groups = new Map(bureauNames.map(name => [name, []]));
+        groups.set('BUREAU UNAVAILABLE', []);
+
         accounts.forEach(account => {
-            const formatted = formatNegativeAccount(account);
-            const card = document.createElement('article');
-            card.className = 'dpmax-simple-card';
+            const negativeEntries = getNegativeBureauEntries(account);
+            if (!negativeEntries.length) {
+                groups.get('BUREAU UNAVAILABLE').push({account, displayAccount:account});
+                return;
+            }
+            negativeEntries.forEach(entry => {
+                // Limit each rendered card to the bureau it belongs to, so
+                // bureau-specific values are not mixed across group sections.
+                const displayAccount = {
+                    ...account,
+                    bureaus: {[entry.name]: entry.data}
+                };
+                groups.get(entry.name)?.push({account, displayAccount});
+            });
+        });
 
-            const name = document.createElement('div');
-            name.className = 'dpmax-simple-name';
-            name.textContent = formatted.name;
+        [...groups.entries()].forEach(([bureau, entries]) => {
+            if (!entries.length) return;
 
-            const details = document.createElement('div');
-            details.className = 'dpmax-simple-lines';
-            details.textContent = formatted.details;
+            const section = document.createElement('section');
+            section.className = 'dpmax-bureau-group';
 
-            card.append(name, details);
-            list.appendChild(card);
+            const toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.className = 'dpmax-bureau-toggle';
+            toggle.setAttribute('aria-expanded', 'false');
+
+            const label = document.createElement('span');
+            label.textContent = bureau + ' (' + entries.length + ')';
+            const chevron = document.createElement('span');
+            chevron.className = 'dpmax-bureau-chevron';
+            chevron.setAttribute('aria-hidden', 'true');
+            chevron.textContent = '▶';
+            toggle.append(label, chevron);
+
+            const cards = document.createElement('div');
+            cards.className = 'dpmax-bureau-cards';
+            cards.hidden = true;
+            toggle.addEventListener('click', () => {
+                const opening = cards.hidden;
+                cards.hidden = !opening;
+                toggle.setAttribute('aria-expanded', String(opening));
+            });
+
+            entries.forEach(({displayAccount}) => {
+                const formatted = formatNegativeAccount(displayAccount);
+                const card = document.createElement('article');
+                card.className = 'dpmax-simple-card';
+
+                const name = document.createElement('div');
+                name.className = 'dpmax-simple-name';
+                name.textContent = formatted.name;
+
+                const details = document.createElement('div');
+                details.className = 'dpmax-simple-lines';
+                details.textContent = formatted.details;
+
+                card.append(name, details);
+                cards.appendChild(card);
+            });
+
+            section.append(toggle, cards);
+            list.appendChild(section);
         });
     }
 
@@ -2616,9 +2676,7 @@
                     updateInquiryCount();
                     latestNegativeAccounts = accounts;
                     updateNegativeCounts(accounts);
-                    countLabel.textContent = 'Source: API · Latest import: ' +
-                        (newest.importedAt || 'date unavailable') + ' · ' +
-                        rows.length + ' total accounts · ' + accounts.length + ' negative accounts';
+                    countLabel.textContent = '';
                     render();
                     return;
                 } catch (apiError) {
