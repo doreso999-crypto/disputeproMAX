@@ -22,7 +22,7 @@
     }
     const components = root?.BundleComponents?.BundleComponent;
     if (!Array.isArray(components)) return null;
-    const merged = components.find(item => text(item?.Type) === 'MergeCreditReports')?.TrueLinkCreditReportType;
+    const merged = components.find(item => item?.TrueLinkCreditReportType)?.TrueLinkCreditReportType;
     if (!merged || !Array.isArray(merged.TradeLinePartition)) return null;
 
     const grouped = new Map();
