@@ -231,7 +231,7 @@
     return [...groups.entries()].map(([value,bs])=>({value,bureaus:bs}));
   }
   function groupedText(values){
-    return groupedLines(values).map(g=>g.value+(g.bureaus.length===3?'':'('+g.bureaus.map(b=>BUREAU_SHORT[b]).join(' ')+')')).join('\\n')||'—';
+    return groupedLines(values).map(g=>g.value+(g.bureaus.length===3?'':'('+g.bureaus.map(b=>BUREAU_SHORT[b]).join(' ')+')')).join('\n')||'—';
   }
   function accountCard(account,index,category){
     const name=BUREAUS.map(b=>account.accountName?.[b]).find(Boolean)||'Unnamed account';
