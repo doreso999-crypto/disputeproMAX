@@ -146,8 +146,13 @@ const normalize=payload=>{
   contactInformation:{contactName:txt(x.subscriberName)},
   bureauName:txt(x.bureau)
  }));
+ const payloadData=payload?.data||payload?.result||payload;
+ const scoreDates=arr(payloadData?.BundleComponents?.BundleComponent)
+  .map(x=>txt(x?.CreditScoreType?.Source?.InquiryDate))
+  .filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)&&!Number.isNaN(Date.parse(x)))
+  .sort();
  const sourceDates=arr(root.Sources?.Source).map(x=>txt(x.InquiryDate)).filter(x=>/^\d{4}-\d{2}-\d{2}/.test(x)).sort();
- const reportDate=sourceDates[sourceDates.length-1]||'';
+ const reportDate=scoreDates[scoreDates.length-1]||sourceDates[sourceDates.length-1]||'';
  const allNegative=[...negativeOpen.filter(a=>!negativeMixed.includes(a)),...negativeClosed.filter(a=>!negativeMixed.includes(a)),...negativeMixed,...normalizedPublicRecords];
  return {
   finalAccountDetails:{negative:{open:negativeOpen.filter(a=>!negativeMixed.includes(a)),closed:[...negativeClosed.filter(a=>!negativeMixed.includes(a)),...normalizedPublicRecords],mixed:negativeMixed},positive:{open:positiveOpen}},
