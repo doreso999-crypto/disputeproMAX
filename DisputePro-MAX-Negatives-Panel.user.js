@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.113
+// @version      1.9.114
 // @description  Displays authenticated MyFreeScoreNow and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -92,6 +92,30 @@
         return { id: String(item?.Id || ''), report_generate_date: date + ' 00:00:00' };
       }).filter(Boolean);
     } catch (_) { return []; }
+  };
+  const extractConsumerName = root => {
+    const seen = new Set(), stack = [root];
+    while (stack.length) {
+      const node = stack.pop();
+      if (!node || typeof node !== 'object' || seen.has(node)) continue;
+      seen.add(node);
+      for (const key of ['personalInfo','personalInformation','consumer','borrower','Borrower']) {
+        const value = node[key];
+        if (value && typeof value === 'object') {
+          const full = text(value.fullName ?? value.FullName ?? value.consumerName ?? value.ConsumerName);
+          if (full) return full;
+          const first = text(value.firstName ?? value.FirstName ?? value['@firstName']);
+          const middle = text(value.middleName ?? value.MiddleName ?? value['@middleName']);
+          const last = text(value.lastName ?? value.LastName ?? value['@lastName']);
+          if (first && last) return [first,middle,last].filter(Boolean).join(' ');
+          stack.push(value);
+        }
+      }
+      for (const [key,value] of Object.entries(node)) {
+        if (!['personalInfo','personalInformation','consumer','borrower','Borrower'].includes(key) && value && typeof value === 'object') stack.push(value);
+      }
+    }
+    return '';
   };
   const normalize = payload => {
     let root = payload;
@@ -192,6 +216,7 @@
         positive: { open: positiveOpen }
       },
       allInquiries: [],
+      consumerName: extractConsumerName(root),
       pullHistroy: reportHistory,
       idiqMetadata: { source: 'IdentityIQ', inquiryDetailsAvailable: false, publicRecordsAvailable: false,
         captureDiagnostics: { componentCount: components.length, reportComponentCount: reports.length, partitionCount: partitions.length,
@@ -305,6 +330,22 @@
   const MONTHS=['january','february','march','april','may','june','july','august','september','october','november','december'];
   const esc=value=>String(value??'—').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const asText=value=>value===null||value===undefined||value===''?'—':String(value);
+  const reportDisplayDate=value=>{
+    if(value===null||value===undefined||value==='')return 'Unavailable';
+    const raw=String(value).trim();
+    const match=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if(match)return match[2]+'/'+match[3]+'/'+match[1];
+    const us=raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if(us)return us[1].padStart(2,'0')+'/'+us[2].padStart(2,'0')+'/'+us[3];
+    return raw;
+  };
+  const reportConsumerName=data=>{
+    const candidates=[data?.consumerName,data?.personalInfo?.fullName,data?.personalInformation?.fullName,
+      data?.consumer?.fullName,data?.borrower?.fullName,data?.personalInfo?.name];
+    const name=candidates.find(value=>typeof value==='string'&&value.trim());
+    return name?name.trim():'Name unavailable';
+  };
+  const reportDateValue=data=>data?.ReportDate||data?.reportDate||data?.pullHistroy?.[0]?.report_generate_date||'';
   const date=value=>{
     if(value===null||value===undefined||value===''||value===0)return '—';
     const n=Number(value);
@@ -339,6 +380,7 @@
     #dpmax-panel.dp-open{display:grid}
     #dpmax-head{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:16px 20px;background:#202832;border-bottom:1px solid #35414c}
     #dpmax-head strong{display:flex;align-items:center;gap:9px;font-size:15px}
+    #dpmax-head .dpmax-header-left{display:grid;gap:3px;min-width:0}#dpmax-report-meta{font-size:11px;line-height:1.4;color:#aebbc8;overflow-wrap:anywhere}#dpmax-report-meta strong{display:inline;font-size:11px;color:#e7edf4;font-weight:700}
     
     .dpmax-brand-name{font-weight:800;letter-spacing:.06em}.dpmax-version{font-size:10px;color:#91a0af;font-weight:500}
     #dpmax-head button{border:0;background:transparent;color:#dce5ee;cursor:pointer}
@@ -440,7 +482,7 @@
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.113</span></strong>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.114</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -756,7 +798,17 @@
   }));
   document.addEventListener('pointerdown',event=>{if(popover.classList.contains('dp-visible')&&!popover.contains(event.target)&&!settings.contains(event.target)){popover.classList.remove('dp-visible');settings.setAttribute('aria-expanded','false');}});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(modal.classList.contains('dp-visible'))modal.classList.remove('dp-visible');else if(panel.classList.contains('dp-open'))setOpen(false);}});
-  function applySnapshot(snapshot){const data=snapshot?.data;if(!data?.finalAccountDetails||!Array.isArray(data.allInquiries))return false;report=data;render();const source=snapshot.source==='idiq'?'IdentityIQ':'MyFreeScoreNow';summary.textContent=source+' report loaded · '+(snapshot.capturedAt?new Date(snapshot.capturedAt).toLocaleString():'Current report');return true;}
+  function applySnapshot(snapshot){
+    const data=snapshot?.data;
+    if(!data?.finalAccountDetails||!Array.isArray(data.allInquiries))return false;
+    report=data;
+    render();
+    const source=snapshot.source==='idiq'?'IdentityIQ':'MyFreeScoreNow';
+    const meta=panel.querySelector('#dpmax-report-meta');
+    meta.innerHTML='<strong>'+esc(reportConsumerName(data))+'</strong> · '+esc(source)+' · Report date: '+esc(reportDisplayDate(reportDateValue(data)));
+    summary.textContent=source+' report loaded · '+(snapshot.capturedAt?new Date(snapshot.capturedAt).toLocaleString():'Current report');
+    return true;
+  }
   function loadData(){
     const source=IS_IDIQ_HOST?'idiq':'mfsn',key=BRIDGE_KEYS[source],label=source==='idiq'?'IdentityIQ':'MyFreeScoreNow';
     reportSubscribers.add(applySnapshot);
