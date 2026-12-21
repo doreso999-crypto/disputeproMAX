@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — MFSN Data Panel
 // @namespace    doreso999-crypto
-// @version      1.9.94
+// @version      1.9.95
 // @description  Displays the authenticated MyFreeScoreNow credit report for the active account.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -75,15 +75,15 @@
     #dpmax-launcher{position:fixed;right:22px;bottom:22px;z-index:2147483646;padding:12px 19px;border:1px solid #7897bd;border-radius:999px;background:#2563eb;color:white;font:700 13px system-ui;cursor:pointer}
     #dpmax-backdrop{position:fixed;inset:0;z-index:2147483645;background:#080c1299;backdrop-filter:blur(5px);opacity:0;visibility:hidden;transition:.18s}
     #dpmax-backdrop.dp-visible{opacity:1;visibility:visible}
-    #dpmax-panel{position:fixed;z-index:2147483647;left:50%;top:50%;transform:translate(-50%,-50%);display:none;grid-template-columns:190px minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;width:min(900px,calc(100vw - 32px));height:min(760px,90vh);overflow:hidden;background:#171d25;color:#e7edf4;border:1px solid #394653;border-radius:14px;box-shadow:0 12px 38px #0006;font:13px/1.5 system-ui}
+    #dpmax-panel{position:fixed;z-index:2147483647;left:50%;top:50%;transform:translate(-50%,-50%);display:none;grid-template-columns:190px minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);width:min(1040px,calc(100vw - 32px));height:min(760px,90vh);overflow:hidden;background:#171d25;color:#e7edf4;border:1px solid #394653;border-radius:14px;box-shadow:0 12px 38px #0006;font:13px/1.5 system-ui}
     #dpmax-panel.dp-open{display:grid}
     #dpmax-head{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:16px 20px;background:#202832;border-bottom:1px solid #35414c}
     #dpmax-head strong{display:flex;align-items:center;gap:9px;font-size:15px}
-    .dpmax-brand-mark{display:grid;place-items:center;width:27px;height:27px;border-radius:7px;background:#315fba;color:#fff}
-    .dpmax-brand-name span{color:#8fb7e8}.dpmax-version{font-size:10px;color:#91a0af;font-weight:500}
+    
+    .dpmax-brand-name{font-weight:800;letter-spacing:.06em}.dpmax-version{font-size:10px;color:#91a0af;font-weight:500}
     #dpmax-head button{border:0;background:transparent;color:#dce5ee;cursor:pointer}
     #dpmax-close{font-size:23px}#dpmax-settings-button{font-size:18px}
-    #dpmax-tools{grid-column:2;display:flex;gap:8px;align-items:center;padding:14px 16px 10px}
+    #dpmax-tools{grid-column:2;grid-row:2;display:flex;gap:10px;align-items:center;padding:16px 20px 10px}
     #dpmax-search{flex:1;min-width:0;padding:10px 12px;border:1px solid #3b4856;border-radius:8px;background:#101720;color:#e7edf4;font:inherit}
     #dpmax-copy-table,#dpmax-api-table{padding:10px 13px;border:0;border-radius:8px;background:#315fba;color:white;font-weight:650;cursor:pointer}
     #dpmax-api-table{background:#286b58}
@@ -94,17 +94,17 @@
     #dpmax-full-table th,#dpmax-full-table td{padding:10px 11px;border-bottom:1px solid #35414c;vertical-align:top}#dpmax-full-table tbody tr:nth-child(even){background:#1b2530}#dpmax-full-table td{color:#dce5ee;overflow-wrap:anywhere}
     #dpmax-api-modal{width:min(1100px,calc(100vw - 28px));max-height:90vh;overflow:hidden;padding:20px}
     #dpmax-api-modal header{padding-bottom:12px;border-bottom:1px solid #35414c}
-    #dpmax-counts{grid-column:2;display:flex;gap:10px;padding:4px 16px 13px}
-    .dpmax-count-card{flex:1;min-width:0;padding:11px 13px;border:1px solid #35414c;border-radius:9px;background:#202832}
-    .dpmax-count-value{display:block;font-size:22px;font-weight:750}.dpmax-count-label{font-size:10px;color:#9eacb9;text-transform:uppercase;letter-spacing:.05em}
-    #dpmax-tabs{grid-column:1;grid-row:2/5;display:flex;flex-direction:column;gap:7px;padding:16px 10px;background:#141a21;border-right:1px solid #35414c}
-    .dpmax-tab{display:flex;align-items:center;gap:10px;width:100%;padding:12px 11px;border:1px solid transparent;border-radius:8px;background:transparent;color:#aebbc8;text-align:left;font:600 12px system-ui;cursor:pointer}
+    #dpmax-counts{grid-column:2;grid-row:3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:6px 20px 14px}
+    .dpmax-count-card{min-width:0;padding:13px 15px;border:1px solid #35414c;border-radius:9px;background:#202832}
+    .dpmax-count-value{display:block;font-size:26px;font-weight:750}.dpmax-count-label{font-size:10px;color:#9eacb9;text-transform:uppercase;letter-spacing:.05em}
+    #dpmax-tabs{grid-column:1;grid-row:2/6;display:flex;flex-direction:column;gap:7px;padding:16px 10px;background:#141a21;border-right:1px solid #35414c}
+    .dpmax-tab{display:flex;align-items:center;gap:10px;width:100%;padding:14px 12px;border:1px solid transparent;border-radius:8px;background:transparent;color:#aebbc8;text-align:left;font:600 12px system-ui;cursor:pointer}
     .dpmax-tab::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.65}
     .dpmax-tab:hover{background:#222d38;color:#e7edf4}.dpmax-tab.dp-active{background:#263b53;border-color:#3c5d80;color:#fff}
-    #dpmax-summary{grid-column:2;padding:0 17px 10px;color:#9eacb9;font-size:11px}
-    #dpmax-list{grid-column:2;min-height:0;overflow:auto;padding:0 16px 16px}
+    #dpmax-summary{grid-column:2;grid-row:4;padding:0 20px 10px;color:#9eacb9;font-size:11px}
+    #dpmax-list{grid-column:2;grid-row:5;min-height:0;overflow:auto;padding:0 20px 20px}
     .dpmax-empty{display:grid;place-items:center;min-height:180px;padding:25px;text-align:center;color:#9eacb9;background:#202832;border:1px solid #35414c;border-radius:10px}
-    #dpmax-foot{grid-column:1/-1;padding:10px 16px;border-top:1px solid #35414c;color:#82909d;font-size:10px}
+    
     .dpmax-card{margin:0 0 11px;padding:13px 14px;background:#202832;border:1px solid #35414c;border-radius:10px}
     .dpmax-account-primary{display:grid;gap:4px}
     .dpmax-account-primary .dpmax-card-title{font-size:14px;letter-spacing:.01em}
@@ -176,11 +176,11 @@
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
   const backdrop=document.createElement('div');backdrop.id='dpmax-backdrop';
-  const launcher=document.createElement('button');launcher.id='dpmax-launcher';launcher.type='button';launcher.textContent='Click my guys';
+  const launcher=document.createElement('button');launcher.id='dpmax-launcher';launcher.type='button';launcher.textContent='Click me guys';
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <strong><span class="dpmax-brand-mark">D</span><span class="dpmax-brand-name">Sana <span>Accurate</span></span><span class="dpmax-version">v1.9.94</span></strong>
+      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.95</span></strong>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -197,19 +197,19 @@
     <div id="dpmax-tools"><input id="dpmax-search" type="search" placeholder="Search names, accounts, bureaus…" aria-label="Search current view"><button id="dpmax-copy-table" type="button">Copy</button><button id="dpmax-api-table" type="button">Full Table View</button></div>
     <div id="dpmax-counts">
       <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-negative-count">—</span><span class="dpmax-count-label">Negative Accounts</span></div>
-      <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-open-count">—</span><span class="dpmax-count-label">Open Accounts</span></div>
+      <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-negative-item-count">—</span><span class="dpmax-count-label">Negative Items</span></div>
       <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-inquiry-count">—</span><span class="dpmax-count-label">Inquiries</span></div>
+      <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-bankruptcy-count">—</span><span class="dpmax-count-label">Bankruptcy</span></div>
     </div>
     <nav id="dpmax-tabs" role="tablist" aria-label="Data categories">
-      <button class="dpmax-tab dp-active" data-tab="negatives" role="tab" aria-selected="true">Negatives</button>
+      <button class="dpmax-tab dp-active" data-tab="negatives" role="tab" aria-selected="true">Negative Accounts</button>
+      <button class="dpmax-tab" data-tab="negative-items" role="tab" aria-selected="false">Negative Items</button>
       <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
-      <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
-      <button class="dpmax-tab" data-tab="new-negative" role="tab" aria-selected="false">New Negative Items</button>
-      <button class="dpmax-tab" data-tab="open" role="tab" aria-selected="false">Open Accounts</button>
+      <button class="dpmax-tab" data-tab="bankruptcy" role="tab" aria-selected="false">Bankruptcy</button>
     </nav>
-    <div id="dpmax-summary">Loading MFSNJSON from justDATA…</div>
-    <main id="dpmax-list"><div class="dpmax-empty">Connecting to justDATA…</div></main>
-    <footer id="dpmax-foot">Source: doreso999-crypto/justDATA · MFSNJSON</footer>
+    <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
+    <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
+    
   `;
   const modal=document.createElement('section');modal.id='dpmax-api-modal';
   modal.innerHTML='<header><strong>Negative Accounts · Full Table</strong><button id="dpmax-api-close" type="button" aria-label="Close">×</button></header><div id="dpmax-api-status">All negative account records, separated by bureau.</div><div id="dpmax-full-table-wrap"><table id="dpmax-full-table"><thead><tr><th>Account</th><th>Bureau</th><th>Account number</th><th>Balance</th><th>Date opened</th><th>Classification</th><th>Account status</th></tr></thead><tbody id="dpmax-full-table-body"></tbody></table></div>';
@@ -399,32 +399,42 @@
     });
     const body=modal.querySelector('#dpmax-full-table-body');
     body.innerHTML=rows.join('')||'<tr><td colspan="7">No negative accounts found.</td></tr>';
-    modal.querySelector('#dpmax-api-status').textContent=rows.length+' negative bureau records · '+neg.length+' source account groups.';
+    modal.querySelector('#dpmax-api-status').textContent=rows.length+' negative items across '+neg.length+' negative accounts.';
+  }
+  function negativeBureauRows(accounts){
+    const rows=[];
+    accounts.forEach(account=>BUREAUS.forEach(bureau=>{
+      if(String(account.isNegative?.[bureau]||'').toLowerCase()!=='negative')return;
+      rows.push({account,bureau,name:account.accountName?.[bureau]||'Unnamed account',classification:classifyNegative(account,bureau)});
+    }));
+    return rows;
+  }
+  function negativeItemCard(row){
+    const {account,bureau,name,classification}=row;
+    const number=account.accountNumber?.[bureau]||'—',balance=primaryMoney(account.balanceAmount?.[bureau]),opened=date(account.dateOpened?.[bureau]);
+    const text=[name,BUREAU_LABEL[bureau],number,balance,opened,classification].join(' ');
+    return '<article class="dpmax-card dpmax-negative-item" data-search="'+esc(text.toLowerCase())+'"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-card-sub">'+esc(BUREAU_LABEL[bureau])+' · '+esc(BUREAU_SHORT[bureau])+'</div><div class="dpmax-primary-line">'+esc(number)+' · '+esc(balance)+'</div><div class="dpmax-primary-line">'+esc(classification)+'</div><div class="dpmax-card-sub">Date opened: '+esc(opened)+'</div></article>';
   }
   function render(){
     if(!report)return;
-    const {neg,open}=allAccounts();
-    const inquiries=Array.isArray(report.allInquiries)?report.allInquiries:[];
+    const {neg,open}=allAccounts(),inquiries=Array.isArray(report.allInquiries)?report.allInquiries:[];
+    const itemRows=negativeBureauRows(neg),bankruptcyRows=itemRows.filter(row=>/^Bankruptcy|^Included in Bankruptcy/i.test(row.classification));
     const entries={
       negatives:{items:neg.map((a,i)=>accountCard(a,i,'Negative account')),label:'Negative accounts'},
-      open:{items:open.map((a,i)=>accountCard(a,i,'Open account')),label:'Open accounts'},
+      'negative-items':{items:itemRows.map(negativeItemCard),label:'Negative items'},
       inquiries:{items:[inquirySections(inquiries,open)],label:'Inquiries'},
-      'new-hard':{items:[inquirySections(newHardInquiries(inquiries),open)],label:'New hard inquiries'},
-      'new-negative':{items:[],label:'New negative items'}
+      bankruptcy:{items:bankruptcyRows.map(negativeItemCard),label:'Bankruptcy'}
     };
-    const selected=entries[activeTab]||entries.negatives;
-    const query=search.value.trim().toLowerCase();
-    const html=selected.items.join('');
-    list.innerHTML=html||'<div class="dpmax-empty">'+(activeTab==='new-negative'?'A previous report snapshot is required to identify new or reinserted negative items.':activeTab==='new-hard'?'No hard inquiries were reported after the previous report date.':'No records found in this category.')+'</div>';
-    if(query){
-      list.querySelectorAll('.dpmax-card').forEach(card=>{card.hidden=!card.dataset.search.includes(query);});
-    }
+    const selected=entries[activeTab]||entries.negatives,query=search.value.trim().toLowerCase();
+    list.innerHTML=selected.items.join('')||'<div class="dpmax-empty">'+(activeTab==='bankruptcy'?'No bankruptcy-related records were found in the negative account data.':'No records found in this category.')+'</div>';
+    if(query)list.querySelectorAll('.dpmax-card').forEach(card=>{card.hidden=!card.dataset.search.includes(query);});
     const shown=[...list.querySelectorAll('.dpmax-card')].filter(card=>!card.hidden).length;
-    const invalidDate=!!inquiryDateText&&parseInquiryCutoff(inquiryDateText)===null&&(activeTab==='inquiries'||activeTab==='new-hard');
-    summary.textContent=selected.label+' · '+shown+' shown'+(query?' · search filtered':'')+(inquiryDateText&&!invalidDate?' · cutoff '+inquiryDateText:'')+(invalidDate?' · enter a valid MM/DD/YYYY date':'')+' · MFSN report '+date(report.ReportDate);
+    const invalidDate=!!inquiryDateText&&parseInquiryCutoff(inquiryDateText)===null&&activeTab==='inquiries';
+    summary.textContent=selected.label+' · '+shown+' shown'+(query?' · search filtered':'')+(inquiryDateText&&!invalidDate?' · cutoff '+inquiryDateText:'')+(invalidDate?' · enter a valid MM/DD/YYYY date':'')+' · Report '+date(report.ReportDate);
     panel.querySelector('#dpmax-negative-count').textContent=neg.length;
-    panel.querySelector('#dpmax-open-count').textContent=open.length;
+    panel.querySelector('#dpmax-negative-item-count').textContent=itemRows.length;
     panel.querySelector('#dpmax-inquiry-count').textContent=inquiries.length;
+    panel.querySelector('#dpmax-bankruptcy-count').textContent=bankruptcyRows.length;
   }
   tabs.forEach(tab=>tab.addEventListener('click',()=>{
     activeTab=tab.dataset.tab;
@@ -469,11 +479,11 @@
   }));
   document.addEventListener('pointerdown',event=>{if(popover.classList.contains('dp-visible')&&!popover.contains(event.target)&&!settings.contains(event.target)){popover.classList.remove('dp-visible');settings.setAttribute('aria-expanded','false');}});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(modal.classList.contains('dp-visible'))modal.classList.remove('dp-visible');else if(panel.classList.contains('dp-open'))setOpen(false);}});
-  function applySnapshot(snapshot){const data=snapshot?.data;if(!data?.finalAccountDetails||!Array.isArray(data.allInquiries))return false;report=data;render();summary.textContent='MyFreeScoreNow · '+(snapshot.capturedAt?new Date(snapshot.capturedAt).toLocaleString():'Current report');return true;}
+  function applySnapshot(snapshot){const data=snapshot?.data;if(!data?.finalAccountDetails||!Array.isArray(data.allInquiries))return false;report=data;render();summary.textContent='Report loaded · '+(snapshot.capturedAt?new Date(snapshot.capturedAt).toLocaleString():'Current report');return true;}
   function loadData(){
     summary.textContent=IS_MFSN_HOST?'Waiting for your MyFreeScoreNow report…':'Loading your saved MyFreeScoreNow report…';
     if(typeof GM_getValue!=='function'){list.innerHTML='<div class="dpmax-empty">Userscript storage is unavailable. Enable Tampermonkey storage permissions.</div>';return;}
-    Promise.resolve(GM_getValue(BRIDGE_KEY,null)).then(snapshot=>{if(snapshot)applySnapshot(snapshot);else if(!IS_MFSN_HOST){list.innerHTML='<div class="dpmax-empty">No MFSN report captured yet. Open your credit report on MyFreeScoreNow and wait for it to load, then return here.</div>';summary.textContent='Waiting for your MFSN report.';}}).catch(()=>{list.innerHTML='<div class="dpmax-empty">Could not read the saved MFSN report.</div>';});
+    Promise.resolve(GM_getValue(BRIDGE_KEY,null)).then(snapshot=>{if(snapshot)applySnapshot(snapshot);else if(!IS_MFSN_HOST){list.innerHTML='<div class="dpmax-empty">No report loaded yet. Open your credit report on MyFreeScoreNow, wait for it to load, then return here.</div>';summary.textContent='Waiting for your MFSN report.';}}).catch(()=>{list.innerHTML='<div class="dpmax-empty">Could not read the saved MFSN report.</div>';});
     reportSubscribers.add(applySnapshot);
     if(typeof GM_addValueChangeListener==='function')GM_addValueChangeListener(BRIDGE_KEY,(_key,_oldValue,newValue)=>{if(newValue)applySnapshot(newValue);});
   }
