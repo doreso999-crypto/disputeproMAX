@@ -83,6 +83,9 @@
         responseCount = 0;
         matchingPayloads = 0;
         latestInquiries = [];
+        latestMfsnData = null;
+        latestAllAccounts = [];
+        window.__DP_MAX_ALL_ACCOUNTS__ = [];
         latestComparison = {items: [], warning: 'Client changed. Load the new client report to compare MFSN snapshots.', metadata: null};
         window.__DP_MAX_INQUIRIES__ = [];
         window.__DP_MAX_NEGATIVE_ACCOUNTS__ = [];
@@ -304,7 +307,7 @@
         const pastDue = Number(get('pastDueAmount')?.amount || 0);
         const flag = String(get('isNegative') || '').toLowerCase();
         const history = mfsnHistory(get('paymentHistory'));
-        const negative = flag === 'negative' || group === 'negative' || history.length > 0 ||
+        const negative = flag === 'negative' || history.length > 0 ||
             (!!status && status !== 'PAYS_AS_AGREED') || pastDue > 0;
         return {
             accountName: get('accountName'), accountNumber: get('accountNumber'),
@@ -504,7 +507,6 @@
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
-                <button id="dpmax-api-table" type="button">API Table (Temporary)</button>
             </div>
             <div id="dpmax-tabs" role="tablist" aria-label="Data categories">
                 <button class="dpmax-tab" id="dpmax-tab-all" type="button" role="tab" aria-selected="false">All Accounts</button>
@@ -521,12 +523,7 @@
             <div id="dpmax-list" aria-live="polite"><div class="dpmax-empty">Opening the panel loads the latest negative accounts automatically.</div></div>
             <div id="dpmax-foot">Exports every field captured from the API, including nested values. One row per bureau record; data stays in this tab.</div>
         `;
-        const apiModal = document.createElement('section');
-        apiModal.id = 'dpmax-api-modal';
-        apiModal.innerHTML = '<header><strong>API Account Table · Temporary</strong><button id="dpmax-api-close" type="button" aria-label="Close">×</button></header><div id="dpmax-api-status">Waiting for the DisputePro disputes API endpoint…</div><div id="dpmax-api-content"></div>';
-        document.body.append(panel, launcher, apiModal);
-        apiModal.querySelector('#dpmax-api-close').addEventListener('click', () => apiModal.classList.remove('dp-visible'));
-        panel.querySelector('#dpmax-api-table').addEventListener('click', loadApiTable);
+        document.body.append(panel, launcher);
         list = panel.querySelector('#dpmax-list');
         searchInput = panel.querySelector('#dpmax-search');
         panel.querySelector('#dpmax-copy-table').addEventListener('click', () => copyActiveView());
@@ -773,7 +770,7 @@
 
     function bureauCode(value) {
         const raw = String(value || '').toUpperCase();
-        if (raw.includes('EQUIFAX') || raw === 'EQU') return 'EQU';
+        if (raw.includes('EQUIFAX') || raw === 'EQU' || raw === 'EFX') return 'EQU';
         if (raw.includes('EXPERIAN') || raw === 'EXP' || raw === 'EX') return 'EXP';
         if (raw.includes('TRANSUNION') || raw === 'TU') return 'TU';
         return '';
@@ -929,10 +926,19 @@
     function getNegativeBureauEntries(account) {
         const bureauNames = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
         const bureaus = account?.bureaus || {};
-        return bureauNames
+        const detected = bureauNames
             .filter(name => bureauHasNegativeEvidence(bureaus[name]))
             .map(name => ({code: bureauCode(name), data: bureaus[name]}))
             .filter(entry => entry.code);
+        // MFSN's negative/open/closed/mixed grouping is account-level. If it
+        // marks an account negative but supplies no bureau-level negative flag,
+        // retain its available bureau records rather than dropping the account.
+        if (!detected.length && account?.__mfsnGroupNegative) {
+            return bureauNames.filter(name => bureaus[name])
+                .map(name => ({code: bureauCode(name), data: bureaus[name]}))
+                .filter(entry => entry.code);
+        }
+        return detected;
     }
 
     function getNegativeAccounts(payload) {
