@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.79
+// @version      1.9.80
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -2301,7 +2301,6 @@
                 background:transparent!important;border:0!important;box-shadow:none!important;
             }
 
-        `; 
         `;
         document.documentElement.appendChild(style);
 
