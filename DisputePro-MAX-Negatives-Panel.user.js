@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.105
+// @version      1.9.106
 // @description  Displays authenticated MyFreeScoreNow and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -122,10 +122,10 @@
         let lateHistory = history.map(item => ({ date: text(item && item['@date']), code: text(item && item['@status']).trim() })).filter(item => Object.prototype.hasOwnProperty.call(lateCodeLabels, item.code));
         // Some IdentityIQ responses include only the compact PayStatusHistory.@status
         // string instead of MonthlyPayStatus entries. Preserve those delinquencies too.
-        const compactHistory = text(paymentHistory['@status']).replace(/\\s+/g, '');
+        const compactHistory = text(paymentHistory['@status']).replace(/\s+/g, '');
         if (!lateHistory.length && compactHistory) {
           const startDate = text(paymentHistory['@startDate']);
-          const start = /^\\d{4}-\\d{2}-\\d{2}$/.test(startDate) ? new Date(startDate + 'T12:00:00Z') : null;
+          const start = /^\d{4}-\d{2}-\d{2}$/.test(startDate) ? new Date(startDate + 'T12:00:00Z') : null;
           lateHistory = [...compactHistory].map((code, index) => {
             if (!Object.prototype.hasOwnProperty.call(lateCodeLabels, code)) return null;
             let date = '';
@@ -563,7 +563,7 @@
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.105</span></strong>
+      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.106</span></strong>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
