@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.80
+// @version      1.9.81
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -3067,11 +3067,11 @@
             __reportSource: String(newest.source || '')
         }));
         const isMfsn = String(newest.source || '').toLowerCase().includes('myfreescore');
-        // MFSN's account-level flag defines the source's negative-account list.
-        // Bureau flags remain independent and are displayed without being inherited.
-        const accounts = rows.filter(account => isMfsn
-            ? account.isNegative === true
-            : getNegativeBureauEntries(account).length > 0);
+        // A parent-level MFSN flag is not a reliable substitute for bureau-level
+        // classification. Include a parent only when at least one bureau record
+        // independently qualifies as negative.
+        const accounts = rows.filter(account =>
+            getNegativeBureauEntries(account).length > 0);
         return {reports, newest, rows, accounts, inquiries, source: 'API'};
     }
 
@@ -3081,7 +3081,10 @@
     function formatNegativeAccount(account) {
         const selected = getNegativeBureauEntries(account);
         const isMfsn = String(account?.__reportSource || '').toLowerCase().includes('myfreescore');
-        const displayEntries = isMfsn ? getBureauEntries(account) : selected;
+        // Display only the bureau records that independently qualify as negative.
+        // This prevents a positive/unrelated bureau tradeline nested under the same
+        // parent object from appearing on a negative-account card.
+        const displayEntries = selected;
 
         function groupedReportedValues(getValue, formatValue = value => String(value), missingValue = '-') {
             const groups = new Map();
@@ -3207,7 +3210,9 @@
                 if (!data || typeof data !== 'object' || Array.isArray(data)) continue;
 
                 const name = String(data.accountName || account.name || '').trim();
-                const number = String(data.accountNumber || account.accountNumber || '').trim();
+                // Never borrow the parent account number: MFSN parent objects can
+                // contain bureau records belonging to different account identities.
+                const number = String(data.accountNumber || '').trim();
                 const dateOpened = String(data.dateOpened || account.dateOpened || '').trim();
                 const accountType = String(data.accountType || account.accountType || account.accountCategory || '').trim();
                 const normalizedNumber = normalizeMfsnIdentityPart(number);
