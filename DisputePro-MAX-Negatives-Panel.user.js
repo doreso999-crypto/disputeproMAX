@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.129
+// @version      1.9.130
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -792,7 +792,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const numberLine=groupedText(relevantBureaus.map(b=>[b,account.accountNumber?.[b]]));
     const balanceLine=groupedText(relevantBureaus.map(b=>[b,primaryMoney(account.balanceAmount?.[b])]).filter(([,v])=>v!=='—'));
     const openedGroups=groupedLines(relevantBureaus.map(b=>[b,date(account.dateOpened?.[b])]).filter(([,v])=>v!=='—'));
-    const openedLine=openedGroups.map(g=>g.value+(openedGroups.length===1?'':' ('+bureauList(g.bureaus)+')')).join(' / ')||'—';
+    const openedLine=openedGroups.length===1?'Date opened: '+openedGroups[0].value:openedGroups.map(g=>'Date opened: '+g.value+' ('+bureauList(g.bureaus)+')').join('\\n')||'Date opened: —';
     const typeGroups=new Map();
     for(const bureau of relevantBureaus){
       if(category==='Negative account'&&!negativeBureaus.includes(bureau))continue;
@@ -810,7 +810,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const comments=BUREAUS.flatMap(b=>(Array.isArray(account.comments?.[b])?account.comments[b]:[]).map(item=>item.description||item.code||'')).filter(Boolean);
     const searchText=[name,numberLine,balanceLine,openedLine,bureauCount,typeLine,...allBureaus.map(b=>BUREAU_LABEL[b]),...comments].join(' ').toLowerCase();
     const classification=category==='Negative account'?typeLine:'';
-    return '<article class="dpmax-card dpmax-account-card" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened"><span>Date opened:</span> '+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status" style="white-space:pre-line">'+esc(classification)+'</div>':'')+'</div></article>';
+    return '<article class="dpmax-card dpmax-account-card" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened" style="white-space:pre-line">'+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status" style="white-space:pre-line">'+esc(classification)+'</div>':'')+'</div></article>';
   }
   function inquiryTimestamp(value){
     if(value===null||value===undefined||value==='')return NaN;
