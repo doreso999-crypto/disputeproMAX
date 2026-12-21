@@ -29,6 +29,23 @@
       }).filter(Boolean);
     } catch (_) { return []; }
   };
+  const extractConsumerName = root => {
+    const seen = new Set(), stack = [root];
+    while (stack.length) {
+      const node = stack.pop();
+      if (!node || typeof node !== 'object' || seen.has(node)) continue;
+      seen.add(node);
+      const name = node.Name, type = node.NameType;
+      if (name && typeof name === 'object' && (!type || /PRIMARY/i.test(text(type['@description'] || type['@abbreviation'] || type['@symbol'])))) {
+        const first = text(name['@first'] || name.First);
+        const middle = text(name['@middle'] || name.Middle);
+        const last = text(name['@last'] || name.Last);
+        if (first && last) return [first,middle,last].filter(Boolean).join(' ');
+      }
+      for (const value of Object.values(node)) if (value && typeof value === 'object') stack.push(value);
+    }
+    return '';
+  };
   const normalize = payload => {
     let root = payload;
     if (typeof root === 'string') {
@@ -128,6 +145,7 @@
         positive: { open: positiveOpen }
       },
       allInquiries: [],
+      consumerName: extractConsumerName(root),
       pullHistroy: reportHistory,
       idiqMetadata: { source: 'IdentityIQ', inquiryDetailsAvailable: false, publicRecordsAvailable: false,
         captureDiagnostics: { componentCount: components.length, reportComponentCount: reports.length, partitionCount: partitions.length,
