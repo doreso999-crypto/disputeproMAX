@@ -84,29 +84,73 @@
   const install = onReport => {
     if (!HOST || typeof onReport !== 'function' || window.__SANA_IDIQ_CAPTURE_INSTALLED__) return;
     window.__SANA_IDIQ_CAPTURE_INSTALLED__ = true;
-    let currentCallback = typeof window.JSON_CALLBACK === 'function' ? window.JSON_CALLBACK : null;
-    const dispatch = function(payload) {
+    let wrappedCallback = null;
+    let capturedCount = 0;
+
+    const receive = payload => {
       try {
         const normalized = normalize(payload);
-        if (normalized) onReport(normalized);
+        if (normalized) {
+          capturedCount++;
+          window.__SANA_IDIQ_LAST_CAPTURE_AT__ = Date.now();
+          onReport(normalized);
+          return true;
+        }
       } catch (_) {}
-      if (typeof currentCallback === 'function') return currentCallback.apply(this, arguments);
+      return false;
     };
-    try {
-      Object.defineProperty(window, 'JSON_CALLBACK', {
-        configurable: true,
-        enumerable: true,
-        get() { return dispatch; },
-        set(fn) { if (typeof fn === 'function' && fn !== dispatch) currentCallback = fn; }
-      });
-    } catch (_) {
-      const existing = window.JSON_CALLBACK;
-      if (typeof existing === 'function') window.JSON_CALLBACK = function(payload) {
-        const normalized = normalize(payload);
-        if (normalized) onReport(normalized);
-        return existing.apply(this, arguments);
+
+    // Wrap the page's real JSONP callback after IdentityIQ defines it.
+    // This avoids replacing the site's callback or relying on a fixed sample account.
+    const wrapCallback = () => {
+      const current = window.JSON_CALLBACK;
+      if (typeof current !== 'function' || current.__sanaIdiqWrapped) return false;
+      const wrapper = function(payload) {
+        receive(payload);
+        return current.apply(this, arguments);
       };
-    }
+      try { Object.defineProperty(wrapper, '__sanaIdiqWrapped', { value: true }); } catch (_) { wrapper.__sanaIdiqWrapped = true; }
+      try {
+        window.JSON_CALLBACK = wrapper;
+        wrappedCallback = wrapper;
+        return window.JSON_CALLBACK === wrapper;
+      } catch (_) { return false; }
+    };
+
+    // The report is requested as a cross-origin script. Wrap the callback
+    // immediately before that script is inserted, so its response is caught.
+    const isReportScript = node => {
+      if (!node || node.nodeType !== 1 || String(node.tagName).toUpperCase() !== 'SCRIPT') return false;
+      const src = String(node.src || node.getAttribute?.('src') || '');
+      return /consumerconnect\.tui\.transunion\.com\/dsply\.aspx/i.test(src) &&
+        /CC2IDENTITYIQ_GENERIC_JSON/i.test(src);
+    };
+    const patchInsertion = (method) => {
+      const original = Node.prototype[method];
+      if (typeof original !== 'function' || original.__sanaIdiqPatched) return;
+      const patched = function(node, ...args) {
+        if (isReportScript(node)) wrapCallback();
+        return original.call(this, node, ...args);
+      };
+      try { Object.defineProperty(patched, '__sanaIdiqPatched', { value: true }); } catch (_) {}
+      Node.prototype[method] = patched;
+    };
+    patchInsertion('appendChild');
+    patchInsertion('insertBefore');
+    patchInsertion('replaceChild');
+
+    // Some page builds define the JSONP callback after document-start.
+    // Retry briefly until it exists; script-insertion hooks handle later refreshes.
+    const retry = window.setInterval(() => {
+      if (wrapCallback()) window.clearInterval(retry);
+    }, 25);
+    window.addEventListener('load', wrapCallback, { once: true });
+
+    window.__SANA_IDIQ_ADAPTER_STATUS__ = () => ({
+      callbackWrapped: !!wrappedCallback,
+      capturedCount,
+      lastCaptureAt: window.__SANA_IDIQ_LAST_CAPTURE_AT__ || null
+    });
   };
   window.SanaAccurateIDIQAdapter = { install, normalize };
 })();
