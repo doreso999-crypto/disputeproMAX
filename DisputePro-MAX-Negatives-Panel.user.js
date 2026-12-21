@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.81
+// @version      1.9.82
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -2624,7 +2624,8 @@
                 const title=document.createElement('h3');title.className='dpmax-api-section-title';title.textContent=heading;
                 section.append(title,table);parent.appendChild(section);
             };
-            const getNumber=(account,code)=>String(account.bureaus?.[code]?.accountNumber??account.accountNumber??'').trim();
+            const isMfsn=String(selectedReport?.source||'').toLowerCase().includes('myfreescore');
+            const getNumber=(account,code)=>String(account.bureaus?.[code]?.accountNumber??(isMfsn?'':account.accountNumber)??'').trim();
             const normNumber=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'');
             accounts.forEach(account=>{
                 const records=bureauOrder.map(code=>({code,data:account.bureaus?.[code]})).filter(x=>x.data&&typeof x.data==='object');
@@ -2634,8 +2635,9 @@
                     if(!groups.has(key))groups.set(key,{number:num,entries:[]});
                     groups.get(key).entries.push(entry);
                 });
-                // Split only when all three bureaus supply distinct account numbers.
-                const split=records.length===3&&groups.size===3&&[...groups.values()].every(g=>g.number);
+                // If bureau-level identities differ, show separate records. Missing numbers
+                // are isolated by bureau above rather than borrowing the parent number.
+                const split=records.length>1&&groups.size>1;
                 const views=split?[...groups.values()]:[{number:'',entries:records}];
                 views.forEach(group=>{
                     const wrap=document.createElement('article');wrap.className='dpmax-api-account';
@@ -3060,16 +3062,56 @@
 
     function getNegativeAccounts(payload) {
         const {reports, newest, rows: sourceRows, inquiries} = validateCreditReportsPayload(payload);
-        // Keep report-source context on each normalized row so source-specific
-        // rules remain isolated from the IdentityIQ/SmartCredit classifiers.
-        const rows = sourceRows.map(account => ({
+        const reportSource = String(newest.source || '');
+        const isMfsn = reportSource.toLowerCase().includes('myfreescore');
+
+        // MFSN parent objects are not guaranteed to represent one tradeline:
+        // bureau records inside a parent can carry different account numbers.
+        // Split those records by their own bureau-level account number before
+        // classification or display. Never inherit the parent's account number.
+        const rows = isMfsn ? sourceRows.flatMap((account, parentIndex) => {
+            const bureauNames = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
+            const entries = bureauNames
+                .map(name => ({name, data: account?.bureaus?.[name]}))
+                .filter(entry => entry.data && typeof entry.data === 'object' && !Array.isArray(entry.data));
+            if (entries.length < 2) {
+                return [{...account, __reportSource: reportSource}];
+            }
+
+            const groups = new Map();
+            entries.forEach(entry => {
+                const number = String(entry.data.accountNumber || '').trim();
+                // Missing numbers cannot safely establish cross-bureau identity.
+                const key = number
+                    ? 'NUMBER|' + number.toLowerCase().replace(/[^a-z0-9]/g, '')
+                    : 'MISSING|' + parentIndex + '|' + entry.name;
+                if (!groups.has(key)) groups.set(key, {number, entries: []});
+                groups.get(key).entries.push(entry);
+            });
+
+            if (groups.size === 1) {
+                return [{...account, __reportSource: reportSource}];
+            }
+
+            return [...groups.values()].map(group => {
+                const bureaus = {};
+                group.entries.forEach(entry => { bureaus[entry.name] = entry.data; });
+                const preferred = group.entries.find(entry => entry.data.accountName)?.data;
+                return {
+                    ...account,
+                    name: preferred?.accountName || account.name || account.accountName || 'Unnamed creditor',
+                    accountName: preferred?.accountName || account.accountName || account.name || '',
+                    accountNumber: group.number,
+                    bureaus,
+                    __reportSource: reportSource
+                };
+            });
+        }) : sourceRows.map(account => ({
             ...account,
-            __reportSource: String(newest.source || '')
+            __reportSource: reportSource
         }));
-        const isMfsn = String(newest.source || '').toLowerCase().includes('myfreescore');
-        // A parent-level MFSN flag is not a reliable substitute for bureau-level
-        // classification. Include a parent only when at least one bureau record
-        // independently qualifies as negative.
+
+        // Include a row only when at least one isolated bureau record qualifies.
         const accounts = rows.filter(account =>
             getNegativeBureauEntries(account).length > 0);
         return {reports, newest, rows, accounts, inquiries, source: 'API'};
