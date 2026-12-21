@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.2
+// @version      1.9.3
 // @description  DisputePro MAX panel powered by MyFreeScoreNow report data.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -432,78 +432,6 @@ function copyText(value, button) {
      * It does not scrape arbitrary text or infer that an account is negative
      * from balance, age, or creditor name. It cannot see rows not rendered in DOM.
      */
-    function extractNegativeAccountsFromDom() {
-        const output = [];
-        const seen = new Set();
-        const negativePattern = /collection|charge.?off|charged.?off|late payment|past due|delinquen|bankrupt|foreclos|repossession|public record|judgment|tax lien/i;
-        const truthyPattern = /^(?:true|yes|y|1|negative)$/i;
-
-        for (const table of document.querySelectorAll('table')) {
-            const headerRow = table.querySelector('thead tr') || table.querySelector('tr');
-            if (!headerRow) continue;
-            const headers = [...headerRow.querySelectorAll('th,td')].map(cell =>
-                String(cell.textContent || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ')
-            );
-            const findColumn = patterns => headers.findIndex(header =>
-                patterns.some(pattern => pattern.test(header))
-            );
-            const nameIndex = findColumn([/account name/, /creditor name/, /^creditor$/, /^account$/]);
-            const numberIndex = findColumn([/account number/, /account no/, /account #/, /^acct number$/]);
-            const balanceIndex = findColumn([/^balance$/, /current balance/]);
-            const bureauIndex = findColumn([/^bureau$/, /credit bureau/]);
-            const typeIndex = findColumn([/negative type/, /account type/, /account condition/, /^status$/, /remarks/]);
-            const negativeIndex = findColumn([/^negative$/, /is negative/, /negative flag/]);
-            if (nameIndex < 0 || numberIndex < 0 || (typeIndex < 0 && negativeIndex < 0)) continue;
-
-            for (const row of table.querySelectorAll('tbody tr')) {
-                const cells = [...row.querySelectorAll('th,td')];
-                if (cells.length <= Math.max(nameIndex, numberIndex)) continue;
-                const valueAt = index => index >= 0 ? String(cells[index]?.textContent || '').trim() : '';
-                const name = valueAt(nameIndex);
-                const accountNumber = valueAt(numberIndex);
-                const typeText = valueAt(typeIndex);
-                const negativeText = valueAt(negativeIndex);
-                const explicitNegative = truthyPattern.test(negativeText);
-                const matchedType = negativePattern.test(typeText) ? typeText :
-                    (negativePattern.test(negativeText) ? negativeText : '');
-                if (!name || !accountNumber || (!explicitNegative && !matchedType)) continue;
-
-                const bureau = bureauCode(valueAt(bureauIndex));
-                const key = [normalizedIdentity(name), normalizedIdentity(accountNumber), bureau].join('|');
-                if (seen.has(key)) continue;
-                seen.add(key);
-
-                const record = {
-                    name,
-                    accountNumber,
-                    balance: valueAt(balanceIndex),
-                    isNegative: true,
-                    __source: 'DOM fallback',
-                    __domNegativeType: matchedType || (explicitNegative ? 'Negative Item' : ''),
-                    bureaus: {}
-                };
-                if (bureau) {
-                    const fullName = bureau === 'EQU' ? 'EQUIFAX' :
-                        bureau === 'EXP' ? 'EXPERIAN' : 'TRANSUNION';
-                    record.bureaus[fullName] = {
-                        accountName: name,
-                        accountNumber,
-                        balance: valueAt(balanceIndex),
-                        isNegative: true,
-                        accountCondition: typeText
-                    };
-                }
-                output.push(record);
-            }
-        }
-        return output;
-    }
-
-    /**
-     * Classify each bureau independently. An account-level negative flag is
-     * deliberately not inherited by bureau records because one tradeline can
-     * be positive at one bureau and negative at another.
-     */
     function bureauHasNegativeEvidence(bureau) {
         if (!bureau || typeof bureau !== 'object') return false;
 
@@ -550,13 +478,6 @@ function copyText(value, button) {
             .filter(entry => entry.code);
     }
 
-    function getNegativeAccounts(payload) {
-        const {reports, newest, rows, inquiries} = validateCreditReportsPayload(payload);
-        const accounts = rows.filter(account => getNegativeBureauEntries(account).length > 0);
-        return {reports, newest, rows, accounts, inquiries, source: 'API'};
-    }
-
-    // =========================================================================
     // MODULE 04 — NEGATIVE-ACCOUNT CLASSIFICATION AND PRESENTATION
     // =========================================================================
     function formatNegativeAccount(account) {
