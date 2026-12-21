@@ -27,7 +27,7 @@ const compatible=(group,row)=>{
  if(!prior)return true;
  if(prior.opened&&row.opened&&prior.opened!==row.opened)return false;
  const a=prior.number.replace(/[^A-Z0-9]/g,''),b=row.number.replace(/[^A-Z0-9]/g,'');
- if(a&&b&&(a===b||(Math.min(a.length,b.length)>=8&&(a.startsWith(b)||b.startsWith(a)))))return true;
+ if(a&&b&&(a===b||(Math.min(a.length,b.length)>=8&&(a.includes(b)||b.includes(a)))))return true;
  const na=normalizeName(prior.name),nb=normalizeName(row.name);
  const common=Math.min(na.length,nb.length);
  const sameCreditor=common>=7&&(na.startsWith(nb)||nb.startsWith(na));
@@ -105,20 +105,37 @@ const normalize=payload=>{
   const chapter=(type.match(/CHAPTER\s*(\d+[A-Z]?)/i)||[])[1]||'';
   const disposition=/DISCHARGED/i.test(type)?'Discharged':/DISMISSED/i.test(type)?'Dismissed':'';
   const description=[type,chapter?'Chapter '+chapter:'',disposition].filter(Boolean).join(' · ');
-  const a=make();
-  a.accountName[bureau]=txt(p.courtName)||type;
-  a.accountNumber[bureau]=txt(p.referenceNumber);
+  const number=txt(p.referenceNumber),filed=dateOnly(p.dateFiled),court=txt(p.courtName)||type;
+  let group=publicRecordGroups.find(g=>{
+   if(g[bureau])return false;
+   const prior=Object.values(g).find(Boolean);
+   if(!prior)return false;
+   const sameDate=prior.dateOpened?.[Object.keys(prior.dateOpened)[0]]===filed;
+   const sameType=normalizeName(Object.values(prior.accountStatus||{})[0])===normalizeName(description);
+   const priorNumber=txt(Object.values(prior.accountNumber||{})[0]).replace(/[^A-Z0-9]/g,'');
+   const nextNumber=number.replace(/[^A-Z0-9]/g,'');
+   return !!((priorNumber&&nextNumber&&priorNumber===nextNumber)||(sameDate&&sameType));
+  });
+  if(!group){group={};publicRecordGroups.push(group);}
+  const a=group[bureau]||make();
+  a.accountName[bureau]=court;
+  a.accountNumber[bureau]=number;
   const liability=txt(p.Bankruptcy?.liabilityAmount||p.LegalItem?.balance);
   if(liability&&liability!=='-1')a.balanceAmount[bureau]={amount:liability,currency:'USD'};
-  a.dateOpened[bureau]=dateOnly(p.dateFiled);
+  a.dateOpened[bureau]=filed;
   a.dateClosed[bureau]=dateOnly(p.Bankruptcy?.dateResolved);
   a.accountOpen[bureau]='CLOSED';
   a.accountCondition[bureau]='CLOSED';
   a.accountStatus[bureau]=description;
   a.isNegative[bureau]='negative';
   a.comments[bureau]=[{description}];
-  publicRecordGroups.push(a);
+  group[bureau]=a;
  }
+ const normalizedPublicRecords=publicRecordGroups.map(group=>{
+  const combined=make();
+  for(const record of Object.values(group))for(const key of Object.keys(combined))Object.assign(combined[key],record[key]||{});
+  return combined;
+ });
  const borrowerNames=arr(root.Borrower?.BorrowerName);
  const primary=borrowerNames.find(x=>field(x?.NameType)==='Primary'||txt(x?.NameType?.symbol)==='1')||borrowerNames[0]||{};
  const name=primary.Name||{};
@@ -131,15 +148,15 @@ const normalize=payload=>{
  }));
  const sourceDates=arr(root.Sources?.Source).map(x=>txt(x.InquiryDate)).filter(x=>/^\d{4}-\d{2}-\d{2}/.test(x)).sort();
  const reportDate=sourceDates[sourceDates.length-1]||'';
- const allNegative=[...negativeOpen.filter(a=>!negativeMixed.includes(a)),...negativeClosed.filter(a=>!negativeMixed.includes(a)),...negativeMixed,...publicRecordGroups];
+ const allNegative=[...negativeOpen.filter(a=>!negativeMixed.includes(a)),...negativeClosed.filter(a=>!negativeMixed.includes(a)),...negativeMixed,...normalizedPublicRecords];
  return {
-  finalAccountDetails:{negative:{open:negativeOpen.filter(a=>!negativeMixed.includes(a)),closed:[...negativeClosed.filter(a=>!negativeMixed.includes(a)),...publicRecordGroups],mixed:negativeMixed},positive:{open:positiveOpen}},
+  finalAccountDetails:{negative:{open:negativeOpen.filter(a=>!negativeMixed.includes(a)),closed:[...negativeClosed.filter(a=>!negativeMixed.includes(a)),...normalizedPublicRecords],mixed:negativeMixed},positive:{open:positiveOpen}},
   allInquiries:inquiries,
   consumerName:[name.first,name.middle,name.last].map(txt).filter(Boolean).join(' '),
   ReportDate:reportDate,
   creditReportId:txt((payload?.url||payload?.requestUrl||'').match?.(/\/3bs\/([^/?]+)/)?.[1])||null,
   borrower:root.Borrower||{},
-  smartCreditMetadata:{source:'SmartCredit',reportType:'Three-bureau',tradelineCount:groups.length,negativeTradelineCount:negative.length,publicRecordCount:publicRecordGroups.length,inquiryCount:inquiries.length,bureauCounts:{EFX:groups.filter(g=>!!g.EFX).length,EXP:groups.filter(g=>!!g.EXP).length,TU:groups.filter(g=>!!g.TU).length},hasBureauSpecificData:true}
+  smartCreditMetadata:{source:'SmartCredit',reportType:'Three-bureau',tradelineCount:groups.length,negativeTradelineCount:negative.length,publicRecordCount:normalizedPublicRecords.length,inquiryCount:inquiries.length,bureauCounts:{EFX:groups.filter(g=>!!g.EFX).length,EXP:groups.filter(g=>!!g.EXP).length,TU:groups.filter(g=>!!g.TU).length},hasBureauSpecificData:true}
  };
 };
 const isUrl=v=>{
