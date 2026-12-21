@@ -44,11 +44,23 @@
           accountStatus:{}, isNegative:{}, comments:{}, dateClosed:{}, highBalance:{}, monthlyPayment:{}, creditLimit:{}
         });
         const account = grouped.get(identity);
-        const payStatus = text(trade?.PayStatus) || text(trade?.GrantedTrade?.WorstPayStatus) || 'Unknown';
+        const payStatus = text(trade?.PayStatus) || 'Unknown';
         const condition = text(trade?.AccountCondition);
         const openClosed = text(trade?.OpenClosed);
-        const statusSource = (payStatus + ' ' + condition + ' ' + text(trade?.Remark)).toUpperCase();
-        const negative = /DELINQUENT|LATE|COLLECTION|CHARGE.?OFF|DEROGATORY|REPOSSESSION|BANKRUPTCY|PAST DUE/.test(statusSource);
+        const granted = trade?.GrantedTrade || {};
+        const worstPayStatus = text(granted.WorstPayStatus);
+        const monthlyStatuses = granted.PayStatusHistory?.MonthlyPayStatus;
+        const history = Array.isArray(monthlyStatuses) ? monthlyStatuses : monthlyStatuses ? [monthlyStatuses] : [];
+        const lateCounts = ['@late30Count', '@late60Count', '@late90Count'].map(key => Number(granted[key] || 0));
+        const hasLateCount = lateCounts.some(count => Number.isFinite(count) && count > 0);
+        const lateCodeLabels = { '1': '30 days', '2': '60 days', '3': '90 days', '4': '120 days', '5': '150 days', '6': '180 days', '7': '210 days', '8': '240 days', '9': 'Collection/charge-off' };
+        const lateHistory = history.map(item => ({ date: text(item && item['@date']), code: text(item && item['@status']).trim() })).filter(item => Object.prototype.hasOwnProperty.call(lateCodeLabels, item.code));
+        const remarksRaw = trade && trade.Remark != null ? (Array.isArray(trade.Remark) ? trade.Remark : [trade.Remark]) : [];
+        const remarks = remarksRaw.map(item => { const code = item && (item.RemarkCode || item.remarkCode) || item; return text(code && (code['@description'] || code['@abbreviation'] || code['@code']) || item && (item['@customRemark'] || item['@description'] || item['$'])); }).filter(Boolean);
+        const statusSource = [payStatus, condition, worstPayStatus, ...remarks].join(' ').toUpperCase();
+        const negative = /DELINQUENT|LATE|COLLECTION|CHARGE.?OFF|DEROGATORY|REPOSSESSION|BANKRUPTCY|PAST DUE/.test(statusSource) || hasLateCount || lateHistory.length > 0;
+        const historyComments = [...new Set(lateHistory.map(item => 'Historical late payment: ' + lateCodeLabels[item.code] + (item.date ? ' (' + item.date + ')' : '')))];
+        const negativeComments = [payStatus, condition, worstPayStatus ? 'Worst payment status: ' + worstPayStatus : '', ...remarks, ...historyComments].filter(Boolean);
         const balance = text(trade?.['@currentBalance']);
         account.accountName[bureau] = name;
         account.accountNumber[bureau] = number;
@@ -62,8 +74,7 @@
         account.highBalance[bureau] = text(trade?.['@highBalance']);
         account.monthlyPayment[bureau] = text(trade?.GrantedTrade?.['@monthlyPayment']);
         account.creditLimit[bureau] = text(trade?.GrantedTrade?.CreditLimit);
-        const remarks = [payStatus, condition, text(trade?.Remark), text(trade?.GrantedTrade?.WorstPayStatus)].filter(Boolean);
-        account.comments[bureau] = [...new Set(remarks)].map(description => ({ description }));
+        account.comments[bureau] = [...new Set(negativeComments)].map(description => ({ description }));
       }
     }
     const accounts = [...grouped.values()];
