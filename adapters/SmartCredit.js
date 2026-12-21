@@ -152,7 +152,7 @@ const normalize=payload=>{
   .filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)&&!Number.isNaN(Date.parse(x)))
   .sort();
  const sourceDates=arr(root.Sources?.Source).map(x=>txt(x.InquiryDate)).filter(x=>/^\d{4}-\d{2}-\d{2}/.test(x)).sort();
- const reportDate=scoreDates[scoreDates.length-1]||sourceDates[sourceDates.length-1]||'';
+ const reportDate=scoreDates[scoreDates.length-1]||'';
  const allNegative=[...negativeOpen.filter(a=>!negativeMixed.includes(a)),...negativeClosed.filter(a=>!negativeMixed.includes(a)),...negativeMixed,...normalizedPublicRecords];
  return {
   finalAccountDetails:{negative:{open:negativeOpen.filter(a=>!negativeMixed.includes(a)),closed:[...negativeClosed.filter(a=>!negativeMixed.includes(a)),...normalizedPublicRecords],mixed:negativeMixed},positive:{open:positiveOpen}},
