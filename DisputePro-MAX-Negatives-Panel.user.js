@@ -1,22 +1,24 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.1
-// @description  MFSN credit-report capture for all accounts, negatives, and inquiries. Panel also opens on DisputePro without capturing its data.
+// @version      1.9.2
+// @description  DisputePro MAX panel powered by MyFreeScoreNow report data.
+// @match        https://*.disputepro.net/*
+// @match        https://disputepro.net/*
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
-// @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
 // @run-at       document-start
 // @inject-into  page
-// @grant        none
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_addValueChangeListener
 // ==/UserScript==
 
 (() => {
     'use strict';
     if (window.__DP_MAX_NEGATIVES_INSTALLED__) return;
     window.__DP_MAX_NEGATIVES_INSTALLED__ = true;
-    const IS_MFSN_HOST = /(^|\.)myfreescorenow\.com$/i.test(location.hostname);
 
     const STORE = new Map();
     const NEGATIVE_TYPES = new Set([
@@ -28,240 +30,31 @@
     let panel, list, searchInput, countLabel, latestDisputesUrl = '', latestCreditReportsUrl = '';
     let activeView = 'negatives';
     let latestInquiries = [];
-    let latestMfsnData = null;
-    let latestAllAccounts = [];
     let latestComparison = {items: [], warning: 'Load a report to compare MFSN snapshots.', metadata: null};
     let activeClientId = '';
     let clientGeneration = 0;
     let lastPageRoute = location.pathname + location.search + location.hash;
 
+    // =========================================================================    // =========================================================================
+    // MODULE 01 — MFSN DATA BRIDGE
     // =========================================================================
-    // MODULE 01 — API CONFIGURATION AND REQUEST LIFECYCLE
-    // =========================================================================
-    // Reuse the active DisputePro session. Never store credentials or tokens.
-    const API_CONFIG = Object.freeze({
-        creditReportsPath: /\/api\/clients\/[^/]+\/credit-reports\/?$/i,
-        disputesPath: /\/api\/clients\/[^/]+\/disputes\/?$/i,
-        requestTimeoutMs: 20000,
-        maxStoredDisputeItems: 500
-    });
-
-    /**
-     * Classify only same-origin API URLs. This is also the allow-list used by
-     * requestApiJson(), preventing a captured URL from being replayed elsewhere.
-     */
-    function classifyApiEndpoint(rawUrl) {
-        try {
-            const url = new URL(rawUrl, location.href);
-            if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) return null;
-            if (API_CONFIG.creditReportsPath.test(url.pathname)) return 'creditReports';
-            if (API_CONFIG.disputesPath.test(url.pathname)) return 'disputes';
-            return 'api';
-        } catch (_) {
-            return null;
-        }
+    const IS_MFSN_HOST=location.hostname==='myfreescorenow.com'||location.hostname.endsWith('.myfreescorenow.com');
+    const BRIDGE_KEY='dpmax_mfsn_latest_report_v1';
+    let latestMfsnData=null,latestAllAccounts=[],latestMfsnCaptureAt=0;
+    function applyMfsnSnapshot(snapshot){
+        if(!snapshot||!Array.isArray(snapshot.accounts))return false;
+        latestMfsnData=snapshot.data||null;latestAllAccounts=snapshot.accounts;
+        latestInquiries=Array.isArray(snapshot.inquiries)?snapshot.inquiries:[];
+        latestMfsnCaptureAt=Number(snapshot.capturedAt||0);
+        const negatives=latestAllAccounts.filter(a=>a.negative);
+        latestComparison={items:[],warning:'Historical comparison requires another MFSN report snapshot.',metadata:null};
+        window.__DP_MAX_ALL_ACCOUNTS__=latestAllAccounts;window.__DP_MAX_NEGATIVE_ACCOUNTS__=negatives;window.__DP_MAX_INQUIRIES__=latestInquiries;
+        updateInquiryCount();updateNegativeCounts(negatives);
+        const d=latestMfsnData?.ReportDate?new Date(Number(latestMfsnData.ReportDate)).toLocaleDateString('en-US'):'unavailable';
+        if(countLabel)countLabel.textContent='Source: MyFreeScoreNow · Report date: '+d+' · '+latestAllAccounts.length+' accounts · '+negatives.length+' negative accounts';
+        updateStatus();if(panel?.classList.contains('dp-open'))render();return true;
     }
-
-    function clientIdFromApiUrl(rawUrl) {
-        try {
-            const url = new URL(rawUrl, location.href);
-            if (url.origin !== location.origin) return '';
-            const parts = url.pathname.split('/');
-            if (parts[1]?.toLowerCase() !== 'api' || parts[2]?.toLowerCase() !== 'clients' || !parts[3]) return '';
-            return decodeURIComponent(parts[3]);
-        } catch (_) {
-            return '';
-        }
-    }
-
-    function resetClientScopedState(nextClientId = '') {
-        activeClientId = nextClientId;
-        clientGeneration++;
-        latestCreditReportsUrl = '';
-        latestDisputesUrl = '';
-        STORE.clear();
-        responseCount = 0;
-        matchingPayloads = 0;
-        latestInquiries = [];
-        latestMfsnData = null;
-        latestAllAccounts = [];
-        window.__DP_MAX_ALL_ACCOUNTS__ = [];
-        latestComparison = {items: [], warning: 'Client changed. Load the new client report to compare MFSN snapshots.', metadata: null};
-        window.__DP_MAX_INQUIRIES__ = [];
-        window.__DP_MAX_NEGATIVE_ACCOUNTS__ = [];
-        updateInquiryCount();
-        updateNegativeCounts([]);
-        updateStatus();
-    }
-
-    function noteClientRequest(rawUrl, method = 'GET') {
-        if (String(method).toUpperCase() !== 'GET' || !classifyApiEndpoint(rawUrl)) return '';
-        const clientId = clientIdFromApiUrl(rawUrl);
-        if (!clientId) return '';
-        if (activeClientId && activeClientId !== clientId) resetClientScopedState(clientId);
-        else if (!activeClientId) activeClientId = clientId;
-        return clientId;
-    }
-
-    function isActiveClientUrl(rawUrl) {
-        const clientId = clientIdFromApiUrl(rawUrl);
-        return Boolean(clientId && activeClientId && clientId === activeClientId);
-    }
-
-    function captureApiEndpoint(rawUrl, method = 'GET', allowClientSwitch = true) {
-        if (String(method).toUpperCase() !== 'GET') return;
-        const type = classifyApiEndpoint(rawUrl);
-        if (!type) return;
-        const clientId = allowClientSwitch ? noteClientRequest(rawUrl, method) : clientIdFromApiUrl(rawUrl);
-        if (!clientId || clientId !== activeClientId) return;
-        const url = new URL(rawUrl, location.href).href;
-        if (type === 'creditReports') latestCreditReportsUrl = url;
-        if (type === 'disputes') latestDisputesUrl = url;
-    }
-
-    /**
-     * Request JSON through the current authenticated tab session.
-     * Provides distinct errors for HTTP rejection, timeout, and schema/JSON issues.
-     */
-    async function requestApiJson(rawUrl, purpose = 'API request') {
-        const endpointType = classifyApiEndpoint(rawUrl);
-        if (endpointType !== 'creditReports' && endpointType !== 'disputes') {
-            throw new Error(purpose + ': URL is not an approved credit-report or disputes endpoint.');
-        }
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), API_CONFIG.requestTimeoutMs);
-        try {
-            const response = await fetch(rawUrl, {
-                method: 'GET',
-                credentials: 'include',
-                cache: 'no-store',
-                signal: controller.signal,
-                headers: {Accept: 'application/json'}
-            });
-            if (!response.ok) {
-                throw new Error(purpose + ': HTTP ' + response.status +
-                    (response.status === 401 || response.status === 403 ? ' (session or permission rejected)' :
-                    response.status === 429 ? ' (rate limited)' : ''));
-            }
-            const body = await response.text();
-            try {
-                return JSON.parse(body);
-            } catch (_) {
-                throw new Error(purpose + ': server returned invalid JSON.');
-            }
-        } catch (error) {
-            if (error.name === 'AbortError') {
-                throw new Error(purpose + ': request timed out after ' + API_CONFIG.requestTimeoutMs + ' ms.');
-            }
-            throw error;
-        } finally {
-            clearTimeout(timeoutId);
-        }
-    }
-
-    /**
-     * Validate the observed credit-report response before processing any records.
-     * Supports the known array and { reports: [...] } envelopes.
-     */
-    function validateCreditReportsPayload(payload) {
-        const reports = Array.isArray(payload) ? payload :
-            (Array.isArray(payload?.reports) ? payload.reports : null);
-        if (!reports) throw new Error('Credit-report API schema changed: expected reports[].');
-        if (!reports.length) throw new Error('Credit-report API returned no report records.');
-
-        const reportRecords = reports.filter(report =>
-            report && typeof report === 'object' && !Array.isArray(report));
-        if (!reportRecords.length) {
-            throw new Error('Credit-report API schema changed: report records must be objects.');
-        }
-        const newest = reportRecords.reduce((selected, candidate) => {
-            const selectedTime = Date.parse(selected.importedAt || '');
-            const candidateTime = Date.parse(candidate.importedAt || '');
-            return Number.isFinite(candidateTime) &&
-                (!Number.isFinite(selectedTime) || candidateTime > selectedTime)
-                ? candidate
-                : selected;
-        }, reportRecords[0]);
-        const rows = newest.analysis?.reportData?.accounts ??
-            newest.reportData?.accounts ?? null;
-        if (!Array.isArray(rows) || rows.some(account =>
-            !account || typeof account !== 'object' || Array.isArray(account))) {
-            throw new Error('Credit-report API schema changed: expected accounts[] containing account objects in the newest report.');
-        }
-        const nativeInquiries = Array.isArray(newest.inquiries) ? newest.inquiries : [];
-        const nestedReportDataInquiries = Array.isArray(newest.analysis?.reportData?.inquiries)
-            ? newest.analysis.reportData.inquiries : [];
-        const rootReportDataInquiries = Array.isArray(newest.reportData?.inquiries)
-            ? newest.reportData.inquiries : [];
-        const inquiryDisputes = Array.isArray(newest.disputeItems)
-            ? newest.disputeItems.filter(item =>
-                item && String(item.itemType || '').toUpperCase() === 'INQUIRY')
-            : [];
-
-        // Native inquiry rows contain the bureau/date details. IdentityIQ also
-        // creates separate disputeItems for those same inquiries, with their
-        // own IDs and dispute status/reason. Merge those records instead of
-        // displaying each inquiry twice.
-        const inquiries = [];
-        const inquiryIds = new Set();
-        const nativeKeys = new Set();
-        const getInquiryParts = item => ({
-            creditor: String(item?.creditorName || item?.accountName || '').trim().toLowerCase(),
-            bureau: String(item?.bureau || '').trim().toUpperCase(),
-            date: String(item?.inquiryDate || item?.date || item?.dateReported || item?.createdAt || '').trim()
-        });
-        const getNativeKey = item => {
-            const {creditor, bureau, date} = getInquiryParts(item);
-            return creditor && bureau && date ? [creditor, bureau, date].join('|') : '';
-        };
-        for (const item of [...nativeInquiries, ...nestedReportDataInquiries, ...rootReportDataInquiries]) {
-            if (!item || typeof item !== 'object') continue;
-            const key = item.id ? 'id:' + String(item.id) : '';
-            const tuple = getNativeKey(item);
-            if ((key && inquiryIds.has(key)) || (tuple && nativeKeys.has(tuple))) continue;
-            inquiries.push({...item});
-            if (key) inquiryIds.add(key);
-            if (tuple) nativeKeys.add(tuple);
-        }
-
-        const matchedDisputes = new Set();
-        for (const dispute of inquiryDisputes) {
-            const disputeId = dispute.id ? String(dispute.id) : '';
-            if (disputeId && inquiryIds.has('id:' + disputeId)) continue;
-
-            const {creditor, bureau, date} = getInquiryParts(dispute);
-            let matchIndex = -1;
-            if (creditor && bureau) {
-                matchIndex = inquiries.findIndex((native, index) => {
-                    if (matchedDisputes.has(index)) return false;
-                    const parts = getInquiryParts(native);
-                    return parts.creditor === creditor && parts.bureau === bureau &&
-                        (!date || !parts.date || parts.date === date);
-                });
-            }
-
-            if (matchIndex >= 0) {
-                const native = inquiries[matchIndex];
-                const merged = {...native, ...dispute};
-                // Keep the native report's creditor/date fields when the
-                // dispute record omits them; retain the dispute metadata.
-                merged.creditorName = native.creditorName || dispute.creditorName || dispute.accountName;
-                merged.accountName = dispute.accountName || native.accountName || native.creditorName;
-                merged.inquiryDate = native.inquiryDate || dispute.inquiryDate;
-                merged.date = native.date || dispute.date || native.inquiryDate;
-                inquiries[matchIndex] = merged;
-                matchedDisputes.add(matchIndex);
-            } else {
-                inquiries.push({...dispute});
-            }
-            if (disputeId) inquiryIds.add('id:' + disputeId);
-        }
-        return {reports, newest, rows, inquiries};
-    }
-
-    // =========================================================================
-    // MODULE 02 — MFSN-ONLY CREDIT REPORT CAPTURE
-    // =========================================================================
+    async function readMfsnSnapshot(){if(typeof GM_getValue!=='function')throw new Error('Userscript cross-site storage is unavailable.');return await GM_getValue(BRIDGE_KEY,null);}
     const normalizeDate = value => {
         if (!value) return '';
         const d = new Date(value);
@@ -354,68 +147,32 @@
         return {data, accounts: all};
     }
 
+        function normalizeMfsnInquiries(data) {
+        return Array.isArray(data?.allInquiries)?data.allInquiries.map(item=>({...item,
+            bureau:item?.provider==='EFX'?'EQUIFAX':item?.provider==='EXP'?'EXPERIAN':item?.provider==='TU'?'TRANSUNION':(item?.provider||item?.bureau||''),
+            accountName:item?.accountName||item?.creditorName||item?.contactInformation?.contactName||'Unknown creditor',
+            inquiryDate:item?.inquiryDate||item?.reportedDate||item?.date||'',inquiryType:item?.inquiryType||item?.type||''})): [];
+    }
     function handleMfsnPayload(payload) {
-        if (!IS_MFSN_HOST) return;
-        const parsed = parseMfsnReport(payload);
-        if (!parsed) return;
-        latestMfsnData = parsed.data;
-        latestAllAccounts = parsed.accounts;
-        const negatives = parsed.accounts.filter(account => account.negative);
-        latestInquiries = Array.isArray(parsed.data.allInquiries) ? parsed.data.allInquiries.map(item => ({
-            ...item,
-            bureau: item?.provider === 'EFX' ? 'EQUIFAX' : item?.provider === 'EXP' ? 'EXPERIAN' :
-                item?.provider === 'TU' ? 'TRANSUNION' : (item?.provider || item?.bureau || ''),
-            accountName: item?.accountName || item?.creditorName || item?.contactInformation?.contactName || 'Unknown creditor',
-            inquiryDate: item?.inquiryDate || item?.reportedDate || item?.date || '',
-            inquiryType: item?.inquiryType || item?.type || ''
-        })) : [];
-        latestComparison = {items: [], warning: 'Historical comparison is not loaded from this response. Select a report date to retrieve another snapshot.', metadata: null};
-        window.__DP_MAX_ALL_ACCOUNTS__ = latestAllAccounts;
-        window.__DP_MAX_NEGATIVE_ACCOUNTS__ = negatives;
-        window.__DP_MAX_INQUIRIES__ = latestInquiries;
-        updateInquiryCount();
-        updateNegativeCounts(negatives);
-        if (countLabel) {
-            const reportDate = parsed.data.ReportDate ? new Date(Number(parsed.data.ReportDate)).toLocaleDateString('en-US') : 'unavailable';
-            countLabel.textContent = 'Source: MyFreeScoreNow · Report date: ' + reportDate +
-                ' · ' + latestAllAccounts.length + ' accounts · ' + negatives.length + ' negative accounts';
-        }
-        updateStatus();
-        if (panel?.classList.contains('dp-open')) render();
+        if(!IS_MFSN_HOST)return;const parsed=parseMfsnReport(payload);if(!parsed)return;
+        const snapshot={data:parsed.data,accounts:parsed.accounts,inquiries:normalizeMfsnInquiries(parsed.data),capturedAt:Date.now()};
+        try{Promise.resolve(GM_setValue(BRIDGE_KEY,snapshot)).catch(()=>{});}catch(_){}
+        latestMfsnData=parsed.data;latestAllAccounts=parsed.accounts;latestInquiries=snapshot.inquiries;responseCount++;updateStatus();
     }
-
-    function inspectMfsnResponse(body) {
-        try { handleMfsnPayload(typeof body === 'string' ? JSON.parse(body) : body); } catch (_) {}
+    function inspectMfsnResponse(body){try{handleMfsnPayload(typeof body==='string'?JSON.parse(body):body);}catch(_){}}
+    if(IS_MFSN_HOST){
+        const originalFetch=window.fetch;
+        if(typeof originalFetch==='function')window.fetch=function(...args){return originalFetch.apply(this,args).then(response=>{
+            try{if(response.ok)response.clone().text().then(inspectMfsnResponse).catch(()=>{});}catch(_){}return response;});};
+        const originalXhrSend=XMLHttpRequest.prototype.send;
+        XMLHttpRequest.prototype.send=function(...args){this.addEventListener('load',function(){try{
+            if(this.status<200||this.status>=300)return;
+            const payload=this.responseType==='json'?this.response:((this.responseType===''||this.responseType==='text')?this.responseText:null);
+            if(payload)inspectMfsnResponse(payload);
+        }catch(_){}});return originalXhrSend.apply(this,args);};
     }
-
-    // The panel is available on both sites, but only MyFreeScoreNow traffic is observed.
-    if (IS_MFSN_HOST) {
-        const originalFetch = window.fetch;
-        if (typeof originalFetch === 'function') {
-            window.fetch = function (...args) {
-                return originalFetch.apply(this, args).then(response => {
-                    try {
-                        if (response.ok) response.clone().text().then(inspectMfsnResponse).catch(() => {});
-                    } catch (_) {}
-                    return response;
-                });
-            };
-        }
-        const originalXhrSend = XMLHttpRequest.prototype.send;
-        XMLHttpRequest.prototype.send = function (...args) {
-            this.addEventListener('load', function () {
-                try {
-                    if (this.status < 200 || this.status >= 300) return;
-                    const payload = this.responseType === 'json' ? this.response :
-                        (this.responseType === '' || this.responseType === 'text' ? this.responseText : null);
-                    if (payload) inspectMfsnResponse(payload);
-                } catch (_) {}
-            });
-            return originalXhrSend.apply(this, args);
-        };
-    }
-
-    function copyText(value, button) {
+    if(!IS_MFSN_HOST&&typeof GM_addValueChangeListener==='function')GM_addValueChangeListener(BRIDGE_KEY,(_k,_o,v)=>{if(v)applyMfsnSnapshot(v);});
+function copyText(value, button) {
         if (!value) return;
         const done = () => {
             const previous = button.textContent;
@@ -440,13 +197,11 @@
         try { document.execCommand('copy'); done(); } finally { input.remove(); }
     }
 
-    function updateStatus() {
-        const launcher = document.getElementById('dpmax-launcher');
-        if (launcher) launcher.textContent = 'Negatives (' + STORE.size + ')';
-        if (countLabel) {
-            if (!IS_MFSN_HOST) countLabel.textContent = 'Panel available here; automatic data capture is disabled on DisputePro. Open MyFreeScoreNow to load accounts and inquiries.';
-        }
-        if (panel?.classList.contains('dp-open')) render();
+    function updateStatus(){
+        const launcher=document.getElementById('dpmax-launcher'),negatives=window.__DP_MAX_NEGATIVE_ACCOUNTS__||[];
+        if(launcher)launcher.textContent='Negatives ('+negatives.length+')';
+        if(countLabel&&!countLabel.textContent.startsWith('Source: MyFreeScoreNow'))countLabel.textContent=latestMfsnCaptureAt?'Source: MyFreeScoreNow · '+negatives.length+' negative accounts':'Waiting for MyFreeScoreNow report data. Open the report on MFSN first.';
+        if(panel?.classList.contains('dp-open'))render();
     }
 
     function createUI() {
@@ -510,17 +265,15 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.1</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+            <div id="dpmax-head"><strong>DisputePro MAX · Credit Report Items <span style="color:#91a4bd;font-size:11px;font-weight:500">v1.9.2</span></strong><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" placeholder="Search account or number…">
                 <button id="dpmax-copy-table" type="button">Copy Negative Items</button>
+                <button id="dpmax-api-table" type="button">API Table (Temporary)</button>
             </div>
             <div id="dpmax-tabs" role="tablist" aria-label="Data categories">
-                <button class="dpmax-tab" id="dpmax-tab-all" type="button" role="tab" aria-selected="false">All Accounts</button>
                 <button class="dpmax-tab dp-active" id="dpmax-tab-negatives" type="button" role="tab" aria-selected="true">Negatives</button>
                 <button class="dpmax-tab" id="dpmax-tab-inquiries" type="button" role="tab" aria-selected="false">Inquiries (0)</button>
-                <button class="dpmax-tab" id="dpmax-tab-collections" type="button" role="tab" aria-selected="false">Collections</button>
-                <button class="dpmax-tab" id="dpmax-tab-info" type="button" role="tab" aria-selected="false">Info</button>
                 <button class="dpmax-tab" id="dpmax-tab-changes" type="button" role="tab" aria-selected="false">MFSN Changes</button>
             </div>
             <div id="dpmax-counts" aria-live="polite">
@@ -532,16 +285,18 @@
             <div id="dpmax-list" aria-live="polite"><div class="dpmax-empty">Opening the panel loads the latest negative accounts automatically.</div></div>
             <div id="dpmax-foot">Exports every field captured from the API, including nested values. One row per bureau record; data stays in this tab.</div>
         `;
-        document.body.append(panel, launcher);
+        const apiModal = document.createElement('section');
+        apiModal.id = 'dpmax-api-modal';
+        apiModal.innerHTML = '<header><strong>API Account Table · Temporary</strong><button id="dpmax-api-close" type="button" aria-label="Close">×</button></header><div id="dpmax-api-status">Waiting for the DisputePro disputes API endpoint…</div><div id="dpmax-api-content"></div>';
+        document.body.append(panel, launcher, apiModal);
+        apiModal.querySelector('#dpmax-api-close').addEventListener('click', () => apiModal.classList.remove('dp-visible'));
+        panel.querySelector('#dpmax-api-table').addEventListener('click', loadApiTable);
         list = panel.querySelector('#dpmax-list');
         searchInput = panel.querySelector('#dpmax-search');
         panel.querySelector('#dpmax-copy-table').addEventListener('click', () => copyActiveView());
-        panel.querySelector('#dpmax-tab-all').addEventListener('click', () => switchView('all'));
         panel.querySelector('#dpmax-tab-negatives').addEventListener('click', () => switchView('negatives'));
         panel.querySelector('#dpmax-tab-inquiries').addEventListener('click', () => switchView('inquiries'));
         panel.querySelector('#dpmax-tab-changes').addEventListener('click', () => switchView('changes'));
-        panel.querySelector('#dpmax-tab-collections').addEventListener('click', () => switchView('collections'));
-        panel.querySelector('#dpmax-tab-info').addEventListener('click', () => switchView('info'));
         countLabel = panel.querySelector('#dpmax-summary');
         panel.querySelector('#dpmax-close').addEventListener('click', () => panel.classList.remove('dp-open'));
         searchInput.addEventListener('input', render);
@@ -589,161 +344,13 @@
         return String(value);
     }
 
-    async function loadApiTable() {
-        const modal = document.getElementById('dpmax-api-modal');
-        const status = document.getElementById('dpmax-api-status');
-        const content = document.getElementById('dpmax-api-content');
-        modal.classList.add('dp-visible');
-        content.replaceChildren();
-
-        if (!latestCreditReportsUrl) {
-            status.textContent = 'No credit-reports request observed yet. Refresh the client report page, wait for it to load, then reopen this table.';
-            return;
-        }
-
-        status.textContent = 'Fetching the full credit-report endpoint…';
-        const requestUrl = latestCreditReportsUrl;
-        const requestGeneration = clientGeneration;
-        try {
-            const payload = await requestApiJson(requestUrl, 'Credit reports');
-            if (requestGeneration !== clientGeneration || !isActiveClientUrl(requestUrl)) return;
-            const {reports, newest: selectedReport} = validateCreditReportsPayload(payload);
-            // The endpoint can return multiple historical imports containing the same
-            // tradelines. Use only the newest report so historical snapshots are not
-            // counted or displayed as additional accounts.
-            const selectedReportAccounts = selectedReport?.analysis?.reportData?.accounts ||
-                selectedReport?.reportData?.accounts || [];
-            const accounts = selectedReportAccounts.map(account => ({
-                ...account,
-                __reportId: selectedReport.id || '',
-                __importedAt: selectedReport.importedAt || '',
-                __source: selectedReport.source || ''
-            }));
-            const negativeAccounts = accounts.filter(account => getNegativeBureauEntries(account).length > 0);
-            window.__DP_MAX_NEGATIVE_ACCOUNTS__ = negativeAccounts;
-
-            status.textContent = 'Full credit-report response: ' + reports.length + ' report(s) found; using newest import ' +
-                (selectedReport?.importedAt || '(date unavailable)') + ' · ' +
-                accounts.length + ' account(s), ' + negativeAccounts.length + ' negative account(s). ' +
-                'Showing account-level and bureau-specific data from the selected report only.';
-
-            if (!accounts.length) {
-                content.textContent = 'The response loaded, but no accounts were found at reports[].analysis.reportData.accounts[].';
-                return;
-            }
-
-            const bureauOrder = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
-            const accountFields = [
-                ['Account name', 'name'], ['Account number', 'accountNumber'],
-                ['Account type', 'accountType'], ['Account category', 'accountCategory'],
-                ['Open status', 'isOpen'], ['Negative flag', 'isNegative'],
-                ['Creditor contact', 'creditorContact'], ['Report source', '__source'],
-                ['Imported at', '__importedAt'], ['Credit report ID', '__reportId']
-            ];
-            const bureauFields = [
-                ['Account name', 'accountName'], ['Account number', 'accountNumber'],
-                ['Account type', 'accountType'], ['Type detail', 'typeDetail'],
-                ['Condition', 'accountCondition'], ['Open/closed', 'openClosed'],
-                ['Payment status', 'payStatusText'], ['Worst payment status', 'worstPayStatus'],
-                ['Balance', 'balance'], ['Balance reported', 'balanceReported'],
-                ['Credit limit', 'creditLimit'], ['Credit limit reported', 'creditLimitReported'],
-                ['High balance', 'highBalance'], ['High credit reported', 'highCreditReported'],
-                ['Past due', 'pastDue'], ['Past due reported', 'pastDueReported'],
-                ['30-day lates', 'late30'], ['60-day lates', 'late60'], ['90-day lates', 'late90'],
-                ['Monthly payment', 'monthlyPayment'], ['Monthly payment reported', 'monthlyPaymentReported'],
-                ['Terms', 'terms'], ['Terms in months', 'termsMonths'],
-                ['Date opened', 'dateOpened'], ['Date closed', 'dateClosed'],
-                ['Date reported', 'dateReported'], ['Last payment date', 'lastPaymentDate'],
-                ['Date of first delinquency', 'dateOfFirstDelinquency'],
-                ['Responsibility', 'responsibility'], ['Designator', 'designator'],
-                ['Portfolio type', 'portfolioType'], ['Original creditor', 'originalCreditor'],
-                ['Subscriber code', 'subscriberCode'], ['Negative flag', 'isNegative'],
-                ['Late history reported', 'latesReported'], ['Remarks', 'remarks']
-            ];
-
-            const makeTable = (headers, rows) => {
-                const table = document.createElement('table');
-                table.className = 'dpmax-api-grid';
-                const thead = document.createElement('thead');
-                const trh = document.createElement('tr');
-                headers.forEach(label => { const th = document.createElement('th'); th.textContent = label; trh.appendChild(th); });
-                thead.appendChild(trh); table.appendChild(thead);
-                const tbody = document.createElement('tbody');
-                rows.forEach(row => {
-                    const tr = document.createElement('tr');
-                    row.forEach(value => { const td = document.createElement('td'); td.textContent = displayApiValue(value); tr.appendChild(td); });
-                    tbody.appendChild(tr);
-                });
-                table.appendChild(tbody);
-                return table;
-            };
-
-            const renderFieldComparison = (definitions, account, bureaus) => {
-                const rows = definitions.map(([label, key]) => [
-                    label,
-                    ...bureauOrder.map(code => {
-                        const bureau = bureaus[code];
-                        return bureau && Object.prototype.hasOwnProperty.call(bureau, key) ? bureau[key] : '—';
-                    })
-                ]);
-                return makeTable(['Field', ...bureauOrder], rows);
-            };
-
-            negativeAccounts.forEach((account, index) => {
-                const wrap = document.createElement('section');
-                wrap.className = 'dpmax-api-account';
-                const title = document.createElement('div');
-                title.className = 'dpmax-api-title';
-                title.textContent = (account.name || 'Unnamed account') +
-                    (account.accountNumber ? ' · ' + account.accountNumber : '') +
-                    ' · ' + (account.isOpen ? 'Open' : 'Not marked open');
-                wrap.appendChild(title);
-
-                const accountRows = accountFields.map(([label, key]) => [label, account[key]]);
-                wrap.appendChild(makeTable(['Account-level field', 'Value'], accountRows));
-
-                const bureaus = account.bureaus || {};
-                wrap.appendChild(renderFieldComparison(bureauFields, account, bureaus));
-
-                const historyTitle = document.createElement('div');
-                historyTitle.className = 'dpmax-api-title';
-                historyTitle.textContent = 'Monthly payment history';
-                wrap.appendChild(historyTitle);
-                const historyRows = [];
-                bureauOrder.forEach(code => {
-                    const history = Array.isArray(bureaus[code]?.history) ? bureaus[code].history : [];
-                    if (!history.length) {
-                        historyRows.push([code, 'No history supplied']);
-                    } else {
-                        history.forEach(entry => historyRows.push([code, entry.date || '—', entry.status ?? '—']));
-                    }
-                });
-                wrap.appendChild(makeTable(['Bureau', 'Month', 'Reported status'], historyRows));
-
-                content.appendChild(wrap);
-            });
-
-            if (!negativeAccounts.length) {
-                const note = document.createElement('div');
-                note.style.cssText = 'padding:12px;color:#aab8ca';
-                note.textContent = 'No bureau records contained negative indicators. The response contains ' + accounts.length + ' accounts.';
-                content.appendChild(note);
-            }
-
-            // Keep dispute-specific fields available as a separate data source.
-            if (latestDisputesUrl) {
-                const disputeUrl = latestDisputesUrl;
-                try {
-                    const disputePayload = await requestApiJson(disputeUrl, 'Dispute metadata');
-                    if (requestGeneration !== clientGeneration || !isActiveClientUrl(requestUrl)) return;
-                    const disputeItems = Array.isArray(disputePayload.disputeItems) ? disputePayload.disputeItems : [];
-                    status.textContent += ' Dispute metadata endpoint also returned ' + disputeItems.length + ' dispute record(s); it remains separate from the credit-report source.';
-                } catch (_) {}
-            }
-        } catch (error) {
-            if (requestGeneration !== clientGeneration) return;
-            status.textContent = 'Credit-report request failed: ' + error.message;
-        }
+    async function loadApiTable(){
+        const modal=document.getElementById('dpmax-api-modal'),status=document.getElementById('dpmax-api-status'),content=document.getElementById('dpmax-api-content');
+        modal.classList.add('dp-visible');content.replaceChildren();
+        if(!latestMfsnData){status.textContent='No MyFreeScoreNow report data is available. Open the report on MFSN, then return to DisputePro.';return;}
+        status.textContent='Showing the captured MyFreeScoreNow report payload. DisputePro APIs are not used.';
+        const pre=document.createElement('pre');pre.style.cssText='margin:0;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;color:#e4eaf2;font:11px/1.5 ui-monospace,monospace';
+        pre.textContent=JSON.stringify(latestMfsnData,null,2);content.appendChild(pre);
     }
 
     function accountKey(item) {
@@ -781,7 +388,7 @@
 
     function bureauCode(value) {
         const raw = String(value || '').toUpperCase();
-        if (raw.includes('EQUIFAX') || raw === 'EQU' || raw === 'EFX') return 'EQU';
+        if (raw.includes('EQUIFAX') || raw === 'EQU') return 'EQU';
         if (raw.includes('EXPERIAN') || raw === 'EXP' || raw === 'EX') return 'EXP';
         if (raw.includes('TRANSUNION') || raw === 'TU') return 'TU';
         return '';
@@ -937,19 +544,10 @@
     function getNegativeBureauEntries(account) {
         const bureauNames = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
         const bureaus = account?.bureaus || {};
-        const detected = bureauNames
+        return bureauNames
             .filter(name => bureauHasNegativeEvidence(bureaus[name]))
             .map(name => ({code: bureauCode(name), data: bureaus[name]}))
             .filter(entry => entry.code);
-        // MFSN's negative/open/closed/mixed grouping is account-level. If it
-        // marks an account negative but supplies no bureau-level negative flag,
-        // retain its available bureau records rather than dropping the account.
-        if (!detected.length && account?.__mfsnGroupNegative) {
-            return bureauNames.filter(name => bureaus[name])
-                .map(name => ({code: bureauCode(name), data: bureaus[name]}))
-                .filter(entry => entry.code);
-        }
-        return detected;
     }
 
     function getNegativeAccounts(payload) {
@@ -1289,28 +887,19 @@
     }
 
     function switchView(view) {
-        activeView = ['all', 'inquiries', 'changes', 'collections', 'info'].includes(view) ? view : 'negatives';
-        const allTab = panel.querySelector('#dpmax-tab-all');
+        activeView = view === 'inquiries' ? 'inquiries' : view === 'changes' ? 'changes' : 'negatives';
         const negativeTab = panel.querySelector('#dpmax-tab-negatives');
         const inquiryTab = panel.querySelector('#dpmax-tab-inquiries');
         const changesTab = panel.querySelector('#dpmax-tab-changes');
-        const collectionsTab = panel.querySelector('#dpmax-tab-collections');
-        const infoTab = panel.querySelector('#dpmax-tab-info');
-        allTab.classList.toggle('dp-active', activeView === 'all');
         negativeTab.classList.toggle('dp-active', activeView === 'negatives');
         inquiryTab.classList.toggle('dp-active', activeView === 'inquiries');
         changesTab.classList.toggle('dp-active', activeView === 'changes');
-        collectionsTab.classList.toggle('dp-active', activeView === 'collections');
-        infoTab.classList.toggle('dp-active', activeView === 'info');
-        allTab.setAttribute('aria-selected', String(activeView === 'all'));
         negativeTab.setAttribute('aria-selected', String(activeView === 'negatives'));
         inquiryTab.setAttribute('aria-selected', String(activeView === 'inquiries'));
         changesTab.setAttribute('aria-selected', String(activeView === 'changes'));
-        collectionsTab.setAttribute('aria-selected', String(activeView === 'collections'));
-        infoTab.setAttribute('aria-selected', String(activeView === 'info'));
         const copyButton = panel.querySelector('#dpmax-copy-table');
-        copyButton.style.display = ['changes', 'collections', 'info'].includes(activeView) ? 'none' : '';
-        copyButton.textContent = activeView === 'inquiries' ? 'Copy Inquiries' : activeView === 'all' ? 'Copy All Accounts' : 'Copy Negative Items';
+        copyButton.style.display = activeView === 'changes' ? 'none' : '';
+        copyButton.textContent = activeView === 'inquiries' ? 'Copy Inquiries' : 'Copy Negative Items';
         render();
     }
 
@@ -1389,15 +978,6 @@
     }
 
     function copyActiveView() {
-        if (activeView === 'all') {
-            const text = latestAllAccounts.map(account => {
-                const rows = [account.name, account.accountNumber || '', account.negative ? 'Negative' : 'Positive'];
-                for (const [bureau, record] of Object.entries(account.bureaus || {})) rows.push(bureau + ': ' + (record.status || '—') + ' ' + (record.balance || ''));
-                return rows.filter(Boolean).join('\n');
-            }).join('\n\n');
-            if (text) copyText(text, panel.querySelector('#dpmax-copy-table'));
-            return;
-        }
         if (activeView === 'inquiries') {
             if (!latestInquiries.length) return;
 
@@ -1474,25 +1054,16 @@
      * API is authoritative when valid. DOM fallback is used only when API
      * discovery/request/validation fails; the two sources are never merged.
      */
-    function loadNegativeItems() {
-        if (!list) return;
-        if (!IS_MFSN_HOST) {
-            list.replaceChildren();
-            const message = document.createElement('div');
-            message.className = 'dpmax-empty';
-            message.textContent = 'Automatic capture is disabled on DisputePro. Open MyFreeScoreNow to load credit accounts and inquiries.';
-            list.appendChild(message);
-            return;
+    async function loadNegativeItems(){
+        if(!list)return;list.replaceChildren();
+        const loading=document.createElement('div');loading.className='dpmax-empty';loading.textContent='Loading MyFreeScoreNow report data…';list.appendChild(loading);
+        try{
+            const snapshot=await readMfsnSnapshot();
+            if(!snapshot||!Array.isArray(snapshot.accounts))throw new Error('No MyFreeScoreNow report has been captured yet. Open the credit report on MFSN first, wait for it to load, then return here.');
+            applyMfsnSnapshot(snapshot);
+        }catch(error){
+            list.replaceChildren();const message=document.createElement('div');message.className='dpmax-empty';message.textContent=error.message||'Unable to load MyFreeScoreNow report data.';list.appendChild(message);
         }
-        if (!latestMfsnData) {
-            list.replaceChildren();
-            const message = document.createElement('div');
-            message.className = 'dpmax-empty';
-            message.textContent = 'No MyFreeScoreNow report captured yet. Open or refresh the credit report, then reopen this panel.';
-            list.appendChild(message);
-            return;
-        }
-        render();
     }
 
     // Copy is deliberately downstream of loading: export the exact normalized list shown.
@@ -1544,136 +1115,9 @@
         copyText(tsv, button);
     }
 
-    function renderAllMfsnAccounts(accounts) {
-        list.replaceChildren();
-        const query = (searchInput?.value || '').trim().toLowerCase();
-        const visible = (Array.isArray(accounts) ? accounts : []).filter(account =>
-            [account.name, account.accountNumber, account.state, account.itemType].join(' ').toLowerCase().includes(query));
-        if (!visible.length) {
-            const empty = document.createElement('div');
-            empty.className = 'dpmax-empty';
-            empty.textContent = accounts.length ? 'No accounts match your search.' : 'No accounts were found in finalAccountDetails.';
-            list.appendChild(empty);
-            return;
-        }
-        visible.forEach(account => {
-            const card = document.createElement('article');
-            card.className = 'dpmax-simple-card';
-            const title = document.createElement('div');
-            title.className = 'dpmax-simple-name';
-            title.textContent = account.name || 'Unnamed account';
-            const details = document.createElement('div');
-            details.className = 'dpmax-simple-lines';
-            const lines = [];
-            if (account.accountNumber) lines.push('Account: ' + account.accountNumber);
-            lines.push((account.negative ? 'Negative' : 'Positive') + ' · ' + (account.state || 'status unavailable'));
-            for (const [bureau, record] of Object.entries(account.bureaus || {})) {
-                lines.push(bureau + ': ' + (record.status || 'Status unavailable') +
-                    (record.balance ? ' · Balance ' + record.balance : '') +
-                    (record.pastDue ? ' · Past due ' + record.pastDue : '') +
-                    (record.creditLimit ? ' · Limit ' + record.creditLimit : '') +
-                    (record.highBalance ? ' · High credit ' + record.highBalance : '') +
-                    (record.monthlyPayment ? ' · Monthly ' + record.monthlyPayment : '') +
-                    (record.dateOpened ? ' · Opened ' + record.dateOpened : '') +
-                    (record.dateClosed ? ' · Closed ' + record.dateClosed : '') +
-                    (record.dateReported ? ' · Reported ' + record.dateReported : ''));
-                if (record.history?.length) lines.push('  Late history: ' + record.history.map(item => item.date + ' ' + item.status).join(', '));
-                if (record.comments?.length) lines.push('  Remarks: ' + record.comments.join('; '));
-            }
-            details.textContent = lines.join('\n');
-            card.append(title, details);
-            list.appendChild(card);
-        });
-    }
-
-    function appendMfsnSimpleCard(titleText, lines) {
-        const card = document.createElement('article');
-        card.className = 'dpmax-simple-card';
-        const title = document.createElement('div');
-        title.className = 'dpmax-simple-name';
-        title.textContent = titleText;
-        const details = document.createElement('div');
-        details.className = 'dpmax-simple-lines';
-        details.textContent = lines.filter(Boolean).join('\n');
-        card.append(title, details);
-        list.appendChild(card);
-    }
-
-    function renderMfsnCollections() {
-        list.replaceChildren();
-        const collections = latestMfsnData?.collections || {};
-        let count = 0;
-        for (const [code, bureau] of [['EFX', 'EQUIFAX'], ['EXP', 'EXPERIAN'], ['TU', 'TRANSUNION']]) {
-            for (const item of collections[code] || []) {
-                count++;
-                appendMfsnSimpleCard((item.agencyClient || 'Collection') + ' · ' + bureau, [
-                    'Account: ' + (item.accountNumber || '—'),
-                    'Amount: ' + (mfsnMoney(item.amount) || '—'),
-                    'Status: ' + (item.status || '—'),
-                    'Assigned: ' + (mfsnDate(item.assignedDate) || '—'),
-                    'Reported: ' + (mfsnDate(item.reportedDate) || '—')
-                ]);
-            }
-        }
-        if (!count) {
-            const empty = document.createElement('div');
-            empty.className = 'dpmax-empty';
-            empty.textContent = 'No collection records were found in this report.';
-            list.appendChild(empty);
-        }
-    }
-
-    function renderMfsnInfo() {
-        list.replaceChildren();
-        const data = latestMfsnData || {};
-        const eachBureau = (value, format = item => item) =>
-            ['EFX', 'EXP', 'TU'].map(code => {
-                const bureau = code === 'EFX' ? 'EQUIFAX' : code === 'EXP' ? 'EXPERIAN' : 'TRANSUNION';
-                return bureau + ': ' + (format(value?.[code]) || '—');
-            });
-        appendMfsnSimpleCard('Credit scores', eachBureau(data.RiskScore, value => value));
-        appendMfsnSimpleCard('Consumer information', [
-            ...eachBureau(data.Borrower?.Primary, value => value),
-            ...eachBureau(data.dob, value => value),
-            ...eachBureau(data.currentAddress, address => address && [address.line1, address.city, address.state, address.zip].filter(Boolean).join(', '))
-        ]);
-        const usage = [];
-        for (const [code, bureau] of [['EFX', 'EQUIFAX'], ['EXP', 'EXPERIAN'], ['TU', 'TRANSUNION']]) {
-            let balance = 0, limit = 0;
-            for (const group of ['positive', 'negative']) for (const account of latestMfsnData?.finalAccountDetails?.[group]?.open || []) {
-                if (account.accountType?.[code] !== 'REVOLVING') continue;
-                balance += account.balanceAmount?.[code]?.amount || 0;
-                limit += account.creditLimitAmount?.[code]?.amount || 0;
-            }
-            usage.push(bureau + ': $' + balance.toLocaleString('en-US') + ' of $' + limit.toLocaleString('en-US') +
-                (limit ? ' (' + Math.round(balance / limit * 100) + '%)' : ''));
-        }
-        appendMfsnSimpleCard('Open revolving utilization', usage);
-        appendMfsnSimpleCard('Consumer statements', (data.consumerStatements || []).map(item =>
-            (item.provider || 'Provider') + ': ' + (item.statement || '')));
-        appendMfsnSimpleCard('Public records and report totals', [
-            ...eachBureau(data.totalPublicRecords, value => value),
-            'Total accounts: ' + (data.TotalAccounts ?? data.allAccountCount ?? '—'),
-            'Total collections: ' + (data.totalCollections ?? '—'),
-            'Total inquiries: ' + (data.totalInquires ?? latestInquiries.length)
-        ]);
-    }
-
     function render() {
         if (!list) return;
-        if (!IS_MFSN_HOST) {
-            list.replaceChildren();
-            const empty = document.createElement('div');
-            empty.className = 'dpmax-empty';
-            empty.textContent = 'This panel is available on DisputePro, but data capture is intentionally limited to MyFreeScoreNow.';
-            list.appendChild(empty);
-        } else if (activeView === 'all') {
-            renderAllMfsnAccounts(latestAllAccounts);
-        } else if (activeView === 'collections') {
-            renderMfsnCollections();
-        } else if (activeView === 'info') {
-            renderMfsnInfo();
-        } else if (activeView === 'changes') {
+        if (activeView === 'changes') {
             renderMfsnComparison();
         } else if (activeView === 'inquiries') {
             renderInquiries(latestInquiries);
@@ -1687,10 +1131,9 @@
         }
         const button = panel.querySelector('#dpmax-copy-table');
         if (button) {
-            button.style.display = ['changes', 'collections', 'info'].includes(activeView) ? 'none' : '';
+            button.style.display = activeView === 'changes' ? 'none' : '';
             button.disabled = activeView === 'inquiries'
                 ? latestInquiries.length === 0
-                : activeView === 'all' ? latestAllAccounts.length === 0
                 : !(window.__DP_MAX_NEGATIVE_ACCOUNTS__ || []).length;
         }
     }
@@ -1699,7 +1142,7 @@
         const route = location.pathname + location.search + location.hash;
         if (route === lastPageRoute) return;
         lastPageRoute = route;
-        resetClientScopedState('');
+        // No DisputePro client data is inspected or tracked.
     }
 
     if (window.history) {
@@ -1719,11 +1162,11 @@
     // =========================================================================
     // MODULE 05 — APPLICATION BOOTSTRAP
     // =========================================================================
-    function boot() {
-        if (document.body) createUI();
-        else new MutationObserver((_,observer) => {
-            if (document.body) { createUI(); observer.disconnect(); }
-        }).observe(document.documentElement,{childList:true,subtree:true});
+    function boot(){
+        if(IS_MFSN_HOST)return;
+        if(document.body)createUI();
+        else new MutationObserver((_,observer)=>{if(document.body){createUI();observer.disconnect();}}).observe(document.documentElement,{childList:true,subtree:true});
+        readMfsnSnapshot().then(snapshot=>{if(snapshot)applyMfsnSnapshot(snapshot);}).catch(()=>{});
     }
     boot();
 })();
