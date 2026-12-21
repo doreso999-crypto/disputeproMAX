@@ -25,6 +25,11 @@
     if (!Array.isArray(components)) return null;
     const reports = components.map(item => item?.TrueLinkCreditReportType).filter(Boolean);
     const partitions = reports.flatMap(report => Array.isArray(report.TradeLinePartition) ? report.TradeLinePartition : []);
+    let rawTradeCount = 0;
+    for (const partition of partitions) {
+      const trades = Array.isArray(partition?.Tradeline) ? partition.Tradeline : partition?.Tradeline ? [partition.Tradeline] : [];
+      rawTradeCount += trades.length;
+    }
     if (!partitions.length) return null;
 
     const grouped = new Map();
@@ -109,7 +114,10 @@
       },
       allInquiries: [],
       pullHistroy: [],
-      idiqMetadata: { source: 'IdentityIQ', inquiryDetailsAvailable: false, publicRecordsAvailable: false }
+      idiqMetadata: { source: 'IdentityIQ', inquiryDetailsAvailable: false, publicRecordsAvailable: false,
+        captureDiagnostics: { componentCount: components.length, reportComponentCount: reports.length, partitionCount: partitions.length,
+          rawTradeCount, normalizedAccountGroups: accounts.length, negativeAccountGroups: negative.length,
+          negativeBureauRows: negative.reduce((sum, account) => sum + Object.values(account.isNegative).filter(value => value === 'negative').length, 0) } }
     };
   };
   const install = onReport => {
@@ -117,12 +125,14 @@
     PAGE.__SANA_IDIQ_CAPTURE_INSTALLED__ = true;
     let wrappedCallback = null;
     let capturedCount = 0;
+    let lastCaptureSummary = null;
 
     const receive = payload => {
       try {
         const normalized = normalize(payload);
         if (normalized) {
           capturedCount++;
+          lastCaptureSummary = normalized.idiqMetadata?.captureDiagnostics || null;
           PAGE.__SANA_IDIQ_LAST_CAPTURE_AT__ = Date.now();
           onReport(normalized);
           return true;
@@ -180,7 +190,8 @@
     PAGE.__SANA_IDIQ_ADAPTER_STATUS__ = () => ({
       callbackWrapped: !!wrappedCallback,
       capturedCount,
-      lastCaptureAt: PAGE.__SANA_IDIQ_LAST_CAPTURE_AT__ || null
+      lastCaptureAt: PAGE.__SANA_IDIQ_LAST_CAPTURE_AT__ || null,
+      lastCaptureSummary
     });
   };
   PAGE.SanaAccurateIDIQAdapter = { install, normalize };
