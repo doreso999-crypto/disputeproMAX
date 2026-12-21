@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.112
+// @version      1.9.113
 // @description  Displays authenticated MyFreeScoreNow and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -354,7 +354,7 @@
     #dpmax-full-table th,#dpmax-full-table td{padding:10px 11px;border-bottom:1px solid #35414c;vertical-align:top}#dpmax-full-table tbody tr:nth-child(even){background:#1b2530}#dpmax-full-table td{color:#dce5ee;overflow-wrap:anywhere}
     #dpmax-api-modal{width:min(1100px,calc(100vw - 28px));max-height:90vh;overflow:hidden;padding:20px}
     #dpmax-api-modal header{padding-bottom:12px;border-bottom:1px solid #35414c}
-    #dpmax-counts{grid-column:2;grid-row:3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:6px 20px 14px}
+    #dpmax-counts{grid-column:2;grid-row:3;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:6px 20px 14px}
     .dpmax-count-card{min-width:0;padding:13px 15px;border:1px solid #35414c;border-radius:9px;background:#202832}
     .dpmax-count-value{display:block;font-size:26px;font-weight:750}.dpmax-count-label{font-size:10px;color:#9eacb9;text-transform:uppercase;letter-spacing:.05em}
     #dpmax-tabs{grid-column:1;grid-row:2/6;display:flex;flex-direction:column;gap:7px;padding:16px 10px;background:#141a21;border-right:1px solid #35414c}
@@ -440,7 +440,7 @@
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.112</span></strong>
+      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.113</span></strong>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -457,6 +457,7 @@
     <div id="dpmax-tools"><input id="dpmax-search" type="search" placeholder="Search names, accounts, bureaus…" aria-label="Search current view"><button id="dpmax-copy-table" type="button">Copy</button><button id="dpmax-api-table" type="button">Full Table View</button></div>
     <div id="dpmax-counts">
       <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-negative-count">—</span><span class="dpmax-count-label">Negative Accounts</span></div>
+      <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-negative-item-count">—</span><span class="dpmax-count-label">Negative Items</span></div>
       <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-inquiry-count">—</span><span class="dpmax-count-label">Inquiries</span></div>
       <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-new-hard-count">—</span><span class="dpmax-count-label">New Hard Inquiries</span></div>
       <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-bankruptcy-count">—</span><span class="dpmax-count-label">Bankruptcy</span></div>
@@ -464,6 +465,7 @@
     <nav id="dpmax-tabs" role="tablist" aria-label="Data categories">
       <button class="dpmax-tab dp-active" data-tab="negatives" role="tab" aria-selected="true">Negative Accounts</button>
       <button class="dpmax-tab" data-tab="open-accounts" role="tab" aria-selected="false">Open Accounts</button>
+      <button class="dpmax-tab" data-tab="negative-items" role="tab" aria-selected="false">Negative Items</button>
       <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
       <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
           </nav>
@@ -694,6 +696,7 @@
     const entries={
       negatives:{items:neg.map((a,i)=>accountCard(a,i,'Negative account')),label:'Negative accounts'},
       'open-accounts':{items:open.map((a,i)=>accountCard(a,i,'Open account')),label:'Open accounts'},
+      'negative-items':{items:itemRows.map(negativeItemCard),label:'Negative items'},
       inquiries:{items:inquiries.length?[inquirySections(inquiries,open)]:[report.idiqMetadata?'<div class="dpmax-empty">Individual inquiry records are not included in this IdentityIQ report response.</div>':'<div class="dpmax-empty">No inquiry records were found in this report.</div>'],label:'Inquiries'},
       'new-hard':{items:newHard.length?[inquirySections(newHard,open)]:[report.idiqMetadata?'<div class="dpmax-empty">IdentityIQ response does not include individual inquiry records, so new hard inquiries cannot be compared.</div>':(Array.isArray(report.pullHistroy)&&report.pullHistroy.length>1?'<div class="dpmax-empty">No new hard inquiries were found between the previous and current reports.</div>':'<div class="dpmax-empty">Two report dates are required to identify new hard inquiries.</div>')],label:'New hard inquiries'},
       bankruptcy:{items:bankruptcyRows.map(negativeItemCard),label:'Bankruptcy'}
