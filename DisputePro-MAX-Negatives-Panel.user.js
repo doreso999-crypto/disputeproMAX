@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.111
+// @version      1.9.112
 // @description  Displays authenticated MyFreeScoreNow and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -440,7 +440,7 @@
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.111</span></strong>
+      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.112</span></strong>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -457,6 +457,7 @@
     <div id="dpmax-tools"><input id="dpmax-search" type="search" placeholder="Search names, accounts, bureaus…" aria-label="Search current view"><button id="dpmax-copy-table" type="button">Copy</button><button id="dpmax-api-table" type="button">Full Table View</button></div>
     <div id="dpmax-counts">
       <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-negative-count">—</span><span class="dpmax-count-label">Negative Accounts</span></div>
+      <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-inquiry-count">—</span><span class="dpmax-count-label">Inquiries</span></div>
       <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-new-hard-count">—</span><span class="dpmax-count-label">New Hard Inquiries</span></div>
       <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-bankruptcy-count">—</span><span class="dpmax-count-label">Bankruptcy</span></div>
     </div>
@@ -704,6 +705,7 @@
     const invalidDate=!!inquiryDateText&&parseInquiryCutoff(inquiryDateText)===null&&(activeTab==='new-hard'||activeTab==='inquiries');
     summary.textContent=selected.label+' · '+shown+' shown'+(query?' · search filtered':'')+(inquiryDateText&&!invalidDate?' · cutoff '+inquiryDateText:'')+(invalidDate?' · enter a valid MM/DD/YYYY date':'')+' · Report '+date(report.ReportDate);
     panel.querySelector('#dpmax-negative-count').textContent=neg.length;
+    panel.querySelector('#dpmax-inquiry-count').textContent=inquiries.length;
     panel.querySelector('#dpmax-new-hard-count').textContent=newHard.length;
     panel.querySelector('#dpmax-bankruptcy-count').textContent=bankruptcyRows.length;
   }
