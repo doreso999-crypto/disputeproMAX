@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — MFSN Data Panel
 // @namespace    doreso999-crypto
-// @version      1.9.97
+// @version      1.9.98
 // @description  Displays the authenticated MyFreeScoreNow credit report for the active account.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -180,7 +180,7 @@
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.97</span></strong>
+      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.98</span></strong>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -206,8 +206,7 @@
       <button class="dpmax-tab" data-tab="open-accounts" role="tab" aria-selected="false">Open Accounts</button>
       <button class="dpmax-tab" data-tab="negative-items" role="tab" aria-selected="false">Negative Items</button>
       <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
-      <button class="dpmax-tab" data-tab="bankruptcy" role="tab" aria-selected="false">Bankruptcy</button>
-    </nav>
+          </nav>
     <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
     <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
     
