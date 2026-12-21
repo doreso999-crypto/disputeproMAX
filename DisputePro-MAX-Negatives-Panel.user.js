@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — MFSN Data Panel
 // @namespace    doreso999-crypto
-// @version      1.9.90
+// @version      1.9.91
 // @description  Displays negative accounts, open accounts, and inquiries from justDATA/MFSNJSON.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -108,6 +108,28 @@
     .dpmax-history th{color:#9fb4c9;font-weight:650}.dpmax-history td:first-child,.dpmax-history th:first-child{text-align:left}
     .dpmax-history .dp-hist-negative{color:#ffaaaa;background:#48272b}.dpmax-history .dp-hist-positive{color:#a6dfc1}
     .dpmax-inquiry-meta{display:flex;flex-wrap:wrap;gap:6px 15px;margin-top:8px;color:#c5d0db;font-size:11px}
+    .dpmax-inquiry-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 14px;padding:13px 14px;background:#202832;border:1px solid #35414c;border-radius:10px}
+    .dpmax-inquiry-tools label{font-size:11px;font-weight:700;color:#c5d0db}
+    .dpmax-date-wrap{display:flex;align-items:center;gap:6px}
+    .dpmax-date-input{width:142px;padding:9px 10px;border:1px solid #465565;border-radius:7px;background:#101720;color:#f3f6fa;font:600 12px ui-monospace,Consolas,monospace}
+    .dpmax-date-input:focus{outline:2px solid #5b9ce5;outline-offset:1px}
+    .dpmax-date-input.dp-invalid{border-color:#f16b72;color:#ffb4b4}
+    .dpmax-calendar-button{width:36px;height:36px;border:1px solid #465565;border-radius:7px;background:#303d4b;color:#e7edf4;font-size:17px;cursor:pointer}
+    .dpmax-native-date{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+    .dpmax-date-hint{flex-basis:100%;font-size:10px;color:#91a4b8}
+    .dpmax-inquiry-status{display:inline-flex;align-items:center;gap:6px;margin-top:9px;padding:5px 9px;border-radius:6px;font-size:10px;font-weight:800}
+    .dpmax-inquiry-status:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+    .dpmax-connected{border-color:#28664d;background:#183d30}
+    .dpmax-connected .dpmax-inquiry-status{background:#174b36;color:#a9e9c6}
+    .dpmax-unconnected{border-color:#713a40;background:#3b2228}
+    .dpmax-unconnected .dpmax-inquiry-status{background:#592a31;color:#ffb5ba}
+    .dpmax-section-heading{margin:16px 0 8px;padding:8px 10px;border-bottom:1px solid #3a4857;color:#b9cce0;font-size:11px;font-weight:800;letter-spacing:.08em}
+    .dpmax-card[hidden]{display:none!important}
+    #dpmax-panel button:focus-visible{outline:2px solid #78afea;outline-offset:2px}
+    #dpmax-list{overscroll-behavior:contain;scrollbar-gutter:stable}
+    .dpmax-tab{min-height:44px;font-size:13px}
+    @media(max-width:650px){#dpmax-panel{grid-template-columns:112px minmax(0,1fr);height:96vh}#dpmax-head{padding:12px}#dpmax-tools{padding:10px;gap:6px}#dpmax-search{flex-basis:100%}#dpmax-tabs{padding:12px 7px}.dpmax-tab{padding:10px 7px;font-size:11px}#dpmax-summary{padding:0 10px 9px}#dpmax-list{padding:0 10px 12px}}
+    @media(max-width:420px){#dpmax-panel{grid-template-columns:94px minmax(0,1fr)}.dpmax-tab{font-size:10px}.dpmax-count-value{font-size:18px}.dpmax-count-label{font-size:8px}}
     #dpmax-settings-popover{display:none;position:absolute;z-index:5;right:52px;top:54px;padding:14px;background:#202832;border:1px solid #465565;border-radius:10px}
     #dpmax-settings-popover.dp-visible{display:block}.dpmax-settings-section{display:grid;gap:10px}
     .dpmax-settings-label{font-size:11px;color:#aebbc8}.dpmax-button-color-choice{display:flex;gap:7px;flex-wrap:wrap;max-width:190px}
@@ -129,7 +151,7 @@
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <strong><span class="dpmax-brand-mark">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.90</span></strong>
+      <strong><span class="dpmax-brand-mark">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.91</span></strong>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -168,7 +190,7 @@
   const summary=panel.querySelector('#dpmax-summary');
   const search=panel.querySelector('#dpmax-search');
   const tabs=[...panel.querySelectorAll('.dpmax-tab')];
-  let report=null,activeTab='negatives',pageOverflow='',inertState=[];
+  let report=null,activeTab='negatives',pageOverflow='',inertState=[],inquiryDateText='';
   function setOpen(open){
     panel.classList.toggle('dp-open',open);backdrop.classList.toggle('dp-visible',open);
     if(open){
@@ -263,18 +285,51 @@
     const classification=category==='Negative account'?typeLine:'';
     return '<article class="dpmax-card dpmax-account-card" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened"><span>Date opened:</span> '+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status">'+esc(classification)+'</div>':'')+'</div></article>';
   }
-  function inquiryCard(item,index){
+  function normalizeInquiryName(value){
+    return String(value||'').toUpperCase().replace(/&/g,' AND ').replace(/[^A-Z0-9]+/g,' ').trim().replace(/\s+/g,' ');
+  }
+  function inquiryNameMatches(inquiryName,accountName){
+    const a=normalizeInquiryName(inquiryName),b=normalizeInquiryName(accountName);
+    if(!a||!b)return false;
+    if(a===b)return true;
+    const left=a.split(' '),right=b.split(' ');
+    if(left.length!==right.length||left.length<2)return false;
+    return left.every((token,i)=>token===right[i]||(token.length===1&&right[i].startsWith(token))||(right[i].length===1&&token.startsWith(right[i])));
+  }
+  function inquiryConnected(item,openAccounts){
+    const name=item.contactInformation?.contactName||'';
+    return openAccounts.some(account=>BUREAUS.some(b=>isEligibleOpenBureau(account,b)&&inquiryNameMatches(name,account.accountName?.[b])));
+  }
+  function parseInquiryCutoff(value){
+    const match=String(value||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if(!match)return null;
+    const month=Number(match[1]),day=Number(match[2]),year=Number(match[3]);
+    const parsed=new Date(year,month-1,day,23,59,59,999);
+    return parsed.getFullYear()===year&&parsed.getMonth()===month-1&&parsed.getDate()===day?parsed.getTime():null;
+  }
+  function filteredInquiries(items){
+    if(!inquiryDateText)return items;
+    const cutoff=parseInquiryCutoff(inquiryDateText);
+    return cutoff===null?items:items.filter(item=>Number(item.reportedDate)<=cutoff);
+  }
+  function inquiryControls(){
+    const invalid=!!inquiryDateText&&parseInquiryCutoff(inquiryDateText)===null;
+    return '<div class="dpmax-inquiry-tools"><label for="dpmax-inquiry-date">Exclude inquiries after</label><div class="dpmax-date-wrap"><input id="dpmax-inquiry-date" class="dpmax-date-input'+(invalid?' dp-invalid':'')+'" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY" aria-label="Exclude inquiries after date" value="'+esc(inquiryDateText)+'" aria-invalid="'+invalid+'"><button class="dpmax-calendar-button" id="dpmax-inquiry-calendar" type="button" aria-label="Choose cutoff date" title="Choose date">▦</button><input id="dpmax-inquiry-native-date" class="dpmax-native-date" type="date" tabindex="-1" aria-hidden="true"></div><span class="dpmax-date-hint">MM/DD/YYYY · The selected date is included.</span></div>';
+  }
+  function inquiryCard(item,index,openAccounts){
     const accountName=item.contactInformation?.contactName||'Unknown account';
     const reported=date(item.reportedDate);
-    const searchText=[accountName,reported,item.provider].join(' ').toLowerCase();
-    return '<article class="dpmax-card" data-search="'+esc(searchText)+'"><div class="dpmax-card-title">'+esc(accountName)+'</div><div class="dpmax-card-sub">Date reported: '+esc(reported)+'</div></article>';
+    const connected=inquiryConnected(item,openAccounts);
+    const searchText=[accountName,reported,item.provider,connected?'connected':'not connected'].join(' ').toLowerCase();
+    return '<article class="dpmax-card '+(connected?'dpmax-connected':'dpmax-unconnected')+'" data-search="'+esc(searchText)+'"><div class="dpmax-card-title">'+esc(accountName)+'</div><div class="dpmax-card-sub">Date reported: '+esc(reported)+'</div><div class="dpmax-inquiry-status">'+(connected?'CONNECTED TO OPEN ACCOUNT':'NOT CONNECTED · DISPUTE REVIEW')+'</div></article>';
   }
-  function inquirySections(items){
+  function inquirySections(items,openAccounts){
     const labels={EFX:'EQUIFAX',EXP:'EXPERIAN',TU:'TRANSUNION'};
-    return ['EFX','EXP','TU'].map(provider=>{
-      const cards=items.filter(item=>String(item.provider||'').toUpperCase()===provider);
+    const visible=filteredInquiries(items);
+    return inquiryControls()+['EFX','EXP','TU'].map(provider=>{
+      const cards=visible.filter(item=>String(item.provider||'').toUpperCase()===provider);
       if(!cards.length)return '';
-      return '<section class="dpmax-inquiry-section"><div class="dpmax-section-heading">'+labels[provider]+'</div>'+cards.map(inquiryCard).join('')+'</section>';
+      return '<section class="dpmax-inquiry-section"><div class="dpmax-section-heading">'+labels[provider]+'</div>'+cards.map((item,i)=>inquiryCard(item,i,openAccounts)).join('')+'</section>';
     }).join('');
   }
   function newHardInquiries(inquiries){
@@ -305,8 +360,8 @@
     const entries={
       negatives:{items:neg.map((a,i)=>accountCard(a,i,'Negative account')),label:'Negative accounts'},
       open:{items:open.map((a,i)=>accountCard(a,i,'Open account')),label:'Open accounts'},
-      inquiries:{items:[inquirySections(inquiries)],label:'Inquiries'},
-      'new-hard':{items:[inquirySections(newHardInquiries(inquiries))],label:'New hard inquiries'},
+      inquiries:{items:[inquirySections(inquiries,open)],label:'Inquiries'},
+      'new-hard':{items:[inquirySections(newHardInquiries(inquiries),open)],label:'New hard inquiries'},
       'new-negative':{items:[],label:'New negative items'}
     };
     const selected=entries[activeTab]||entries.negatives;
@@ -317,7 +372,8 @@
       list.querySelectorAll('.dpmax-card').forEach(card=>{card.hidden=!card.dataset.search.includes(query);});
     }
     const shown=[...list.querySelectorAll('.dpmax-card')].filter(card=>!card.hidden).length;
-    summary.textContent=selected.label+' · '+shown+' shown'+(query?' · filtered':'')+' · MFSN report '+date(report.ReportDate);
+    const invalidDate=!!inquiryDateText&&parseInquiryCutoff(inquiryDateText)===null&&(activeTab==='inquiries'||activeTab==='new-hard');
+    summary.textContent=selected.label+' · '+shown+' shown'+(query?' · search filtered':'')+(inquiryDateText&&!invalidDate?' · cutoff '+inquiryDateText:'')+(invalidDate?' · enter a valid MM/DD/YYYY date':'')+' · MFSN report '+date(report.ReportDate);
     panel.querySelector('#dpmax-negative-count').textContent=neg.length;
     panel.querySelector('#dpmax-open-count').textContent=open.length;
     panel.querySelector('#dpmax-inquiry-count').textContent=inquiries.length;
@@ -328,6 +384,25 @@
     render();
   }));
   search.addEventListener('input',render);
+  list.addEventListener('input',event=>{
+    if(event.target.id!=='dpmax-inquiry-date')return;
+    const digits=event.target.value.replace(/\D/g,'').slice(0,8);
+    inquiryDateText=digits.length>4?digits.slice(0,2)+'/'+digits.slice(2,4)+'/'+digits.slice(4):digits.length>2?digits.slice(0,2)+'/'+digits.slice(2):digits;
+    render();
+    const field=list.querySelector('#dpmax-inquiry-date');
+    if(field){field.focus();field.setSelectionRange(field.value.length,field.value.length);}
+  });
+  list.addEventListener('click',event=>{
+    if(event.target.id!=='dpmax-inquiry-calendar')return;
+    const picker=list.querySelector('#dpmax-inquiry-native-date');
+    if(picker){try{if(typeof picker.showPicker==='function')picker.showPicker();else picker.click();}catch{picker.click();}}
+  });
+  list.addEventListener('change',event=>{
+    if(event.target.id!=='dpmax-inquiry-native-date')return;
+    const value=event.target.value;
+    inquiryDateText=value?value.slice(5,7)+'/'+value.slice(8,10)+'/'+value.slice(0,4):'';
+    render();
+  });
   panel.querySelector('#dpmax-copy-table').addEventListener('click',async()=>{
     const text=[...list.querySelectorAll('.dpmax-card')].filter(card=>!card.hidden).map(card=>card.innerText).join('\n\n');
     if(!text){summary.textContent='No visible records to copy.';return;}
