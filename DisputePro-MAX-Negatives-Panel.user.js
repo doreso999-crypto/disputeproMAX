@@ -1,20 +1,222 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.100
+// @version      1.9.101
 // @description  Displays authenticated MyFreeScoreNow and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
 // @match        https://*.identityiq.com/*
 // @match        https://identityiq.com/*
-// @require      https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/adapters/MyFreeScoreNow.js?v=1.9.100
-// @require      https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/adapters/IdentityIQ.js?v=1.9.100
 // @run-at       document-start
 // @inject-into  page
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_addValueChangeListener
 // ==/UserScript==
+
+/* Bundled adapters: inline execution avoids external @require loading failures. */
+/* Sana Accurate — MyFreeScoreNow adapter
+ * Captures the authenticated report response from the active MFSN session.
+ * No account IDs or session credentials are hardcoded.
+ */
+(() => {
+  'use strict';
+  const HOST = location.hostname === 'myfreescorenow.com' || location.hostname.endsWith('.myfreescorenow.com');
+  const isReportUrl = value => {
+    const url = String(value || '');
+    return url.includes('api.myfreescorenow.com') && url.includes('/api/member/equifax/credit-report');
+  };
+  const valid = data => !!data?.finalAccountDetails && Array.isArray(data.allInquiries);
+  const install = onReport => {
+    if (!HOST || typeof onReport !== 'function' || window.__SANA_MFSN_CAPTURE_INSTALLED__) return;
+    window.__SANA_MFSN_CAPTURE_INSTALLED__ = true;
+    const originalFetch = window.fetch;
+    if (typeof originalFetch === 'function') window.fetch = function(...args) {
+      const url = args[0]?.url || args[0] || '';
+      return originalFetch.apply(this, args).then(response => {
+        if (isReportUrl(url) && response.ok) {
+          try { response.clone().json().then(parsed => { const data = parsed?.data || parsed; if (valid(data)) onReport(data); }).catch(() => {}); } catch (_) {}
+        }
+        return response;
+      });
+    };
+    const originalOpen = XMLHttpRequest.prototype.open, originalSend = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function(method, url, ...rest) {
+      this.__sanaMfsnUrl = String(url || '');
+      return originalOpen.call(this, method, url, ...rest);
+    };
+    XMLHttpRequest.prototype.send = function(body) {
+      if (isReportUrl(this.__sanaMfsnUrl)) this.addEventListener('load', () => {
+        if (this.status >= 200 && this.status < 300) {
+          try {
+            const payload = this.responseType === 'json' ? this.response : JSON.parse(this.responseText);
+            const data = payload?.data || payload;
+            if (valid(data)) onReport(data);
+          } catch (_) {}
+        }
+      });
+      return originalSend.call(this, body);
+    };
+  };
+  window.SanaAccurateMFSNAdapter = { install, valid };
+})();
+
+/* Sana Accurate — IdentityIQ adapter
+ * Captures the live JSONP report callback on member.identityiq.com.
+ * Does not use sample report values, pdt IDs, cookies, or session tokens.
+ */
+(() => {
+  'use strict';
+  const HOST = location.hostname === 'identityiq.com' || location.hostname.endsWith('.identityiq.com');
+  const BUREAU = { TU: 'TU', TUC: 'TU', TRANSUNION: 'TU', EQ: 'EFX', EFX: 'EFX', EQUIFAX: 'EFX', EXP: 'EXP', EX: 'EXP', EXPERIAN: 'EXP' };
+  const text = value => {
+    if (value == null) return '';
+    if (typeof value === 'string' || typeof value === 'number') return String(value);
+    if (Array.isArray(value)) return value.map(text).filter(Boolean).join(' ');
+    if (typeof value === 'object') return text(value.$ ?? value['#text'] ?? value.value ?? value['@description'] ?? value['@abbreviation'] ?? value.Description ?? value.description ?? '');
+    return '';
+  };
+  const get = (obj, key) => obj && obj[key] != null ? obj[key] : '';
+  const normalize = payload => {
+    let root = payload;
+    if (typeof root === 'string') {
+      const raw = root.trim().replace(/^JSON_CALLBACK\s*\(/, '').replace(/\);?\s*$/, '');
+      try { root = JSON.parse(raw); } catch (_) { return null; }
+    }
+    const components = root?.BundleComponents?.BundleComponent;
+    if (!Array.isArray(components)) return null;
+    const merged = components.find(item => text(item?.Type) === 'MergeCreditReports')?.TrueLinkCreditReportType;
+    if (!merged || !Array.isArray(merged.TradeLinePartition)) return null;
+
+    const grouped = new Map();
+    for (const partition of merged.TradeLinePartition) {
+      const partitionBureau = text(partition?.['@bureau'] || partition?.Bureau);
+      const trades = Array.isArray(partition?.Tradeline) ? partition.Tradeline : partition?.Tradeline ? [partition.Tradeline] : [];
+      for (const trade of trades) {
+        const rawBureau = text(trade?.['@bureau'] || partitionBureau).toUpperCase();
+        const bureau = BUREAU[rawBureau] || BUREAU[rawBureau.slice(0, 3)];
+        if (!bureau) continue;
+        const name = text(trade?.['@creditorName']) || 'Unnamed account';
+        const number = text(trade?.['@accountNumber']);
+        const opened = text(trade?.['@dateOpened']);
+        const type = text(trade?.GrantedTrade?.AccountType);
+        const identity = number ? number.replace(/\W/g, '') : [name, opened, type].join('|').toUpperCase();
+        if (!grouped.has(identity)) grouped.set(identity, {
+          accountName:{}, accountNumber:{}, balanceAmount:{}, dateOpened:{}, accountOpen:{}, accountCondition:{},
+          accountStatus:{}, isNegative:{}, comments:{}, dateClosed:{}, highBalance:{}, monthlyPayment:{}, creditLimit:{}
+        });
+        const account = grouped.get(identity);
+        const payStatus = text(trade?.PayStatus) || text(trade?.GrantedTrade?.WorstPayStatus) || 'Unknown';
+        const condition = text(trade?.AccountCondition);
+        const openClosed = text(trade?.OpenClosed);
+        const statusSource = (payStatus + ' ' + condition + ' ' + text(trade?.Remark)).toUpperCase();
+        const negative = /DELINQUENT|LATE|COLLECTION|CHARGE.?OFF|DEROGATORY|REPOSSESSION|BANKRUPTCY|PAST DUE/.test(statusSource);
+        const balance = text(trade?.['@currentBalance']);
+        account.accountName[bureau] = name;
+        account.accountNumber[bureau] = number;
+        if (balance !== '') account.balanceAmount[bureau] = { amount: balance, currency: 'USD' };
+        account.dateOpened[bureau] = opened;
+        account.dateClosed[bureau] = text(trade?.['@dateClosed']);
+        account.accountOpen[bureau] = /OPEN/i.test(openClosed) ? 'OPEN' : /CLOSED/i.test(openClosed) ? 'CLOSED' : '';
+        account.accountCondition[bureau] = condition;
+        account.accountStatus[bureau] = payStatus;
+        account.isNegative[bureau] = negative ? 'negative' : 'positive';
+        account.highBalance[bureau] = text(trade?.['@highBalance']);
+        account.monthlyPayment[bureau] = text(trade?.GrantedTrade?.['@monthlyPayment']);
+        account.creditLimit[bureau] = text(trade?.GrantedTrade?.CreditLimit);
+        const remarks = [payStatus, condition, text(trade?.Remark), text(trade?.GrantedTrade?.WorstPayStatus)].filter(Boolean);
+        account.comments[bureau] = [...new Set(remarks)].map(description => ({ description }));
+      }
+    }
+    const accounts = [...grouped.values()];
+    const negative = accounts.filter(a => Object.values(a.isNegative).includes('negative'));
+    const positiveOpen = accounts.filter(a => Object.values(a.isNegative).every(v => v !== 'negative') && Object.values(a.accountOpen).includes('OPEN'));
+    const negativeOpen = negative.filter(a => Object.values(a.accountOpen).includes('OPEN'));
+    const negativeClosed = negative.filter(a => Object.values(a.accountOpen).includes('CLOSED'));
+    const negativeMixed = negative.filter(a => Object.values(a.accountOpen).includes('OPEN') && Object.values(a.accountOpen).includes('CLOSED'));
+    return {
+      finalAccountDetails: {
+        negative: { open: negativeOpen.filter(a => !negativeMixed.includes(a)), closed: negativeClosed.filter(a => !negativeMixed.includes(a)), mixed: negativeMixed },
+        positive: { open: positiveOpen }
+      },
+      allInquiries: [],
+      pullHistroy: [],
+      idiqMetadata: { source: 'IdentityIQ', inquiryDetailsAvailable: false, publicRecordsAvailable: false }
+    };
+  };
+  const install = onReport => {
+    if (!HOST || typeof onReport !== 'function' || window.__SANA_IDIQ_CAPTURE_INSTALLED__) return;
+    window.__SANA_IDIQ_CAPTURE_INSTALLED__ = true;
+    let wrappedCallback = null;
+    let capturedCount = 0;
+
+    const receive = payload => {
+      try {
+        const normalized = normalize(payload);
+        if (normalized) {
+          capturedCount++;
+          window.__SANA_IDIQ_LAST_CAPTURE_AT__ = Date.now();
+          onReport(normalized);
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    };
+
+    // Wrap the page's real JSONP callback after IdentityIQ defines it.
+    // This avoids replacing the site's callback or relying on a fixed sample account.
+    const wrapCallback = () => {
+      const current = window.JSON_CALLBACK;
+      if (typeof current !== 'function' || current.__sanaIdiqWrapped) return false;
+      const wrapper = function(payload) {
+        receive(payload);
+        return current.apply(this, arguments);
+      };
+      try { Object.defineProperty(wrapper, '__sanaIdiqWrapped', { value: true }); } catch (_) { wrapper.__sanaIdiqWrapped = true; }
+      try {
+        window.JSON_CALLBACK = wrapper;
+        wrappedCallback = wrapper;
+        return window.JSON_CALLBACK === wrapper;
+      } catch (_) { return false; }
+    };
+
+    // The report is requested as a cross-origin script. Wrap the callback
+    // immediately before that script is inserted, so its response is caught.
+    const isReportScript = node => {
+      if (!node || node.nodeType !== 1 || String(node.tagName).toUpperCase() !== 'SCRIPT') return false;
+      const src = String(node.src || node.getAttribute?.('src') || '');
+      return /consumerconnect\.tui\.transunion\.com\/dsply\.aspx/i.test(src) &&
+        /CC2IDENTITYIQ_GENERIC_JSON/i.test(src);
+    };
+    const patchInsertion = (method) => {
+      const original = Node.prototype[method];
+      if (typeof original !== 'function' || original.__sanaIdiqPatched) return;
+      const patched = function(node, ...args) {
+        if (isReportScript(node)) wrapCallback();
+        return original.call(this, node, ...args);
+      };
+      try { Object.defineProperty(patched, '__sanaIdiqPatched', { value: true }); } catch (_) {}
+      Node.prototype[method] = patched;
+    };
+    patchInsertion('appendChild');
+    patchInsertion('insertBefore');
+    patchInsertion('replaceChild');
+
+    // Some page builds define the JSONP callback after document-start.
+    // Retry briefly until it exists; script-insertion hooks handle later refreshes.
+    const retry = window.setInterval(() => {
+      if (wrapCallback()) window.clearInterval(retry);
+    }, 25);
+    window.addEventListener('load', wrapCallback, { once: true });
+
+    window.__SANA_IDIQ_ADAPTER_STATUS__ = () => ({
+      callbackWrapped: !!wrappedCallback,
+      capturedCount,
+      lastCaptureAt: window.__SANA_IDIQ_LAST_CAPTURE_AT__ || null
+    });
+  };
+  window.SanaAccurateIDIQAdapter = { install, normalize };
+})();
 
 (() => {
   'use strict';
@@ -178,7 +380,7 @@
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.100</span></strong>
+      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.101</span></strong>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
