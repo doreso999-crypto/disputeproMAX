@@ -10,6 +10,11 @@
     return url.includes('api.myfreescorenow.com') && url.includes('/api/member/equifax/credit-report');
   };
   const valid = data => !!data?.finalAccountDetails && Array.isArray(data.allInquiries);
+  const withConsumerName = data => {
+    const primary = data?.BorrowerName?.Primary || data?.borrowerName?.Primary || {};
+    const name = [primary.EFX, primary.EXP, primary.TU].find(value => typeof value === 'string' && value.trim());
+    return name ? { ...data, consumerName: name.trim() } : data;
+  };
   const install = onReport => {
     if (!HOST || typeof onReport !== 'function' || window.__SANA_MFSN_CAPTURE_INSTALLED__) return;
     window.__SANA_MFSN_CAPTURE_INSTALLED__ = true;
@@ -18,7 +23,7 @@
       const url = args[0]?.url || args[0] || '';
       return originalFetch.apply(this, args).then(response => {
         if (isReportUrl(url) && response.ok) {
-          try { response.clone().json().then(parsed => { const data = parsed?.data || parsed; if (valid(data)) onReport(data); }).catch(() => {}); } catch (_) {}
+          try { response.clone().json().then(parsed => { const data = parsed?.data || parsed; if (valid(data)) onReport(withConsumerName(data)); }).catch(() => {}); } catch (_) {}
         }
         return response;
       });
@@ -34,7 +39,7 @@
           try {
             const payload = this.responseType === 'json' ? this.response : JSON.parse(this.responseText);
             const data = payload?.data || payload;
-            if (valid(data)) onReport(data);
+            if (valid(data)) onReport(withConsumerName(data));
           } catch (_) {}
         }
       });
