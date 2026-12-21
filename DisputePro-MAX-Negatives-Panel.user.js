@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.83
+// @version      1.9.84
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -2890,11 +2890,13 @@
         if (statusFields.some(value => value !== null && value !== undefined &&
             lateText.test(String(value)))) return true;
 
-        // Numeric payment-history codes remain unmapped until verified for the source.
+        // MFSN payment-history codes: C = current; 1-9 = increasing
+        // delinquency levels. R1-R9 remarks/history variants are also late codes.
         const history = Array.isArray(bureau.history) ? bureau.history : [];
         return history.some(entry => {
-            const status = String(entry?.status ?? entry?.paymentStatus ?? entry?.payStatusText ?? '').trim();
-            return status !== '' && lateText.test(status);
+            const status = String(entry?.status ?? entry?.paymentStatus ?? entry?.payStatusText ?? '')
+                .trim().toUpperCase();
+            return /^(?:[1-9]|R[1-9])$/.test(status) || lateText.test(status);
         });
     }
 
@@ -3023,16 +3025,19 @@
     function bureauHasNegativeEvidence(bureau, account) {
         if (!bureau || typeof bureau !== 'object') return false;
 
-        // MyFreeScoreNow supplies an explicit isNegative flag on each bureau
-        // record. Treat false as authoritative: remarks can mention old
-        // delinquencies even when that bureau currently classifies the record
-        // as non-negative. Do not use the account-level flag for this decision.
-        const reportSource = String(account?.__reportSource || '').toLowerCase();
-        if (reportSource.includes('myfreescore') && typeof bureau.isNegative === 'boolean') {
-            return bureau.isNegative;
-        }
-
+        // A positive bureau-level flag is sufficient evidence. However, do not
+        // let a false flag hide explicit late-payment counts or delinquency codes
+        // in the same bureau record (MFSN can provide conflicting fields).
+        // Check structured late evidence before honoring an explicit false flag.
+        if (bureau.isNegative === true) return true;
         if (hasLatePaymentEvidence(bureau)) return true;
+
+        // For MFSN, false remains authoritative over stale descriptive remarks
+        // when there are no structured late-payment indicators.
+        const reportSource = String(account?.__reportSource || '').toLowerCase();
+        if (reportSource.includes('myfreescore') && bureau.isNegative === false) {
+            return false;
+        }
         if (typeof bureau.isNegative === 'boolean') return bureau.isNegative;
 
         const statusFields = [
