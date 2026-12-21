@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.77
+// @version      1.9.78
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -1766,10 +1766,30 @@
             #dpmax-panel[data-theme="light"] .dpmax-theme-choice button[aria-pressed="true"]{background:var(--dp-button-bg)!important;border-color:var(--dp-button-bg)!important;color:var(--dp-button-text)!important}
             #dpmax-panel[data-theme="light"] .dpmax-button-color-choice button[aria-pressed="true"]{border-color:#111827!important;box-shadow:0 0 0 1px #111827!important}
             #dpmax-panel #dpmax-settings-button{background:var(--dp-button-soft)!important;color:var(--dp-button-soft-text)!important;border-color:var(--dp-button-border)!important}
-            #dpmax-panel #dpmax-settings-button:hover{background:var(--dp-button-bg)!important;color:var(--dp-button-text)!important}
+            #dpmax-panel #dpmax-settings-button:hover{background:transparent!important;color:#fff!important;border:0!important;box-shadow:none!important}
 
 
             #dpmax-launcher[data-theme="dark"],#dpmax-launcher[data-theme="light"]{background:var(--dp-button-bg,#2563eb)!important;color:var(--dp-button-text,#fff)!important;border-color:var(--dp-button-bg,#2563eb)!important;box-shadow:none!important;animation:none!important}
+            /* v1.9.78 — fixed dark appearance, transparent gear, persistent accent on normal button states. */
+            #dpmax-panel #dpmax-settings-button,
+            #dpmax-panel #dpmax-settings-button:hover,
+            #dpmax-panel #dpmax-settings-button:focus-visible{
+                background:transparent!important;border:0!important;box-shadow:none!important;
+            }
+            #dpmax-panel .dpmax-tab,
+            #dpmax-panel .dpmax-tab:hover,
+            #dpmax-panel .dpmax-tab.dp-active{
+                background:var(--dp-button-bg)!important;border-color:var(--dp-button-bg)!important;
+                color:var(--dp-button-text)!important;box-shadow:none!important;
+            }
+            #dpmax-panel .dpmax-copy,
+            #dpmax-panel .dpmax-expand,
+            #dpmax-panel .dpmax-inquiry-sort-button,
+            #dpmax-api-modal #dpmax-api-compare{
+                background:var(--dp-button-bg)!important;border-color:var(--dp-button-bg)!important;
+                color:var(--dp-button-text)!important;box-shadow:none!important;
+            }
+            #dpmax-panel button,#dpmax-api-modal button{box-shadow:none!important}
             /* v1.9.71 — cohesive, softer card geometry and warm, quiet surfaces. */
             #dpmax-panel{border:1px solid #4a4845!important;outline:0!important;border-radius:18px!important;background:#191a1b!important}
             #dpmax-api-modal{border:1px solid #4a4845!important;border-radius:18px!important;overflow:hidden!important}
@@ -1781,7 +1801,7 @@
             #dpmax-panel .dpmax-simple-card:hover,#dpmax-panel .dpmax-item:hover{background:#292a2b!important;border-color:#55514b!important}
             #dpmax-panel .dpmax-tab{border-radius:10px!important}
             #dpmax-panel #dpmax-search,#dpmax-panel #dpmax-copy-table,#dpmax-panel #dpmax-api-table,#dpmax-panel #dpmax-settings-button{border-radius:10px!important}
-            #dpmax-panel #dpmax-settings-button{width:36px!important;height:36px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:8px!important;background:var(--dp-button-soft)!important;color:var(--dp-button-soft-text)!important;border:1px solid var(--dp-button-border)!important}
+            #dpmax-panel #dpmax-settings-button{width:36px!important;height:36px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:8px!important;background:transparent!important;color:#c7cdd4!important;border:0!important;box-shadow:none!important}
             #dpmax-panel #dpmax-settings-button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
             #dpmax-panel #dpmax-settings-popover{border-radius:14px!important;padding:14px!important;background:#242526!important;border:1px solid #4a4845!important;color:#eeeae3!important}
             #dpmax-panel #dpmax-settings-popover button{border-radius:9px!important}
@@ -2024,7 +2044,7 @@
             }
 
 
-            /* v1.9.76 — left navigation rail and page-blocking modal backdrop. */
+            /* v1.9.78 — left navigation rail and page-blocking modal backdrop. */
             #dpmax-panel{display:none!important;grid-template-columns:190px minmax(0,1fr)!important;grid-template-rows:auto auto auto auto minmax(0,1fr)!important;flex-direction:initial!important;width:min(1120px,calc(100vw - 36px))!important;height:min(900px,90vh)!important;max-height:90vh!important}
             #dpmax-panel.dp-open{display:grid!important}
             #dpmax-panel #dpmax-head{grid-column:1/-1!important;grid-row:1!important}
@@ -2330,14 +2350,11 @@
             panel.querySelectorAll('[data-button-color-choice]').forEach(button =>
                 button.setAttribute('aria-pressed',String(button.dataset.buttonColorChoice===dpCurrentButtonColor)));
         }
-        function dpApplyTheme(theme) {
-            dpCurrentTheme = theme === 'light' ? 'light' : 'dark';
-            panel.dataset.theme = dpCurrentTheme;
-            apiModal.dataset.theme = dpCurrentTheme;
-            launcher.dataset.theme = dpCurrentTheme;
-            panel.querySelectorAll('[data-theme-choice]').forEach(button => {
-                button.setAttribute('aria-pressed', String(button.dataset.themeChoice === dpCurrentTheme));
-            });
+        function dpApplyTheme() {
+            dpCurrentTheme = 'dark';
+            panel.dataset.theme = 'dark';
+            apiModal.dataset.theme = 'dark';
+            launcher.dataset.theme = 'dark';
         }
 
         const backdrop = document.createElement('div');
@@ -2378,7 +2395,7 @@
         panel = document.createElement('section');
         panel.id = 'dpmax-panel';
         panel.innerHTML = `
-            <div id="dpmax-head"><strong><span class="dpmax-brand-mark" aria-hidden="true">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.76</span></strong><div style="display:flex;align-items:center;gap:7px"><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" title="Appearance settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="m19.4 13.5 1.1.85-1.1 1.9-1.3-.5a7.9 7.9 0 0 1-1.45.84l-.2 1.38h-2.2l-.2-1.38a7.9 7.9 0 0 1-1.65 0l-.2 1.38H10l-.2-1.38a7.9 7.9 0 0 1-1.45-.84l-1.3.5-1.1-1.9 1.1-.85a7.4 7.4 0 0 1 0-1.7l-1.1-.85 1.1-1.9 1.3.5a7.9 7.9 0 0 1 1.45-.84L10 7.33h2.2l.2 1.38a7.9 7.9 0 0 1 1.65 0l.2-1.38h2.2l.2 1.38a7.9 7.9 0 0 1 1.45.84l1.3-.5 1.1 1.9-1.1.85a7.4 7.4 0 0 1 0 1.7Z"/></svg></button><button id="dpmax-close" type="button" aria-label="Close">×</button></div><div id="dpmax-settings-popover" role="group" aria-label="Settings"><div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Theme</span><div class="dpmax-theme-choice"><button type="button" data-theme-choice="dark" aria-pressed="true">Dark</button><button type="button" data-theme-choice="light" aria-pressed="false">Light</button></div><span class="dpmax-settings-label">Button color</span><div class="dpmax-button-color-choice"><button type="button" data-button-color-choice="blue" aria-label="Blue buttons" title="Blue" aria-pressed="true"><i></i></button><button type="button" data-button-color-choice="gray" aria-label="Gray buttons" title="Gray" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="violet" aria-label="Violet buttons" title="Violet" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="teal" aria-label="Teal buttons" title="Teal" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="rose" aria-label="Rose buttons" title="Rose" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="amber" aria-label="Amber buttons" title="Amber" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="emerald" aria-label="Emerald buttons" title="Emerald" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="indigo" aria-label="Indigo buttons" title="Indigo" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="sky" aria-label="Sky buttons" title="Sky" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="orange" aria-label="Orange buttons" title="Orange" aria-pressed="false"><i></i></button></div></div></div></div>
+            <div id="dpmax-head"><strong><span class="dpmax-brand-mark" aria-hidden="true">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.78</span></strong><div style="display:flex;align-items:center;gap:7px"><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" title="Appearance settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="m19.4 13.5 1.1.85-1.1 1.9-1.3-.5a7.9 7.9 0 0 1-1.45.84l-.2 1.38h-2.2l-.2-1.38a7.9 7.9 0 0 1-1.65 0l-.2 1.38H10l-.2-1.38a7.9 7.9 0 0 1-1.45-.84l-1.3.5-1.1-1.9 1.1-.85a7.4 7.4 0 0 1 0-1.7l-1.1-.85 1.1-1.9 1.3.5a7.9 7.9 0 0 1 1.45-.84L10 7.33h2.2l.2 1.38a7.9 7.9 0 0 1 1.65 0l.2-1.38h2.2l.2 1.38a7.9 7.9 0 0 1 1.45.84l1.3-.5 1.1 1.9-1.1.85a7.4 7.4 0 0 1 0 1.7Z"/></svg></button><button id="dpmax-close" type="button" aria-label="Close">×</button></div><div id="dpmax-settings-popover" role="group" aria-label="Settings"><div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span><div class="dpmax-button-color-choice"><button type="button" data-button-color-choice="blue" aria-label="Blue buttons" title="Blue" aria-pressed="true"><i></i></button><button type="button" data-button-color-choice="gray" aria-label="Gray buttons" title="Gray" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="violet" aria-label="Violet buttons" title="Violet" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="teal" aria-label="Teal buttons" title="Teal" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="rose" aria-label="Rose buttons" title="Rose" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="amber" aria-label="Amber buttons" title="Amber" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="emerald" aria-label="Emerald buttons" title="Emerald" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="indigo" aria-label="Indigo buttons" title="Indigo" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="sky" aria-label="Sky buttons" title="Sky" aria-pressed="false"><i></i></button><button type="button" data-button-color-choice="orange" aria-label="Orange buttons" title="Orange" aria-pressed="false"><i></i></button></div></div></div></div>
             <div id="dpmax-tools">
                 <input id="dpmax-search" type="search" aria-label="Search current view" placeholder="Search names, accounts, bureaus…">
                 <button id="dpmax-copy-table" type="button" aria-label="Copy current view" title="Copy current view">Copy</button>
@@ -2411,17 +2428,6 @@
             const isOpen = settingsPopover.classList.toggle('dp-visible');
             settingsButton.setAttribute('aria-expanded', String(isOpen));
         });
-        settingsPopover.querySelectorAll('[data-theme-choice]').forEach(button => {
-            button.addEventListener('click', async () => {
-                const selectedTheme = button.dataset.themeChoice;
-                dpApplyTheme(selectedTheme);
-                try {
-                    await dpSaveTheme(selectedTheme);
-                } catch (error) {
-                    console.warn('[DP MAX] Could not save appearance setting:', error);
-                }
-            });
-        });
         settingsPopover.querySelectorAll('[data-button-color-choice]').forEach(button => {
             button.addEventListener('click', async () => {
                 const selectedColor = button.dataset.buttonColorChoice;
@@ -2437,10 +2443,7 @@
                 settingsButton.setAttribute('aria-expanded', 'false');
             }
         });
-        dpApplyTheme('dark');
-        dpReadTheme().then(dpApplyTheme).catch(error => {
-            console.warn('[DP MAX] Could not load saved appearance setting:', error);
-        });
+        dpApplyTheme();
         dpReadButtonColor().then(dpApplyButtonColor).catch(error => {
             console.warn('[DP MAX] Could not load saved button color setting:', error);
         });
