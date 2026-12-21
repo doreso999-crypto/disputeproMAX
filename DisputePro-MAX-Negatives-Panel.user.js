@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.109
+// @version      1.9.110
 // @description  Displays authenticated MyFreeScoreNow and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -79,6 +79,20 @@
     return '';
   };
   const get = (obj, key) => obj && obj[key] != null ? obj[key] : '';
+  const readReportHistory = () => {
+    try {
+      const field = PAGE.document?.getElementById('crReportHistory');
+      const entries = JSON.parse(field?.value || field?.getAttribute('value') || '[]');
+      if (!Array.isArray(entries)) return [];
+      return entries.map(item => {
+        const rawDate = String(item?.Date || '').trim();
+        const match = rawDate.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        if (!match) return null;
+        const date = match[3] + '-' + match[1].padStart(2, '0') + '-' + match[2].padStart(2, '0');
+        return { id: String(item?.Id || ''), report_generate_date: date + ' 00:00:00' };
+      }).filter(Boolean);
+    } catch (_) { return []; }
+  };
   const normalize = payload => {
     let root = payload;
     if (typeof root === 'string') {
@@ -171,16 +185,18 @@
     const negativeOpen = negative.filter(a => Object.values(a.accountOpen).includes('OPEN'));
     const negativeClosed = negative.filter(a => Object.values(a.accountOpen).includes('CLOSED'));
     const negativeMixed = negative.filter(a => Object.values(a.accountOpen).includes('OPEN') && Object.values(a.accountOpen).includes('CLOSED'));
+    const reportHistory = readReportHistory();
     return {
       finalAccountDetails: {
         negative: { open: negativeOpen.filter(a => !negativeMixed.includes(a)), closed: negativeClosed.filter(a => !negativeMixed.includes(a)), mixed: negativeMixed },
         positive: { open: positiveOpen }
       },
       allInquiries: [],
-      pullHistroy: [],
+      pullHistroy: reportHistory,
       idiqMetadata: { source: 'IdentityIQ', inquiryDetailsAvailable: false, publicRecordsAvailable: false,
         captureDiagnostics: { componentCount: components.length, reportComponentCount: reports.length, partitionCount: partitions.length,
           rawTradeCount, normalizedAccountGroups: accounts.length, negativeAccountGroups: negative.length,
+          reportHistoryCount: reportHistory.length, hasPreviousReport: reportHistory.length > 1,
           negativeBureauRows: negative.reduce((sum, account) => sum + Object.values(account.isNegative).filter(value => value === 'negative').length, 0) } }
     };
   };
@@ -260,7 +276,6 @@
   };
   PAGE.SanaAccurateIDIQAdapter = { install, normalize };
 })();
-
 (() => {
   'use strict';
   if (window.__SANA_ACCURATE_PANEL__) return;
@@ -425,7 +440,7 @@
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.109</span></strong>
+      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.110</span></strong>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
