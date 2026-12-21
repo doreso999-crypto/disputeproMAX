@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.87
+// @version      1.9.88
 // @description  Existing DisputeProMAX interface powered exclusively by MyFreeScoreNow report data.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -148,7 +148,7 @@ const IS_MFSN_HOST=location.hostname==='myfreescorenow.com'||location.hostname.e
         if(!IS_MFSN_HOST)return;const parsed=parseMfsnReport(payload);if(!parsed)return;
         const snapshot={data:parsed.data,payload,accounts:parsed.accounts,inquiries:normalizeMfsnInquiries(parsed.data),capturedAt:Date.now()};
         try{Promise.resolve(GM_setValue(BRIDGE_KEY,snapshot)).catch(()=>{});}catch(_){}
-        latestMfsnData=parsed.data;latestAllAccounts=parsed.accounts;latestInquiries=snapshot.inquiries;responseCount++;updateStatus();
+        applyMfsnSnapshot(snapshot);responseCount++;updateStatus();
     }
     function inspectMfsnResponse(body){try{handleMfsnPayload(typeof body==='string'?JSON.parse(body):body);}catch(_){}}
     if(IS_MFSN_HOST){
@@ -417,8 +417,7 @@ const IS_MFSN_HOST=location.hostname==='myfreescorenow.com'||location.hostname.e
             .dpmax-bureau{padding:3px 7px;border:1px solid #334b5c;border-radius:5px;background:#1b2d3a;color:#a9c0ce;font-size:9px;font-weight:700;letter-spacing:.04em}
             .dpmax-top{align-items:center}
             .dpmax-bottom{margin-top:8px;padding-top:7px;border-top:1px solid #293d4c}
-            .dpmax-date{color:#d2e2eb;font-size:11px}
-            .dpmax-fields{margin-top:8px;padding:8px 10px;border:1px solid #2d4353;border-radius:8px;background:#101a24}
+            .dpmax-date{color:#d2e2eb;font-size:11px}            .dpmax-fields{margin-top:8px;padding:8px 10px;border:1px solid #2d4353;border-radius:8px;background:#101a24}
             .dpmax-field{gap:10px;padding:5px 0;border-color:#263947}
             .dpmax-field-key{color:#829bad;font-size:10px}
             .dpmax-field-value{color:#d9e6ed;font-size:10px}
@@ -837,8 +836,7 @@ const IS_MFSN_HOST=location.hostname==='myfreescorenow.com'||location.hostname.e
             #dpmax-close:hover,#dpmax-api-close:hover{background:#e3e8e3;color:#2f3833}
             #dpmax-search{background:var(--dp-paper);border:1px solid var(--dp-line);color:var(--dp-ink)}
             #dpmax-search::placeholder{color:#737e77}
-            #dpmax-search:focus{border-color:#789184;background:var(--dp-paper);box-shadow:0 0 0 2px rgba(73,103,90,.13)!important}
-            #dpmax-copy-table,#dpmax-api-table{background:var(--dp-accent-soft);color:#385445;border:0}
+            #dpmax-search:focus{border-color:#789184;background:var(--dp-paper);box-shadow:0 0 0 2px rgba(73,103,90,.13)!important}            #dpmax-copy-table,#dpmax-api-table{background:var(--dp-accent-soft);color:#385445;border:0}
             #dpmax-copy-table{background:var(--dp-accent);color:#fff}
             #dpmax-copy-table:hover{background:var(--dp-accent-hover)}
             #dpmax-api-table:hover{background:#dce6df;color:#304c3c}
@@ -1257,8 +1255,7 @@ const IS_MFSN_HOST=location.hostname==='myfreescorenow.com'||location.hostname.e
             #dpmax-panel[data-theme="light"] .dpmax-inquiry-date-clear:hover,
             #dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-button:hover,
             #dpmax-panel[data-theme="light"] .dpmax-inquiry-help-button:hover{background:#d3dfd1}
-            #dpmax-panel[data-theme="light"] .dpmax-inquiry-help-tooltip,
-            #dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-menu{background:#fffaf1;color:#343b35;border-color:#d9d0c2;box-shadow:0 8px 20px rgba(40,45,38,.12)!important}
+            #dpmax-panel[data-theme="light"] .dpmax-inquiry-help-tooltip,            #dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-menu{background:#fffaf1;color:#343b35;border-color:#d9d0c2;box-shadow:0 8px 20px rgba(40,45,38,.12)!important}
             #dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-option{color:#485249}
             #dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-option:hover{background:#eee9df}
             #dpmax-panel[data-theme="light"] .dpmax-inquiry-sort-option[aria-checked="true"]{background:#e1e9df;color:#405443}
@@ -1797,8 +1794,7 @@ const IS_MFSN_HOST=location.hostname==='myfreescorenow.com'||location.hostname.e
             #dpmax-panel[data-theme="light"] .dpmax-tab{color:#526176!important;background:transparent!important}
             #dpmax-panel[data-theme="light"] .dpmax-tab:hover{background:#e2ebf7!important;color:#1e40af!important;border-color:#d5dfec!important}
             #dpmax-panel[data-theme="light"] .dpmax-tab.dp-active{background:var(--dp-button-bg,#2563eb)!important;color:var(--dp-button-text,#fff)!important;border-color:transparent!important}
-            @media(max-width:680px){
-                #dpmax-panel{grid-template-columns:132px minmax(0,1fr)!important;width:calc(100vw - 16px)!important;height:94vh!important;max-height:94vh!important}
+            @media(max-width:680px){                #dpmax-panel{grid-template-columns:132px minmax(0,1fr)!important;width:calc(100vw - 16px)!important;height:94vh!important;max-height:94vh!important}
                 #dpmax-panel #dpmax-tabs{padding:12px 7px!important;gap:5px!important}
                 #dpmax-panel .dpmax-tab{min-height:54px!important;padding:10px 8px!important;gap:8px!important}
                 #dpmax-panel .dpmax-tab-icon{width:19px!important;height:19px!important;flex-basis:19px!important}
@@ -2397,8 +2393,7 @@ const IS_MFSN_HOST=location.hostname==='myfreescorenow.com'||location.hostname.e
         ].filter(Boolean).map(value => String(value).replace(/[_-]+/g, ' ').toLowerCase());
         const rules = [
             ['Bankruptcy', /bankrupt/],
-            ['Foreclosure', /foreclos/],
-            ['Repossession', /repossession|repossess/],
+            ['Foreclosure', /foreclos/],            ['Repossession', /repossession|repossess/],
             ['Collection', /collection/],
             ['Charge Off', /charge.?off|charged.?off/],
             ['Public Record', /public record|judgment|tax lien/]
@@ -2997,8 +2992,7 @@ const IS_MFSN_HOST=location.hostname==='myfreescorenow.com'||location.hostname.e
         ['credit one','creditone','credit one bank'],['mission lane','missionlane'],
         ['upgrade','upgrade inc'],['avant','avant credit'],['oportun','oportun inc'],
         ['lendingclub','lending club'],['sofi','social finance'],['affirm','affirm inc'],
-        ['klarna','klarna bank'],['afterpay','square afterpay'],['paypal','paypal credit']
-    ];
+        ['klarna','klarna bank'],['afterpay','square afterpay'],['paypal','paypal credit']    ];
     const normalizeCreditor=value=>String(value||'').toLowerCase().normalize('NFKD').replace(/[’']/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ');
     const compactCreditor=value=>normalizeCreditor(value).replace(/\\s/g,'');
     function accountIsOpen(account,bureau){
@@ -3598,7 +3592,6 @@ const IS_MFSN_HOST=location.hostname==='myfreescorenow.com'||location.hostname.e
             ].join(' ').toLowerCase();
             return searchable.includes(query);
         });
-
         if (!visible.length) {
             const empty = document.createElement('div');
             empty.className = 'dpmax-empty';
@@ -3897,10 +3890,15 @@ const IS_MFSN_HOST=location.hostname==='myfreescorenow.com'||location.hostname.e
 // MODULE 05 — APPLICATION BOOTSTRAP
     // =========================================================================
     function boot() {
-        if (IS_MFSN_HOST) return;
-        if (document.body) createUI();
+        const initialize = () => {
+            createUI();
+            readMfsnSnapshot().then(snapshot => {
+                if (snapshot) applyMfsnSnapshot(snapshot);
+            }).catch(() => {});
+        };
+        if (document.body) initialize();
         else new MutationObserver((_,observer) => {
-            if (document.body) { createUI(); observer.disconnect(); }
+            if (document.body) { initialize(); observer.disconnect(); }
         }).observe(document.documentElement,{childList:true,subtree:true});
     }
     boot();
