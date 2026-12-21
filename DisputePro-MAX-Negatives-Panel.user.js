@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.86
+// @version      1.9.87
 // @description  Existing DisputeProMAX interface powered exclusively by MyFreeScoreNow report data.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -37,7 +37,8 @@ const IS_MFSN_HOST=location.hostname==='myfreescorenow.com'||location.hostname.e
         latestInquiries=Array.isArray(snapshot.inquiries)?snapshot.inquiries:[];
         latestMfsnCaptureAt=Number(snapshot.capturedAt||0);
         apiAccountsCache=latestAllAccounts.map(account=>({...account,__reportSource:'MyFreeScoreNow'}));const negatives=apiAccountsCache.filter(account=>getNegativeBureauEntries(account).length>0);latestNegativeAccounts=negatives;
-        latestComparison={items:[],warning:'Historical comparison requires another MFSN report snapshot.',metadata:null};
+        latestComparison={items:[],warning:'Historical comparison is unavailable until multiple MFSN report snapshots are captured.',metadata:null};
+        latestInquiryComparison={available:false,items:[],warning:'Historical inquiry comparison is unavailable until multiple MFSN report snapshots are captured.',metadata:null};
         window.__DP_MAX_ALL_ACCOUNTS__=apiAccountsCache;window.__DP_MAX_NEGATIVE_ACCOUNTS__=negatives;window.__DP_MAX_INQUIRIES__=latestInquiries;
         updateInquiryCount();updateNegativeCounts(negatives);
         const d=latestMfsnData?.ReportDate?new Date(Number(latestMfsnData.ReportDate)).toLocaleDateString('en-US'):'unavailable';
@@ -2415,6 +2416,49 @@ const IS_MFSN_HOST=location.hostname==='myfreescorenow.com'||location.hostname.e
     // MODULE 03 — MFSN ACCOUNT NORMALIZATION
     // Credit-report content is parsed only from the MFSN JSON bridge.
 
+    function bureauHasNegativeEvidence(bureau, account) {
+        if (!bureau || typeof bureau !== 'object') return false;
+
+        // A positive bureau-level flag is sufficient evidence. However, do not
+        // let a false flag hide explicit late-payment counts or delinquency codes
+        // in the same bureau record (MFSN can provide conflicting fields).
+        // Check structured late evidence before honoring an explicit false flag.
+        if (bureau.isNegative === true) return true;
+        if (hasLatePaymentEvidence(bureau)) return true;
+
+        // For MFSN, false remains authoritative over stale descriptive remarks
+        // when there are no structured late-payment indicators.
+        const reportSource = String(account?.__reportSource || '').toLowerCase();
+        if (reportSource.includes('myfreescore') && bureau.isNegative === false) {
+            return false;
+        }
+        if (typeof bureau.isNegative === 'boolean') return bureau.isNegative;
+
+        const statusFields = [
+            bureau.itemType, bureau.negativeType, bureau.accountCondition,
+            bureau.condition, bureau.payStatusText,
+            bureau.payStatus, bureau.paymentStatus, bureau.worstPayStatus,
+            bureau.worstStatus, bureau.remarks, bureau.comments
+        ];
+        const negativePattern = /collection|charge.?off|charged.?off|bankrupt|foreclos|repossession|public record|judgment|tax lien/i;
+        return statusFields.some(value => value !== null && value !== undefined &&
+            negativePattern.test(String(value)));
+    }
+
+    function getBureauEntries(account) {
+        const bureauNames = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
+        const bureaus = account?.bureaus || {};
+        return bureauNames
+            .filter(name => bureaus[name] && typeof bureaus[name] === 'object')
+            .map(name => ({code: bureauCode(name), name, data: bureaus[name]}))
+            .filter(entry => entry.code);
+    }
+
+    function getNegativeBureauEntries(account) {
+        return getBureauEntries(account)
+            .filter(entry => bureauHasNegativeEvidence(entry.data, account));
+    }
+
     function getNegativeAccounts(payload){
         const parsed=payload?.accounts?payload:parseMfsnReport(payload);
         if(!parsed||!Array.isArray(parsed.accounts))throw new Error('No MyFreeScoreNow finalAccountDetails data is available.');
@@ -3746,8 +3790,7 @@ const IS_MFSN_HOST=location.hostname==='myfreescorenow.com'||location.hostname.e
 
     /**
      * Main extraction coordinator.
-     * API is authoritative when valid. DOM fallback is used only when API
-     * discovery/request/validation fails; the two sources are never merged.
+     * The only report source is the MyFreeScoreNow snapshot bridge.
      */
     async function loadNegativeItems(){
         if(!list)return;
@@ -3851,7 +3894,7 @@ const IS_MFSN_HOST=location.hostname==='myfreescorenow.com'||location.hostname.e
         }
     }
 
-// MODULE 05 — APPLICATION BOOTSTRAP// MODULE 05 — APPLICATION BOOTSTRAP
+// MODULE 05 — APPLICATION BOOTSTRAP
     // =========================================================================
     function boot() {
         if (IS_MFSN_HOST) return;
