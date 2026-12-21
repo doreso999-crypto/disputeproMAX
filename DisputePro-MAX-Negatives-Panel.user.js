@@ -69,6 +69,13 @@
     .dpmax-empty{display:grid;place-items:center;min-height:180px;padding:25px;text-align:center;color:#9eacb9;background:#202832;border:1px solid #35414c;border-radius:10px}
     #dpmax-foot{grid-column:1/-1;padding:10px 16px;border-top:1px solid #35414c;color:#82909d;font-size:10px}
     .dpmax-card{margin:0 0 11px;padding:13px 14px;background:#202832;border:1px solid #35414c;border-radius:10px}
+    .dpmax-account-primary{display:grid;gap:4px}
+    .dpmax-account-primary .dpmax-card-title{font-size:14px;letter-spacing:.01em}
+    .dpmax-primary-line{white-space:pre-line;overflow-wrap:anywhere;font-size:12px;line-height:1.55;color:#dce5ee}
+    .dpmax-account-number{font-family:ui-monospace,Consolas,monospace;color:#cbd8e5}
+    .dpmax-account-balance{font-size:13px;font-weight:700;color:#f3f6fa}
+    .dpmax-opened span{color:#9eacb9}
+    .dpmax-account-status{margin-top:2px;color:#a9c3dd;font-size:11px;font-weight:700}
     .dpmax-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
     .dpmax-card-title{font-size:14px;font-weight:750;color:#f3f6fa;overflow-wrap:anywhere}
     .dpmax-card-sub{margin-top:3px;color:#9eacb9;font:11px/1.5 ui-monospace,Consolas,monospace}
@@ -204,11 +211,43 @@
     }
     return sections.join('')||'<div class="dpmax-comment">No payment history supplied.</div>';
   }
+  const BUREAU_SHORT={EFX:'EQU',EXP:'EX',TU:'TU'};
+  function groupedLines(values){
+    const groups=new Map();
+    for(const [bureau,value] of values){
+      if(value===null||value===undefined||value==='')continue;
+      const key=String(value);
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(bureau);
+    }
+    return [...groups.entries()].map(([value,bs])=>({value,bureaus:bs}));
+  }
+  function groupedText(values){
+    return groupedLines(values).map(g=>g.value+(g.bureaus.length===3?'':' ('+g.bureaus.map(b=>BUREAU_SHORT[b]).join(' - ')+')')).join('\\n')||'—';
+  }
   function accountCard(account,index,category){
     const name=BUREAUS.map(b=>account.accountName?.[b]).find(Boolean)||'Unnamed account';
-    const numbers=[...new Set(BUREAUS.map(b=>account.accountNumber?.[b]).filter(Boolean))];
-    const bureaus=BUREAUS.filter(b=>account.accountName?.[b]||account.accountNumber?.[b]);
+    const allBureaus=BUREAUS.filter(b=>account.accountName?.[b]||account.accountNumber?.[b]||account.isNegative?.[b]);
+    const relevantBureaus=category==='Negative account'
+      ? allBureaus.filter(b=>String(account.isNegative?.[b]||'').toLowerCase()==='negative')
+      : allBureaus;
     const anyNegative=BUREAUS.some(b=>String(account.isNegative?.[b]||'').toLowerCase()==='negative');
+    const numberLine=groupedText(relevantBureaus.map(b=>[b,account.accountNumber?.[b]]));
+    const balanceLine=groupedText(relevantBureaus.map(b=>[b,money(account.balanceAmount?.[b])]).filter(([,v])=>v!=='—'));
+    const openedGroups=groupedLines(relevantBureaus.map(b=>[b,date(account.dateOpened?.[b])]).filter(([,v])=>v!=='—'));
+    const openedLine=openedGroups.map(g=>g.value+(g.bureaus.length===3?'':' ('+g.bureaus.map(b=>BUREAU_SHORT[b]).join(' - ')+')')).join(' / ')||'—';
+    const statusGroups=new Map();
+    for(const b of relevantBureaus){
+      const status=String(account.accountStatus?.[b]||'').toUpperCase();
+      const condition=String(account.accountOpen?.[b]||account.accountCondition?.[b]||'').toUpperCase();
+      const commentsForBureau=(account.comments?.[b]||[]).map(c=>String(c.description||c.code||'')).join(' ').toLowerCase();
+      const isLate=status.startsWith('LATE_')||/late|past due|delinquen/.test(commentsForBureau);
+      const kind=/COLLECTION/.test(status)?'COLLECTION':/CHARGE.?OFF/.test(status)?'CHARGE-OFF':isLate?'LP':'';
+      const label=[condition==='CLOSED'?'CLOSED':condition==='OPEN'?'OPEN':condition,kind].filter(Boolean).join(' ')||'—';
+      if(!statusGroups.has(label))statusGroups.set(label,[]);
+      statusGroups.get(label).push(b);
+    }
+    const statusLine=[...statusGroups.entries()].map(([label,bs])=>(bs.length===3?'':bs.map(b=>BUREAU_SHORT[b]).join(' - ')+' - ')+label).join(' · ')||'—';
     const comments=BUREAUS.flatMap(b=>(Array.isArray(account.comments?.[b])?account.comments[b]:[]).map(c=>({bureau:BUREAU_LABEL[b],description:c.description||c.code||''}))).filter(c=>c.description);
     const details=[
       field('Account type',BUREAUS.map(b=>account.accountType?.[b]).find(Boolean)||'—'),
@@ -221,8 +260,8 @@
       field('Account category',category)
     ].join('');
     const commentsHtml=comments.length?comments.map(c=>'<div class="dpmax-comment"><b>'+esc(c.bureau)+':</b> '+esc(c.description)+'</div>').join(''):'<div class="dpmax-comment">No comments supplied.</div>';
-    const searchText=[name,numbers.join(' '),...bureaus.map(b=>BUREAU_LABEL[b]),...comments.map(c=>c.description)].join(' ').toLowerCase();
-    return '<article class="dpmax-card" data-search="'+esc(searchText)+'"><div class="dpmax-card-head"><div><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-card-sub">'+esc(numbers.join(' / ')||'Account number unavailable')+' · '+esc(bureaus.map(b=>BUREAU_LABEL[b]).join(' · '))+'</div></div><span class="dpmax-pill '+(anyNegative?'dpmax-negative':'dpmax-positive')+'">'+(anyNegative?'NEGATIVE':'POSITIVE')+'</span></div><div class="dpmax-bureau-list">'+bureauRows(account)+'</div><details class="dpmax-details"><summary>Account details, comments and payment history</summary><div class="dpmax-details-content"><div class="dpmax-fields">'+details+'</div><div class="dpmax-section-label">Reported comments</div>'+commentsHtml+'<div class="dpmax-section-label">Payment history</div>'+paymentHistory(account)+'</div></details></article>';
+    const searchText=[name,numberLine,balanceLine,openedLine,statusLine,...allBureaus.map(b=>BUREAU_LABEL[b]),...comments.map(c=>c.description)].join(' ').toLowerCase();
+    return '<article class="dpmax-card dpmax-account-card" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened"><span>Date opened:</span> '+esc(openedLine)+'</div><div class="dpmax-primary-line dpmax-account-status">'+esc(statusLine)+'</div></div><details class="dpmax-details"><summary>Account details, comments and payment history</summary><div class="dpmax-details-content"><div class="dpmax-bureau-list">'+bureauRows(account)+'</div><div class="dpmax-fields">'+details+'</div><div class="dpmax-section-label">Reported comments</div>'+commentsHtml+'<div class="dpmax-section-label">Payment history</div>'+paymentHistory(account)+'</div></details></article>';
   }
   function inquiryCard(item,index){
     const contact=item.contactInformation||{};
