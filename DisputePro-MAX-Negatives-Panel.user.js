@@ -361,7 +361,14 @@
         latestMfsnData = parsed.data;
         latestAllAccounts = parsed.accounts;
         const negatives = parsed.accounts.filter(account => account.negative);
-        latestInquiries = Array.isArray(parsed.data.allInquiries) ? parsed.data.allInquiries : [];
+        latestInquiries = Array.isArray(parsed.data.allInquiries) ? parsed.data.allInquiries.map(item => ({
+            ...item,
+            bureau: item?.provider === 'EFX' ? 'EQUIFAX' : item?.provider === 'EXP' ? 'EXPERIAN' :
+                item?.provider === 'TU' ? 'TRANSUNION' : (item?.provider || item?.bureau || ''),
+            accountName: item?.accountName || item?.creditorName || item?.contactInformation?.contactName || 'Unknown creditor',
+            inquiryDate: item?.inquiryDate || item?.reportedDate || item?.date || '',
+            inquiryType: item?.inquiryType || item?.type || ''
+        })) : [];
         latestComparison = {items: [], warning: 'Historical comparison is not loaded from this response. Select a report date to retrieve another snapshot.', metadata: null};
         window.__DP_MAX_ALL_ACCOUNTS__ = latestAllAccounts;
         window.__DP_MAX_NEGATIVE_ACCOUNTS__ = negatives;
