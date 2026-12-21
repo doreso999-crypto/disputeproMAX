@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.130
+// @version      1.9.131
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -602,6 +602,10 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     .dpmax-empty{display:grid;place-items:center;min-height:180px;padding:25px;text-align:center;color:#9eacb9;background:#202832;border:1px solid #35414c;border-radius:10px}
     
     .dpmax-card{margin:0 0 11px;padding:13px 14px;background:#202832;border:1px solid #35414c;border-radius:10px}
+    .dpmax-account-card.dpmax-open-negative{background:#352326;border-color:#8e454b}
+    .dpmax-account-card.dpmax-open-negative .dpmax-card-title{color:#ffb4b4}
+    .dpmax-account-card.dpmax-open-positive{background:#20342d;border-color:#39745b}
+    .dpmax-account-card.dpmax-open-positive .dpmax-card-title{color:#a4e2c3}
     .dpmax-account-primary{display:grid;gap:4px}
     .dpmax-account-primary .dpmax-card-title{font-size:14px;letter-spacing:.01em}
     .dpmax-primary-line{white-space:pre-line;overflow-wrap:anywhere;font-size:12px;line-height:1.55;color:#dce5ee}
@@ -810,7 +814,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const comments=BUREAUS.flatMap(b=>(Array.isArray(account.comments?.[b])?account.comments[b]:[]).map(item=>item.description||item.code||'')).filter(Boolean);
     const searchText=[name,numberLine,balanceLine,openedLine,bureauCount,typeLine,...allBureaus.map(b=>BUREAU_LABEL[b]),...comments].join(' ').toLowerCase();
     const classification=category==='Negative account'?typeLine:'';
-    return '<article class="dpmax-card dpmax-account-card" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened" style="white-space:pre-line">'+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status" style="white-space:pre-line">'+esc(classification)+'</div>':'')+'</div></article>';
+    const openState=category==='Open account'?(relevantBureaus.some(b=>negativeBureaus.includes(b))?' dpmax-open-negative':' dpmax-open-positive'):'';
+    return '<article class="dpmax-card dpmax-account-card'+openState+'" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened" style="white-space:pre-line">'+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status" style="white-space:pre-line">'+esc(classification)+'</div>':'')+'</div></article>';
   }
   function inquiryTimestamp(value){
     if(value===null||value===undefined||value==='')return NaN;
