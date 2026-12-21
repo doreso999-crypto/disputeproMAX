@@ -519,6 +519,8 @@
                 <button class="dpmax-tab" id="dpmax-tab-all" type="button" role="tab" aria-selected="false">All Accounts</button>
                 <button class="dpmax-tab dp-active" id="dpmax-tab-negatives" type="button" role="tab" aria-selected="true">Negatives</button>
                 <button class="dpmax-tab" id="dpmax-tab-inquiries" type="button" role="tab" aria-selected="false">Inquiries (0)</button>
+                <button class="dpmax-tab" id="dpmax-tab-collections" type="button" role="tab" aria-selected="false">Collections</button>
+                <button class="dpmax-tab" id="dpmax-tab-info" type="button" role="tab" aria-selected="false">Info</button>
                 <button class="dpmax-tab" id="dpmax-tab-changes" type="button" role="tab" aria-selected="false">MFSN Changes</button>
             </div>
             <div id="dpmax-counts" aria-live="polite">
@@ -538,6 +540,8 @@
         panel.querySelector('#dpmax-tab-negatives').addEventListener('click', () => switchView('negatives'));
         panel.querySelector('#dpmax-tab-inquiries').addEventListener('click', () => switchView('inquiries'));
         panel.querySelector('#dpmax-tab-changes').addEventListener('click', () => switchView('changes'));
+        panel.querySelector('#dpmax-tab-collections').addEventListener('click', () => switchView('collections'));
+        panel.querySelector('#dpmax-tab-info').addEventListener('click', () => switchView('info'));
         countLabel = panel.querySelector('#dpmax-summary');
         panel.querySelector('#dpmax-close').addEventListener('click', () => panel.classList.remove('dp-open'));
         searchInput.addEventListener('input', render);
@@ -1285,21 +1289,27 @@
     }
 
     function switchView(view) {
-        activeView = view === 'all' ? 'all' : view === 'inquiries' ? 'inquiries' : view === 'changes' ? 'changes' : 'negatives';
+        activeView = ['all', 'inquiries', 'changes', 'collections', 'info'].includes(view) ? view : 'negatives';
         const allTab = panel.querySelector('#dpmax-tab-all');
         const negativeTab = panel.querySelector('#dpmax-tab-negatives');
         const inquiryTab = panel.querySelector('#dpmax-tab-inquiries');
         const changesTab = panel.querySelector('#dpmax-tab-changes');
+        const collectionsTab = panel.querySelector('#dpmax-tab-collections');
+        const infoTab = panel.querySelector('#dpmax-tab-info');
         allTab.classList.toggle('dp-active', activeView === 'all');
         negativeTab.classList.toggle('dp-active', activeView === 'negatives');
         inquiryTab.classList.toggle('dp-active', activeView === 'inquiries');
         changesTab.classList.toggle('dp-active', activeView === 'changes');
+        collectionsTab.classList.toggle('dp-active', activeView === 'collections');
+        infoTab.classList.toggle('dp-active', activeView === 'info');
         allTab.setAttribute('aria-selected', String(activeView === 'all'));
         negativeTab.setAttribute('aria-selected', String(activeView === 'negatives'));
         inquiryTab.setAttribute('aria-selected', String(activeView === 'inquiries'));
         changesTab.setAttribute('aria-selected', String(activeView === 'changes'));
+        collectionsTab.setAttribute('aria-selected', String(activeView === 'collections'));
+        infoTab.setAttribute('aria-selected', String(activeView === 'info'));
         const copyButton = panel.querySelector('#dpmax-copy-table');
-        copyButton.style.display = activeView === 'changes' ? 'none' : '';
+        copyButton.style.display = ['changes', 'collections', 'info'].includes(activeView) ? 'none' : '';
         copyButton.textContent = activeView === 'inquiries' ? 'Copy Inquiries' : activeView === 'all' ? 'Copy All Accounts' : 'Copy Negative Items';
         render();
     }
@@ -1570,6 +1580,79 @@
         });
     }
 
+    function appendMfsnSimpleCard(titleText, lines) {
+        const card = document.createElement('article');
+        card.className = 'dpmax-simple-card';
+        const title = document.createElement('div');
+        title.className = 'dpmax-simple-name';
+        title.textContent = titleText;
+        const details = document.createElement('div');
+        details.className = 'dpmax-simple-lines';
+        details.textContent = lines.filter(Boolean).join('\n');
+        card.append(title, details);
+        list.appendChild(card);
+    }
+
+    function renderMfsnCollections() {
+        list.replaceChildren();
+        const collections = latestMfsnData?.collections || {};
+        let count = 0;
+        for (const [code, bureau] of [['EFX', 'EQUIFAX'], ['EXP', 'EXPERIAN'], ['TU', 'TRANSUNION']]) {
+            for (const item of collections[code] || []) {
+                count++;
+                appendMfsnSimpleCard((item.agencyClient || 'Collection') + ' · ' + bureau, [
+                    'Account: ' + (item.accountNumber || '—'),
+                    'Amount: ' + (mfsnMoney(item.amount) || '—'),
+                    'Status: ' + (item.status || '—'),
+                    'Assigned: ' + (mfsnDate(item.assignedDate) || '—'),
+                    'Reported: ' + (mfsnDate(item.reportedDate) || '—')
+                ]);
+            }
+        }
+        if (!count) {
+            const empty = document.createElement('div');
+            empty.className = 'dpmax-empty';
+            empty.textContent = 'No collection records were found in this report.';
+            list.appendChild(empty);
+        }
+    }
+
+    function renderMfsnInfo() {
+        list.replaceChildren();
+        const data = latestMfsnData || {};
+        const eachBureau = (value, format = item => item) =>
+            ['EFX', 'EXP', 'TU'].map(code => {
+                const bureau = code === 'EFX' ? 'EQUIFAX' : code === 'EXP' ? 'EXPERIAN' : 'TRANSUNION';
+                return bureau + ': ' + (format(value?.[code]) || '—');
+            });
+        appendMfsnSimpleCard('Credit scores', eachBureau(data.RiskScore, value => value));
+        appendMfsnSimpleCard('Consumer information', [
+            'Name: ' + (data.Borrower?.BorrowerName?.Primary || '—'),
+            ...eachBureau(data.dob, value => value),
+            'Current address: ' + (data.currentAddress ? JSON.stringify(data.currentAddress) : '—')
+        ]);
+        const usage = [];
+        for (const [code, bureau] of [['EFX', 'EQUIFAX'], ['EXP', 'EXPERIAN'], ['TU', 'TRANSUNION']]) {
+            let balance = 0, limit = 0;
+            for (const group of ['positive', 'negative']) for (const account of latestMfsnData?.finalAccountDetails?.[group]?.open || []) {
+                if (account.accountType?.[code] !== 'REVOLVING') continue;
+                balance += account.balanceAmount?.[code]?.amount || 0;
+                limit += account.creditLimitAmount?.[code]?.amount || 0;
+            }
+            usage.push(bureau + ': $' + balance.toLocaleString('en-US') + ' of $' + limit.toLocaleString('en-US') +
+                (limit ? ' (' + Math.round(balance / limit * 100) + '%)' : ''));
+        }
+        appendMfsnSimpleCard('Open revolving utilization', usage);
+        appendMfsnSimpleCard('Consumer statements', (data.consumerStatements || []).map(item =>
+            (item.provider || 'Provider') + ': ' + (item.statement || '')));
+        appendMfsnSimpleCard('Public records and report totals', [
+            ...eachBureau(data.totalPublicRecords, value => value),
+            'Total accounts: ' + (data.TotalAccounts ?? data.allAccountCount ?? '—'),
+            'Total collections: ' + (data.totalCollections ?? '—'),
+            'Total inquiries: ' + (data.totalInquires ?? latestInquiries.length)
+        ]);
+    }
+
     function render() {
         if (!list) return;
         if (!IS_MFSN_HOST) {
@@ -1580,6 +1663,10 @@
             list.appendChild(empty);
         } else if (activeView === 'all') {
             renderAllMfsnAccounts(latestAllAccounts);
+        } else if (activeView === 'collections') {
+            renderMfsnCollections();
+        } else if (activeView === 'info') {
+            renderMfsnInfo();
         } else if (activeView === 'changes') {
             renderMfsnComparison();
         } else if (activeView === 'inquiries') {
@@ -1594,7 +1681,7 @@
         }
         const button = panel.querySelector('#dpmax-copy-table');
         if (button) {
-            button.style.display = activeView === 'changes' ? 'none' : '';
+            button.style.display = ['changes', 'collections', 'info'].includes(activeView) ? 'none' : '';
             button.disabled = activeView === 'inquiries'
                 ? latestInquiries.length === 0
                 : activeView === 'all' ? latestAllAccounts.length === 0
