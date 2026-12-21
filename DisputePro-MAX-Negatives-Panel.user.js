@@ -1,12 +1,14 @@
 // ==UserScript==
-// @name         Sana Accurate — MFSN Data Panel
+// @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.98
-// @description  Displays the authenticated MyFreeScoreNow credit report for the active account.
-// @match        https://*.disputepro.net/*
-// @match        https://disputepro.net/*
+// @version      1.9.99
+// @description  Displays authenticated MyFreeScoreNow and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
+// @match        https://*.identityiq.com/*
+// @match        https://identityiq.com/*
+// @require      https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/adapters/MyFreeScoreNow.js
+// @require      https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/adapters/IdentityIQ.js
 // @run-at       document-start
 // @inject-into  page
 // @grant        GM_getValue
@@ -16,29 +18,25 @@
 
 (() => {
   'use strict';
-  if (window.__DP_MAX_MFSN_PANEL__) return;
-  window.__DP_MAX_MFSN_PANEL__ = true;
+  if (window.__SANA_ACCURATE_PANEL__) return;
+  window.__SANA_ACCURATE_PANEL__ = true;
 
   const IS_MFSN_HOST=location.hostname==='myfreescorenow.com'||location.hostname.endsWith('.myfreescorenow.com');
-  const BRIDGE_KEY='sana_accurate_mfsn_report_v1';
+  const IS_IDIQ_HOST=location.hostname==='identityiq.com'||location.hostname.endsWith('.identityiq.com');
+  const BRIDGE_KEYS={mfsn:'sana_accurate_mfsn_report_v1',idiq:'sana_accurate_idiq_report_v1'};
   const reportSubscribers=new Set();
-  function isMfsnReportUrl(value){const url=String(value||'');return url.includes('api.myfreescorenow.com')&&url.includes('/api/member/equifax/credit-report');}
-  function saveMfsnResponse(payload,requestId){
-    try{const parsed=typeof payload==='string'?JSON.parse(payload):payload;if(!parsed||parsed.success===false)return;
-      const data=parsed.data||parsed;if(!data.finalAccountDetails||!Array.isArray(data.allInquiries))return;
-      const snapshot={data,capturedAt:Date.now(),requestId:requestId||null};
-      try{Promise.resolve(GM_setValue(BRIDGE_KEY,snapshot)).catch(()=>{});}catch(_){}
+  function saveReport(source,data){
+    try{
+      const valid=!!data?.finalAccountDetails&&Array.isArray(data.allInquiries);
+      if(!valid)return;
+      const snapshot={source,data,capturedAt:Date.now()};
+      const key=BRIDGE_KEYS[source];
+      try{Promise.resolve(GM_setValue(key,snapshot)).catch(()=>{});}catch(_){}
       reportSubscribers.forEach(fn=>{try{fn(snapshot);}catch(_){}});
     }catch(_){}
   }
-  if(IS_MFSN_HOST){
-    const originalFetch=window.fetch;
-    if(typeof originalFetch==='function')window.fetch=function(...args){const url=args[0]?.url||args[0]||'';return originalFetch.apply(this,args).then(response=>{
-      if(isMfsnReportUrl(url)&&response.ok){let id=null;try{id=JSON.parse(args[1]?.body||'{}').id||null;}catch(_){}try{response.clone().text().then(body=>saveMfsnResponse(body,id)).catch(()=>{});}catch(_){}}return response;});};
-    const originalXhrOpen=XMLHttpRequest.prototype.open,originalXhrSend=XMLHttpRequest.prototype.send;
-    XMLHttpRequest.prototype.open=function(method,url,...rest){this.__sanaMfsnUrl=String(url||'');return originalXhrOpen.call(this,method,url,...rest);};
-    XMLHttpRequest.prototype.send=function(body){if(isMfsnReportUrl(this.__sanaMfsnUrl)){let id=null;try{id=JSON.parse(body||'{}').id||null;}catch(_){}this.addEventListener('load',()=>{if(this.status>=200&&this.status<300){const payload=this.responseType==='json'?this.response:this.responseText;if(payload)saveMfsnResponse(payload,id);}});}return originalXhrSend.call(this,body);};
-  }
+  window.SanaAccurateMFSNAdapter?.install(data=>saveReport('mfsn',data));
+  window.SanaAccurateIDIQAdapter?.install(data=>saveReport('idiq',data));
   function boot(){
   const BUREAUS=['EFX','EXP','TU'];
   const BUREAU_LABEL={EFX:'Equifax',EXP:'Experian',TU:'TransUnion'};
@@ -180,7 +178,7 @@
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.98</span></strong>
+      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.99</span></strong>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -423,7 +421,7 @@
       negatives:{items:neg.map((a,i)=>accountCard(a,i,'Negative account')),label:'Negative accounts'},
       'open-accounts':{items:open.map((a,i)=>accountCard(a,i,'Open account')),label:'Open accounts'},
       'negative-items':{items:itemRows.map(negativeItemCard),label:'Negative items'},
-      inquiries:{items:[inquirySections(inquiries,open)],label:'Inquiries'},
+      inquiries:{items:inquiries.length?[inquirySections(inquiries,open)]:[report.idiqMetadata?'<div class="dpmax-empty">Individual inquiry records are not included in this IdentityIQ report response.</div>':'<div class="dpmax-empty">No inquiry records were found in this report.</div>'],label:'Inquiries'},
       bankruptcy:{items:bankruptcyRows.map(negativeItemCard),label:'Bankruptcy'}
     };
     const selected=entries[activeTab]||entries.negatives,query=search.value.trim().toLowerCase();
@@ -480,13 +478,14 @@
   }));
   document.addEventListener('pointerdown',event=>{if(popover.classList.contains('dp-visible')&&!popover.contains(event.target)&&!settings.contains(event.target)){popover.classList.remove('dp-visible');settings.setAttribute('aria-expanded','false');}});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(modal.classList.contains('dp-visible'))modal.classList.remove('dp-visible');else if(panel.classList.contains('dp-open'))setOpen(false);}});
-  function applySnapshot(snapshot){const data=snapshot?.data;if(!data?.finalAccountDetails||!Array.isArray(data.allInquiries))return false;report=data;render();summary.textContent='Report loaded · '+(snapshot.capturedAt?new Date(snapshot.capturedAt).toLocaleString():'Current report');return true;}
+  function applySnapshot(snapshot){const data=snapshot?.data;if(!data?.finalAccountDetails||!Array.isArray(data.allInquiries))return false;report=data;render();const source=snapshot.source==='idiq'?'IdentityIQ':'MyFreeScoreNow';summary.textContent=source+' report loaded · '+(snapshot.capturedAt?new Date(snapshot.capturedAt).toLocaleString():'Current report');return true;}
   function loadData(){
-    summary.textContent=IS_MFSN_HOST?'Waiting for your MyFreeScoreNow report…':'Loading your saved MyFreeScoreNow report…';
+    const source=IS_IDIQ_HOST?'idiq':'mfsn',key=BRIDGE_KEYS[source],label=source==='idiq'?'IdentityIQ':'MyFreeScoreNow';
+    summary.textContent='Waiting for your '+label+' report…';
     if(typeof GM_getValue!=='function'){list.innerHTML='<div class="dpmax-empty">Userscript storage is unavailable. Enable Tampermonkey storage permissions.</div>';return;}
-    Promise.resolve(GM_getValue(BRIDGE_KEY,null)).then(snapshot=>{if(snapshot)applySnapshot(snapshot);else if(!IS_MFSN_HOST){list.innerHTML='<div class="dpmax-empty">No report loaded yet. Open your credit report on MyFreeScoreNow, wait for it to load, then return here.</div>';summary.textContent='Waiting for your MFSN report.';}}).catch(()=>{list.innerHTML='<div class="dpmax-empty">Could not read the saved MFSN report.</div>';});
+    Promise.resolve(GM_getValue(key,null)).then(snapshot=>{if(snapshot)applySnapshot(snapshot);else{list.innerHTML='<div class="dpmax-empty">No '+label+' report captured yet. Open the credit report, wait for it to load, then return here.</div>';summary.textContent='Waiting for your '+label+' report.';}}).catch(()=>{list.innerHTML='<div class="dpmax-empty">Could not read the saved '+label+' report.</div>';});
     reportSubscribers.add(applySnapshot);
-    if(typeof GM_addValueChangeListener==='function')GM_addValueChangeListener(BRIDGE_KEY,(_key,_oldValue,newValue)=>{if(newValue)applySnapshot(newValue);});
+    if(typeof GM_addValueChangeListener==='function')GM_addValueChangeListener(key,(_key,_oldValue,newValue)=>{if(newValue)applySnapshot(newValue);});
   }
   loadData();
   }
