@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.84
+// @version      1.9.85
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -3066,81 +3066,23 @@
     }
 
     function getNegativeAccounts(payload) {
-        const {reports, newest, rows: sourceRows, inquiries} = validateCreditReportsPayload(payload);
+        const {reports, newest, rows: sourceRows, inquiries} =
+            validateCreditReportsPayload(payload);
+
         const reportSource = String(newest.source || '');
-        const isMfsn = reportSource.toLowerCase().includes('myfreescore');
 
-        let rows;
-        if (isMfsn) {
-            // MFSN parent objects are not reliable tradeline boundaries. Flatten
-            // bureau records across ALL parents, then regroup by their own exact
-            // bureau-level account number. This also reunites matching bureaus
-            // that MFSN placed in separate parent objects.
-            const groups = new Map();
-            const standalone = [];
+        // Preserve the API's original parent-account and bureau structure.
+        // Never flatten, regroup, merge, or split records using account numbers.
+        const rows = sourceRows.map(account => ({
+            ...account,
+            __reportSource: reportSource
+        }));
 
-            sourceRows.forEach((account, parentIndex) => {
-                const bureauNames = ['EQUIFAX', 'EXPERIAN', 'TRANSUNION'];
-                const entries = bureauNames
-                    .map(name => ({name, data: account?.bureaus?.[name], account, parentIndex}))
-                    .filter(entry => entry.data && typeof entry.data === 'object' && !Array.isArray(entry.data));
-
-                if (!entries.length) {
-                    standalone.push({...account, __reportSource: reportSource});
-                    return;
-                }
-
-                entries.forEach(entry => {
-                    const number = String(entry.data.accountNumber || '').trim();
-                    // Missing numbers cannot safely establish cross-bureau identity.
-                    const key = number
-                        ? 'NUMBER|' + number.toLowerCase().replace(/[^a-z0-9]/g, '')
-                        : 'MISSING|' + parentIndex + '|' + entry.name;
-                    if (!groups.has(key)) groups.set(key, {number, entries: []});
-                    groups.get(key).entries.push(entry);
-                });
-            });
-
-            rows = [...standalone];
-            for (const group of groups.values()) {
-                const seenBureaus = new Set();
-                const hasDuplicateBureau = group.entries.some(entry => {
-                    if (seenBureaus.has(entry.name)) return true;
-                    seenBureaus.add(entry.name);
-                    return false;
-                });
-
-                // Never collapse two records from the same bureau just because
-                // their masked account numbers happen to match.
-                const partitions = hasDuplicateBureau
-                    ? group.entries.map(entry => [entry])
-                    : [group.entries];
-
-                partitions.forEach(entries => {
-                    const first = entries[0];
-                    const bureaus = {};
-                    entries.forEach(entry => { bureaus[entry.name] = entry.data; });
-                    const preferred = entries.find(entry => entry.data.accountName)?.data;
-                    rows.push({
-                        ...first.account,
-                        name: preferred?.accountName || first.account.name || first.account.accountName || 'Unnamed creditor',
-                        accountName: preferred?.accountName || first.account.accountName || first.account.name || '',
-                        accountNumber: group.number,
-                        bureaus,
-                        __reportSource: reportSource
-                    });
-                });
-            }
-        } else {
-            rows = sourceRows.map(account => ({
-                ...account,
-                __reportSource: reportSource
-            }));
-        }
-
-        // Include a row only when at least one isolated bureau record qualifies.
+        // Classify each original parent using its own bureau records.
         const accounts = rows.filter(account =>
-            getNegativeBureauEntries(account).length > 0);
+            getNegativeBureauEntries(account).length > 0
+        );
+
         return {reports, newest, rows, accounts, inquiries, source: 'API'};
     }
     // =========================================================================
