@@ -41,6 +41,14 @@
     return Number.isFinite(n)?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n):String(value);
   };
   const field=(label,value)=>'<div class="dpmax-field"><span class="dpmax-field-key">'+esc(label)+'</span><span class="dpmax-field-value">'+esc(value)+'</span></div>';
+  const primaryMoney=value=>{
+    if(value===null||value===undefined)return '—';
+    const amount=typeof value==='object'?value.amount:value;
+    if(amount===null||amount===undefined||amount==='')return '—';
+    const currency=typeof value==='object'?(value.currency||'USD'):'USD';
+    const n=Number(amount);
+    return Number.isFinite(n)?new Intl.NumberFormat('en-US',{style:'currency',currency,maximumFractionDigits:0}).format(n):String(amount);
+  };
   const css=`
     #dpmax-launcher{position:fixed;right:22px;bottom:22px;z-index:2147483646;padding:12px 19px;border:1px solid #7897bd;border-radius:999px;background:#2563eb;color:white;font:700 13px system-ui;cursor:pointer}
     #dpmax-backdrop{position:fixed;inset:0;z-index:2147483645;background:#080c1299;backdrop-filter:blur(5px);opacity:0;visibility:hidden;transition:.18s}
@@ -223,7 +231,7 @@
     return [...groups.entries()].map(([value,bs])=>({value,bureaus:bs}));
   }
   function groupedText(values){
-    return groupedLines(values).map(g=>g.value+(g.bureaus.length===3?'':' ('+g.bureaus.map(b=>BUREAU_SHORT[b]).join(' - ')+')')).join('\\n')||'—';
+    return groupedLines(values).map(g=>g.value+(g.bureaus.length===3?'':'('+g.bureaus.map(b=>BUREAU_SHORT[b]).join(' ')+')')).join('\\n')||'—';
   }
   function accountCard(account,index,category){
     const name=BUREAUS.map(b=>account.accountName?.[b]).find(Boolean)||'Unnamed account';
@@ -233,9 +241,9 @@
       : allBureaus;
     const anyNegative=BUREAUS.some(b=>String(account.isNegative?.[b]||'').toLowerCase()==='negative');
     const numberLine=groupedText(relevantBureaus.map(b=>[b,account.accountNumber?.[b]]));
-    const balanceLine=groupedText(relevantBureaus.map(b=>[b,money(account.balanceAmount?.[b])]).filter(([,v])=>v!=='—'));
+    const balanceLine=groupedText(relevantBureaus.map(b=>[b,primaryMoney(account.balanceAmount?.[b])]).filter(([,v])=>v!=='—'));
     const openedGroups=groupedLines(relevantBureaus.map(b=>[b,date(account.dateOpened?.[b])]).filter(([,v])=>v!=='—'));
-    const openedLine=openedGroups.map(g=>g.value+(g.bureaus.length===3?'':' ('+g.bureaus.map(b=>BUREAU_SHORT[b]).join(' - ')+')')).join(' / ')||'—';
+    const openedLine=openedGroups.map(g=>g.value+(g.bureaus.length===3?'':'('+g.bureaus.map(b=>BUREAU_SHORT[b]).join(' ')+')')).join(' / ')||'—';
     const statusGroups=new Map();
     for(const b of relevantBureaus){
       const status=String(account.accountStatus?.[b]||'').toUpperCase();
