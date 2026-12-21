@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.106
+// @version      1.9.107
 // @description  Displays authenticated MyFreeScoreNow and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -87,11 +87,12 @@
     }
     const components = root?.BundleComponents?.BundleComponent;
     if (!Array.isArray(components)) return null;
-    const merged = components.find(item => item?.TrueLinkCreditReportType)?.TrueLinkCreditReportType;
-    if (!merged || !Array.isArray(merged.TradeLinePartition)) return null;
+    const reports = components.map(item => item?.TrueLinkCreditReportType).filter(Boolean);
+    const partitions = reports.flatMap(report => Array.isArray(report.TradeLinePartition) ? report.TradeLinePartition : []);
+    if (!partitions.length) return null;
 
     const grouped = new Map();
-    for (const partition of merged.TradeLinePartition) {
+    for (const partition of partitions) {
       const partitionBureau = text(partition?.['@bureau'] || partition?.Bureau);
       const trades = Array.isArray(partition?.Tradeline) ? partition.Tradeline : partition?.Tradeline ? [partition.Tradeline] : [];
       for (const trade of trades) {
@@ -415,6 +416,8 @@
       const valid=!!data?.finalAccountDetails&&Array.isArray(data.allInquiries);
       if(!valid)return;
       const snapshot={source,data,capturedAt:Date.now()};
+      window.__SANA_ACCURATE_LATEST_REPORTS__=window.__SANA_ACCURATE_LATEST_REPORTS__||{};
+      window.__SANA_ACCURATE_LATEST_REPORTS__[source]=snapshot;
       const key=BRIDGE_KEYS[source];
       try{Promise.resolve(GM_setValue(key,snapshot)).catch(()=>{});}catch(_){}
       reportSubscribers.forEach(fn=>{try{fn(snapshot);}catch(_){}});
@@ -563,7 +566,7 @@
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.106</span></strong>
+      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.107</span></strong>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -866,10 +869,20 @@
   function applySnapshot(snapshot){const data=snapshot?.data;if(!data?.finalAccountDetails||!Array.isArray(data.allInquiries))return false;report=data;render();const source=snapshot.source==='idiq'?'IdentityIQ':'MyFreeScoreNow';summary.textContent=source+' report loaded · '+(snapshot.capturedAt?new Date(snapshot.capturedAt).toLocaleString():'Current report');return true;}
   function loadData(){
     const source=IS_IDIQ_HOST?'idiq':'mfsn',key=BRIDGE_KEYS[source],label=source==='idiq'?'IdentityIQ':'MyFreeScoreNow';
+    reportSubscribers.add(applySnapshot);
+    if(source==='idiq'){
+      const current=window.__SANA_ACCURATE_LATEST_REPORTS__?.idiq;
+      if(current)applySnapshot(current);
+      else{
+        report=null;
+        list.innerHTML='<div class="dpmax-empty">Waiting for a fresh IdentityIQ report capture. Reload this report page and wait for the report to finish loading.</div>';
+        summary.textContent='No fresh IdentityIQ capture in this page session.';
+      }
+      return;
+    }
     summary.textContent='Waiting for your '+label+' report…';
     if(typeof GM_getValue!=='function'){list.innerHTML='<div class="dpmax-empty">Userscript storage is unavailable. Enable Tampermonkey storage permissions.</div>';return;}
     Promise.resolve(GM_getValue(key,null)).then(snapshot=>{if(snapshot)applySnapshot(snapshot);else{list.innerHTML='<div class="dpmax-empty">No '+label+' report captured yet. Open the credit report, wait for it to load, then return here.</div>';summary.textContent='Waiting for your '+label+' report.';}}).catch(()=>{list.innerHTML='<div class="dpmax-empty">Could not read the saved '+label+' report.</div>';});
-    reportSubscribers.add(applySnapshot);
     if(typeof GM_addValueChangeListener==='function')GM_addValueChangeListener(key,(_key,_oldValue,newValue)=>{if(newValue)applySnapshot(newValue);});
   }
   loadData();
