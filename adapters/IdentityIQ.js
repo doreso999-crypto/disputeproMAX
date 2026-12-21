@@ -47,8 +47,7 @@
         const condition = text(trade?.AccountCondition);
         const openClosed = text(trade?.OpenClosed);
         const statusSource = (payStatus + ' ' + condition + ' ' + text(trade?.Remark)).toUpperCase();
-        const negative = !/\bCURRENT\b/.test(payStatus.toUpperCase()) ||
-          /DELINQUENT|LATE|COLLECTION|CHARGE.?OFF|DEROGATORY|REPOSSESSION|BANKRUPTCY|PAST DUE/.test(statusSource);
+        const negative = /DELINQUENT|LATE|COLLECTION|CHARGE.?OFF|DEROGATORY|REPOSSESSION|BANKRUPTCY|PAST DUE/.test(statusSource);
         const balance = text(trade?.['@currentBalance']);
         account.accountName[bureau] = name;
         account.accountNumber[bureau] = number;
