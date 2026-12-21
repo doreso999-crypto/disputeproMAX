@@ -10,7 +10,7 @@
     if (value == null) return '';
     if (typeof value === 'string' || typeof value === 'number') return String(value);
     if (Array.isArray(value)) return value.map(text).filter(Boolean).join(' ');
-    if (typeof value === 'object') return text(value.$ ?? value['#text'] ?? value.value ?? value.Description ?? value.description ?? '');
+    if (typeof value === 'object') return text(value.$ ?? value['#text'] ?? value.value ?? value['@description'] ?? value['@abbreviation'] ?? value.Description ?? value.description ?? '');
     return '';
   };
   const get = (obj, key) => obj && obj[key] != null ? obj[key] : '';
@@ -37,7 +37,7 @@
         const number = text(trade?.['@accountNumber']);
         const opened = text(trade?.['@dateOpened']);
         const type = text(trade?.GrantedTrade?.AccountType);
-        const identity = (number ? number.replace(/\W/g, '') : [name, opened, type].join('|').toUpperCase()) + '|' + name.toUpperCase();
+        const identity = number ? number.replace(/\W/g, '') : [name, opened, type].join('|').toUpperCase();
         if (!grouped.has(identity)) grouped.set(identity, {
           accountName:{}, accountNumber:{}, balanceAmount:{}, dateOpened:{}, accountOpen:{}, accountCondition:{},
           accountStatus:{}, isNegative:{}, comments:{}, dateClosed:{}, highBalance:{}, monthlyPayment:{}, creditLimit:{}
