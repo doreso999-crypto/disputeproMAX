@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.78
+// @version      1.9.79
 // @description  API-first credit-report extraction with response validation and conservative DOM fallback.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -2258,6 +2258,50 @@
                 #dpmax-panel .dpmax-count-label{font-size:8px!important}
             }
 
+            /* v1.9.79 — keep the selected button accent visible in every resting state. */
+            #dpmax-panel .dpmax-tab,
+            #dpmax-panel .dpmax-tab:hover,
+            #dpmax-panel .dpmax-tab:focus-visible,
+            #dpmax-panel .dpmax-tab.dp-active {
+                background:var(--dp-button-bg,#2563eb)!important;
+                border-color:var(--dp-button-bg,#2563eb)!important;
+                color:var(--dp-button-text,#fff)!important;
+            }
+            #dpmax-panel .dpmax-tab:hover,
+            #dpmax-panel .dpmax-tab:focus-visible {
+                background:var(--dp-button-hover,#1d4ed8)!important;
+                border-color:var(--dp-button-hover,#1d4ed8)!important;
+            }
+            #dpmax-panel #dpmax-copy-table,
+            #dpmax-panel #dpmax-api-table,
+            #dpmax-panel .dpmax-copy,
+            #dpmax-panel .dpmax-expand,
+            #dpmax-panel .dpmax-inquiry-date-button,
+            #dpmax-panel .dpmax-inquiry-date-clear,
+            #dpmax-panel .dpmax-inquiry-sort-button,
+            #dpmax-panel .dpmax-inquiry-help-button {
+                background:var(--dp-button-bg,#2563eb)!important;
+                border-color:var(--dp-button-bg,#2563eb)!important;
+                color:var(--dp-button-text,#fff)!important;
+            }
+            #dpmax-panel #dpmax-copy-table:hover:not(:disabled),
+            #dpmax-panel #dpmax-api-table:hover,
+            #dpmax-panel .dpmax-copy:hover,
+            #dpmax-panel .dpmax-expand:hover,
+            #dpmax-panel .dpmax-inquiry-date-button:hover,
+            #dpmax-panel .dpmax-inquiry-date-clear:hover,
+            #dpmax-panel .dpmax-inquiry-sort-button:hover,
+            #dpmax-panel .dpmax-inquiry-help-button:hover {
+                background:var(--dp-button-hover,#1d4ed8)!important;
+                border-color:var(--dp-button-hover,#1d4ed8)!important;
+            }
+            #dpmax-panel #dpmax-settings-button,
+            #dpmax-panel #dpmax-settings-button:hover,
+            #dpmax-panel #dpmax-settings-button:focus-visible {
+                background:transparent!important;border:0!important;box-shadow:none!important;
+            }
+
+        `; 
         `;
         document.documentElement.appendChild(style);
 
@@ -2306,7 +2350,7 @@
             try {
                 return await new Promise((resolve, reject) => {
                     const request = db.transaction(DP_SETTINGS_STORE, 'readonly').objectStore(DP_SETTINGS_STORE).get('buttonColor');
-                    request.onsuccess = () => resolve(['blue','gray','violet','teal'].includes(request.result) ? request.result : 'blue');
+                    request.onsuccess = () => resolve(['blue','gray','violet','teal','rose','amber','emerald','indigo','sky','orange'].includes(request.result) ? request.result : 'blue');
                     request.onerror = () => reject(request.error);
                 });
             } finally { db.close(); }
