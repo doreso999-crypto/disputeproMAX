@@ -708,6 +708,7 @@
     const invalidDate=!!inquiryDateText&&parseInquiryCutoff(inquiryDateText)===null&&(activeTab==='new-hard'||activeTab==='inquiries');
     summary.textContent=selected.label+' · '+shown+' shown'+(query?' · search filtered':'')+(inquiryDateText&&!invalidDate?' · cutoff '+inquiryDateText:'')+(invalidDate?' · enter a valid MM/DD/YYYY date':'')+' · Report '+date(report.ReportDate);
     panel.querySelector('#dpmax-negative-count').textContent=neg.length;
+    panel.querySelector('#dpmax-negative-item-count').textContent=itemRows.length;
     panel.querySelector('#dpmax-inquiry-count').textContent=inquiries.length;
     panel.querySelector('#dpmax-new-hard-count').textContent=newHard.length;
     panel.querySelector('#dpmax-bankruptcy-count').textContent=bankruptcyRows.length;
