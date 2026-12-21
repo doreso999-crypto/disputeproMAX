@@ -1570,7 +1570,13 @@
             for (const [bureau, record] of Object.entries(account.bureaus || {})) {
                 lines.push(bureau + ': ' + (record.status || 'Status unavailable') +
                     (record.balance ? ' · Balance ' + record.balance : '') +
-                    (record.pastDue ? ' · Past due ' + record.pastDue : ''));
+                    (record.pastDue ? ' · Past due ' + record.pastDue : '') +
+                    (record.creditLimit ? ' · Limit ' + record.creditLimit : '') +
+                    (record.highBalance ? ' · High credit ' + record.highBalance : '') +
+                    (record.monthlyPayment ? ' · Monthly ' + record.monthlyPayment : '') +
+                    (record.dateOpened ? ' · Opened ' + record.dateOpened : '') +
+                    (record.dateClosed ? ' · Closed ' + record.dateClosed : '') +
+                    (record.dateReported ? ' · Reported ' + record.dateReported : ''));
                 if (record.history?.length) lines.push('  Late history: ' + record.history.map(item => item.date + ' ' + item.status).join(', '));
                 if (record.comments?.length) lines.push('  Remarks: ' + record.comments.join('; '));
             }
@@ -1627,9 +1633,9 @@
             });
         appendMfsnSimpleCard('Credit scores', eachBureau(data.RiskScore, value => value));
         appendMfsnSimpleCard('Consumer information', [
-            'Name: ' + (data.Borrower?.BorrowerName?.Primary || '—'),
+            ...eachBureau(data.Borrower?.Primary, value => value),
             ...eachBureau(data.dob, value => value),
-            'Current address: ' + (data.currentAddress ? JSON.stringify(data.currentAddress) : '—')
+            ...eachBureau(data.currentAddress, address => address && [address.line1, address.city, address.state, address.zip].filter(Boolean).join(', '))
         ]);
         const usage = [];
         for (const [code, bureau] of [['EFX', 'EQUIFAX'], ['EXP', 'EXPERIAN'], ['TU', 'TRANSUNION']]) {
