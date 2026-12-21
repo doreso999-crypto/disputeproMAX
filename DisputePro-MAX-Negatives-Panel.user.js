@@ -1,13 +1,12 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.3
+// @version      1.9.4
 // @description  DisputePro MAX panel powered by MyFreeScoreNow report data.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
-// @match        https://disputepro.net/*
 // @run-at       document-start
 // @inject-into  page
 // @grant        GM_getValue
