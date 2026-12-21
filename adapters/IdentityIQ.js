@@ -58,10 +58,10 @@
         let lateHistory = history.map(item => ({ date: text(item && item['@date']), code: text(item && item['@status']).trim() })).filter(item => Object.prototype.hasOwnProperty.call(lateCodeLabels, item.code));
         // Some IdentityIQ responses include only the compact PayStatusHistory.@status
         // string instead of MonthlyPayStatus entries. Preserve those delinquencies too.
-        const compactHistory = text(paymentHistory['@status']).replace(/\\s+/g, '');
+        const compactHistory = text(paymentHistory['@status']).replace(/\s+/g, '');
         if (!lateHistory.length && compactHistory) {
           const startDate = text(paymentHistory['@startDate']);
-          const start = /^\\d{4}-\\d{2}-\\d{2}$/.test(startDate) ? new Date(startDate + 'T12:00:00Z') : null;
+          const start = /^\d{4}-\d{2}-\d{2}$/.test(startDate) ? new Date(startDate + 'T12:00:00Z') : null;
           lateHistory = [...compactHistory].map((code, index) => {
             if (!Object.prototype.hasOwnProperty.call(lateCodeLabels, code)) return null;
             let date = '';
