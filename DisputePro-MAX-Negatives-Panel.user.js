@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — MFSN Data Panel
 // @namespace    doreso999-crypto
-// @version      1.9.98
+// @version      1.9.99
 // @description  Displays the authenticated MyFreeScoreNow credit report for the active account.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
