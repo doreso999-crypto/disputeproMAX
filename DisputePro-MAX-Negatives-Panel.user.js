@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — MFSN Data Panel
 // @namespace    doreso999-crypto
-// @version      1.9.92
+// @version      1.9.93
 // @description  Displays negative accounts, open accounts, and inquiries from justDATA/MFSNJSON.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -158,7 +158,7 @@
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <strong><span class="dpmax-brand-mark">D</span><span class="dpmax-brand-name">Sana <span>Accurate</span></span><span class="dpmax-version">v1.9.92</span></strong>
+      <strong><span class="dpmax-brand-mark">D</span><span class="dpmax-brand-name">Sana <span>Accurate</span></span><span class="dpmax-version">v1.9.93</span></strong>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -292,6 +292,11 @@
     const classification=category==='Negative account'?typeLine:'';
     return '<article class="dpmax-card dpmax-account-card" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened"><span>Date opened:</span> '+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status">'+esc(classification)+'</div>':'')+'</div></article>';
   }
+  function inquiryDateMDY(value){
+    const n=Number(value),d=new Date(Number.isFinite(n)?n:value);
+    if(Number.isNaN(d.getTime()))return '—';
+    return String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+'/'+d.getFullYear();
+  }
   function normalizeInquiryName(value){
     return String(value||'').toUpperCase().replace(/&/g,' AND ').replace(/[^A-Z0-9]+/g,' ').trim().replace(/\s+/g,' ');
   }
@@ -321,12 +326,12 @@
   }
   function inquiryControls(){
     const invalid=!!inquiryDateText&&parseInquiryCutoff(inquiryDateText)===null;
-    return '<div class="dpmax-inquiry-tools"><label for="dpmax-inquiry-date">Exclude inquiries after</label><div class="dpmax-date-wrap"><input id="dpmax-inquiry-date" class="dpmax-date-input'+(invalid?' dp-invalid':'')+'" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY" aria-label="Exclude inquiries after date" value="'+esc(inquiryDateText)+'" aria-invalid="'+invalid+'"><button class="dpmax-calendar-button" id="dpmax-inquiry-calendar" type="button" aria-label="Choose cutoff date" title="Choose date">▦</button><input id="dpmax-inquiry-native-date" class="dpmax-native-date" type="date" tabindex="-1" aria-hidden="true"></div><span class="dpmax-date-hint">MM/DD/YYYY · The selected date is included.</span></div><div class="dpmax-sort-wrap"><label class="dpmax-sort-label" for="dpmax-inquiry-sort">Show</label><select id="dpmax-inquiry-sort" aria-label="Filter inquiries by connection"><option value="all">All inquiries</option><option value="connected">Connected</option><option value="unconnected" selected>Unconnected</option></select></div>';
+    return '<div class="dpmax-inquiry-tools"><label for="dpmax-inquiry-date">Exclude inquiries after</label><div class="dpmax-date-wrap"><input id="dpmax-inquiry-date" class="dpmax-date-input'+(invalid?' dp-invalid':'')+'" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY" aria-label="Exclude inquiries after date" value="'+esc(inquiryDateText)+'" aria-invalid="'+invalid+'"><button class="dpmax-calendar-button" id="dpmax-inquiry-calendar" type="button" aria-label="Choose cutoff date" title="Choose date">▦</button><input id="dpmax-inquiry-native-date" class="dpmax-native-date" type="date" tabindex="-1" aria-hidden="true"></div><span class="dpmax-date-hint">MM/DD/YYYY · The selected date is included.</span></div><div class="dpmax-sort-wrap"><label class="dpmax-sort-label" for="dpmax-inquiry-sort">Sort</label><select id="dpmax-inquiry-sort" aria-label="Filter inquiries by connection"><option value="all">Show all inquiries</option><option value="connected">Connected</option><option value="unconnected" selected>Unconnected</option></select></div>';
   }
   let inquirySort='unconnected';
   function inquiryCard(item,index,openAccounts){
     const accountName=item.contactInformation?.contactName||'Unknown account';
-    const reported=date(item.reportedDate);
+    const reported=inquiryDateMDY(item.reportedDate);
     const connected=inquiryConnected(item,openAccounts);
     const searchText=[accountName,reported,item.provider,connected?'connected':'not connected'].join(' ').toLowerCase();
     return '<article class="dpmax-card '+(connected?'dpmax-connected':'dpmax-unconnected')+'" data-connected="'+connected+'" data-copy-name="'+esc(accountName)+'" data-copy-date="'+esc(reported)+'" data-search="'+esc(searchText)+'"><div class="dpmax-card-title">'+esc(accountName)+'</div><div class="dpmax-card-sub">'+esc(reported)+'</div><div class="dpmax-inquiry-status">'+(connected?'CONNECTED TO OPEN ACCOUNT':'NOT CONNECTED · DISPUTE REVIEW')+'</div></article>';
