@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.134
+// @version      1.9.135
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -710,7 +710,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.124</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.135</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -875,6 +875,18 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const name=item.contactInformation?.contactName||'';
     return openAccounts.some(account=>BUREAUS.some(b=>isEligibleOpenBureau(account,b)&&inquiryNameMatches(name,account.accountName?.[b])));
   }
+  function parseLastReportedDate(value){
+    const match=String(value||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if(!match)return null;
+    const month=Number(match[1]),day=Number(match[2]),year=Number(match[3]),parsed=new Date(year,month-1,day);
+    return parsed.getFullYear()===year&&parsed.getMonth()===month-1&&parsed.getDate()===day?parsed.getTime():null;
+  }
+  function formatMDY(value){
+    const raw=String(value||'').trim(),match=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if(match)return match[2]+'/'+match[3]+'/'+match[1];
+    const us=raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    return us?us[1].padStart(2,'0')+'/'+us[2].padStart(2,'0')+'/'+us[3]:'';
+  }
   function parseInquiryCutoff(value){
     const match=String(value||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
     if(!match)return null;
@@ -891,13 +903,21 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const invalid=!!inquiryDateText&&parseInquiryCutoff(inquiryDateText)===null;
     return '<div class="dpmax-inquiry-tools"><label for="dpmax-inquiry-date">Exclude inquiries after</label><div class="dpmax-date-wrap"><input id="dpmax-inquiry-date" class="dpmax-date-input'+(invalid?' dp-invalid':'')+'" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY" aria-label="Exclude inquiries after date" value="'+esc(inquiryDateText)+'" aria-invalid="'+invalid+'"><button class="dpmax-calendar-button" id="dpmax-inquiry-calendar" type="button" aria-label="Choose cutoff date" title="Choose date">▦</button><input id="dpmax-inquiry-native-date" class="dpmax-native-date" type="date" tabindex="-1" aria-hidden="true"></div><span class="dpmax-date-hint">MM/DD/YYYY · The selected date is included.</span></div><div class="dpmax-sort-wrap"><label class="dpmax-sort-label" for="dpmax-inquiry-sort">Sort</label><select id="dpmax-inquiry-sort" aria-label="Filter inquiries by connection"><option value="all" selected>Show all inquiries</option><option value="connected">Connected</option><option value="unconnected">Unconnected</option></select></div>';
   }
-  let inquirySort='all';
+  function lastReportedControls(){
+    const invalid=!!lastReportedDateText&&parseLastReportedDate(lastReportedDateText)===null;
+    const anchor=parseLastReportedDate(lastReportedDateText),start=anchor===null?null:anchor-35*86400000;
+    const startText=start===null?'—':new Date(start).toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'});
+    const days=anchor===null?null:Math.floor((Date.now()-anchor)/86400000);
+    const ageText=days===null?'Enter the last report date.':days<0?'Date is in the future.':'Last report: '+days+' day'+(days===1?'':'s')+' ago.';
+    return '<div class="dpmax-inquiry-tools"><label for="dpmax-last-reported-date">Date last reported</label><div class="dpmax-date-wrap"><input id="dpmax-last-reported-date" class="dpmax-date-input'+(invalid?' dp-invalid':'')+'" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY" aria-label="Date last reported" value="'+esc(lastReportedDateText)+'" aria-invalid="'+invalid+'"><button class="dpmax-calendar-button" id="dpmax-last-reported-calendar" type="button" aria-label="Choose last report date" title="Choose date">▦</button><input id="dpmax-last-reported-native" class="dpmax-native-date" type="date" tabindex="-1" aria-hidden="true"></div><span class="dpmax-date-hint">35-day lookback starts: '+startText+' · '+ageText+'</span></div>';
+  }
+    let inquirySort='all',lastReportedDateText='';
   function inquiryCard(item,index,openAccounts){
     const accountName=item.contactInformation?.contactName||'Unknown account';
     const reported=inquiryDateMDY(item.reportedDate);
     const connected=inquiryConnected(item,openAccounts);
     const searchText=[accountName,reported,item.provider,connected?'connected':'not connected'].join(' ').toLowerCase();
-    return '<article class="dpmax-card '+(connected?'dpmax-connected':'dpmax-unconnected')+'" data-connected="'+connected+'" data-copy-name="'+esc(accountName)+'" data-copy-date="'+esc(reported)+'" data-search="'+esc(searchText)+'"><div class="dpmax-card-title">'+esc(accountName)+'</div><div class="dpmax-card-sub">'+esc(reported)+'</div><div class="dpmax-inquiry-status">'+(connected?'CONNECTED TO OPEN ACCOUNT':'NOT CONNECTED · DISPUTE REVIEW')+'</div></article>';
+    return '<article class="dpmax-card '+(connected?'dpmax-connected':'dpmax-unconnected')+'" data-connected="'+connected+'" data-copy-name="'+esc(accountName)+'" data-copy-date="'+esc(reported)+'" data-copy-bureau="'+esc(String(item.provider||'').toUpperCase())+'" data-search="'+esc(searchText)+'"><div class="dpmax-card-title">'+esc(accountName)+'</div><div class="dpmax-card-sub">'+esc(reported)+'</div><div class="dpmax-inquiry-status">'+(connected?'CONNECTED TO OPEN ACCOUNT':'NOT CONNECTED · DISPUTE REVIEW')+'</div></article>';
   }
   function inquirySections(items,openAccounts){
     const labels={EFX:'EQUIFAX',EXP:'EXPERIAN',TU:'TRANSUNION'};
@@ -910,17 +930,14 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   }
   function newHardInquiries(inquiries){
     const history=Array.isArray(report.pullHistroy)?report.pullHistroy:[];
-    const current=history[0],previous=history[1];
-    if(!current?.report_generate_date||!previous?.report_generate_date)return [];
-    const currentDate=inquiryTimestamp(current.report_generate_date);
-    const previousDate=inquiryTimestamp(previous.report_generate_date);
-    if(!Number.isFinite(currentDate)||!Number.isFinite(previousDate)||currentDate<=previousDate)return [];
-    return inquiries.filter(item=>{
-      const reported=inquiryTimestamp(item.reportedDate);
-      return String(item.type||'').toUpperCase()==='HARD'&&Number.isFinite(reported)&&reported>previousDate&&reported<=currentDate;
-    }).sort((a,b)=>inquiryTimestamp(b.reportedDate)-inquiryTimestamp(a.reportedDate));
+    const currentDate=inquiryTimestamp(history[0]?.report_generate_date);
+    const previousDate=inquiryTimestamp(history[1]?.report_generate_date);
+    let startDate,endDate;
+    if(Number.isFinite(currentDate)&&Number.isFinite(previousDate)&&currentDate>previousDate){startDate=previousDate;endDate=currentDate;}
+    else{const anchor=parseLastReportedDate(lastReportedDateText);if(anchor===null)return [];endDate=anchor+86400000-1;startDate=endDate-35*86400000;}
+    return inquiries.filter(item=>{const reported=inquiryTimestamp(item.reportedDate);return String(item.type||'').toUpperCase()==='HARD'&&Number.isFinite(reported)&&reported>startDate&&reported<=endDate;}).sort((a,b)=>inquiryTimestamp(b.reportedDate)-inquiryTimestamp(a.reportedDate));
   }
-  function allAccounts(){
+    function allAccounts(){
     const negative=report.finalAccountDetails?.negative||{};
     const positive=report.finalAccountDetails?.positive||{};
     const neg=[...(negative.open||[]),...(negative.closed||[]),...(negative.mixed||[])];
@@ -974,7 +991,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       'open-accounts':{items:open.map((a,i)=>accountCard(a,i,'Open account')),label:'Open accounts'},
       'negative-items':{items:itemRows.map(negativeItemCard),label:'Negative items'},
       inquiries:{items:inquiries.length?[inquirySections(inquiries,open)]:[report.idiqMetadata?'<div class="dpmax-empty">Individual inquiry records are not included in this IdentityIQ report response.</div>':'<div class="dpmax-empty">No inquiry records were found in this report.</div>'],label:'Inquiries'},
-      'new-hard':{items:newHard.length?[inquirySections(newHard,open)]:[report.idiqMetadata?'<div class="dpmax-empty">IdentityIQ response does not include individual inquiry records, so new hard inquiries cannot be compared.</div>':(Array.isArray(report.pullHistroy)&&report.pullHistroy.length>1?'<div class="dpmax-empty">No new hard inquiries were found between the previous and current reports.</div>':'<div class="dpmax-empty">Two report dates are required to identify new hard inquiries.</div>')],label:'New hard inquiries'},
+      'new-hard':{items:[lastReportedControls()+(newHard.length?inquirySections(newHard,open):'<div class="dpmax-empty">No hard inquiries were found in the selected lookback window.</div>')],label:'New hard inquiries'},
       bankruptcy:{items:bankruptcyRows.map(negativeItemCard),label:'Bankruptcy'}
     };
     const selected=entries[activeTab]||entries.negatives,query=search.value.trim().toLowerCase();
@@ -997,28 +1014,36 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   search.addEventListener('input',render);
   list.addEventListener('change',event=>{if(event.target.id==='dpmax-inquiry-sort'){inquirySort=event.target.value;render();}});
   list.addEventListener('input',event=>{
-    if(event.target.id!=='dpmax-inquiry-date')return;
-    const digits=event.target.value.replace(/\D/g,'').slice(0,8);
-    inquiryDateText=digits.length>4?digits.slice(0,2)+'/'+digits.slice(2,4)+'/'+digits.slice(4):digits.length>2?digits.slice(0,2)+'/'+digits.slice(2):digits;
+    if(event.target.id!=='dpmax-inquiry-date'&&event.target.id!=='dpmax-last-reported-date')return;
+    const targetId=event.target.id,digits=event.target.value.replace(/\D/g,'').slice(0,8);
+    const formatted=digits.length>4?digits.slice(0,2)+'/'+digits.slice(2,4)+'/'+digits.slice(4):digits.length>2?digits.slice(0,2)+'/'+digits.slice(2):digits;
+    if(targetId==='dpmax-inquiry-date')inquiryDateText=formatted;else lastReportedDateText=formatted;
     render();
-    const field=list.querySelector('#dpmax-inquiry-date');
+    const field=list.querySelector('#'+targetId);
     if(field){field.focus();field.setSelectionRange(field.value.length,field.value.length);}
   });
   list.addEventListener('click',event=>{
-    if(event.target.id!=='dpmax-inquiry-calendar')return;
-    const picker=list.querySelector('#dpmax-inquiry-native-date');
+    const pickerId=event.target.id==='dpmax-inquiry-calendar'?'dpmax-inquiry-native-date':event.target.id==='dpmax-last-reported-calendar'?'dpmax-last-reported-native':null;
+    if(!pickerId)return;
+    const picker=list.querySelector('#'+pickerId);
     if(picker){try{if(typeof picker.showPicker==='function')picker.showPicker();else picker.click();}catch{picker.click();}}
   });
   list.addEventListener('change',event=>{
-    if(event.target.id!=='dpmax-inquiry-native-date')return;
-    const value=event.target.value;
-    inquiryDateText=value?value.slice(5,7)+'/'+value.slice(8,10)+'/'+value.slice(0,4):'';
-    render();
+    if(event.target.id==='dpmax-inquiry-native-date'){const value=event.target.value;inquiryDateText=value?value.slice(5,7)+'/'+value.slice(8,10)+'/'+value.slice(0,4):'';render();return;}
+    if(event.target.id==='dpmax-last-reported-native'){const value=event.target.value;lastReportedDateText=value?value.slice(5,7)+'/'+value.slice(8,10)+'/'+value.slice(0,4):'';render();}
   });
-  panel.querySelector('#dpmax-copy-table').addEventListener('click',async()=>{
+    panel.querySelector('#dpmax-copy-table').addEventListener('click',async()=>{
     const inquiryMode=activeTab==='new-hard'||activeTab==='inquiries';
     const cards=[...list.querySelectorAll('.dpmax-card')].filter(card=>!card.hidden&&(!inquiryMode||card.dataset.connected==='false'));
-    const text=inquiryMode?cards.map(card=>card.dataset.copyName+'\n'+card.dataset.copyDate).join('\n\n'):cards.map(card=>card.innerText).join('\n\n');
+    let text;
+    if(inquiryMode){
+      const labels={EFX:'EQUIFAX',EXP:'EXPERIAN',TU:'TRANSUNION'},sections=[];
+      for(const bureau of ['EFX','EXP','TU']){
+        const matches=cards.filter(card=>card.dataset.copyBureau===bureau);
+        if(matches.length)sections.push(labels[bureau]+':\n'+matches.map(card=>String(card.dataset.copyName||'').toUpperCase()+'  - '+card.dataset.copyDate).join('\n'));
+      }
+      text=sections.join('\n\n');
+    }else text=cards.map(card=>card.innerText).join('\n\n');
     if(!text){summary.textContent='No visible records to copy.';return;}
     try{await navigator.clipboard.writeText(text);summary.textContent='Copied '+cards.length+(inquiryMode?' unconnected inquiries.':' visible records.');}
     catch{summary.textContent='Clipboard access was blocked by the browser.';}
@@ -1042,6 +1067,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     activeSnapshotAt=Math.max(activeSnapshotAt,capturedAt);
     if(snapshot.source==='smartcredit'&&incomingReportDate)activeReportDate=Math.max(activeReportDate,incomingReportDate);
     report=data;
+    if(!lastReportedDateText){const dateText=formatMDY(reportDateValue(data));if(dateText)lastReportedDateText=dateText;}
     render();
     const source=snapshot.source==='idiq'?'IdentityIQ':snapshot.source==='smartcredit'?'SmartCredit':'MyFreeScoreNow';
     const meta=panel.querySelector('#dpmax-report-meta');
