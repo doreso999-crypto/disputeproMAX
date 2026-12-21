@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.131
+// @version      1.9.132
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -527,6 +527,12 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const reportDisplayDate=value=>{
     if(value===null||value===undefined||value==='')return 'Unavailable';
     const raw=String(value).trim();
+    const numeric=Number(raw);
+    if(raw&&Number.isFinite(numeric)&&/^\d{10,13}$/.test(raw)){
+      const stamp=numeric<100000000000?numeric*1000:numeric;
+      const parsed=new Date(stamp);
+      if(!Number.isNaN(parsed.getTime()))return new Intl.DateTimeFormat('en-US',{month:'2-digit',day:'2-digit',year:'numeric'}).format(parsed);
+    }
     const match=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
     if(match)return match[2]+'/'+match[3]+'/'+match[1];
     const us=raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
@@ -534,7 +540,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     return raw;
   };
   const reportConsumerName=data=>{
-    const candidates=[data?.consumerName,data?.personalInfo?.fullName,data?.personalInformation?.fullName,
+    const primary=data?.BorrowerName?.Primary||data?.borrowerName?.Primary||{};
+    const bureauName=[primary.EFX,primary.EXP,primary.TU].find(value=>typeof value==='string'&&value.trim());
+    const candidates=[data?.consumerName,bureauName,data?.personalInfo?.fullName,data?.personalInformation?.fullName,
       data?.consumer?.fullName,data?.borrower?.fullName,data?.personalInfo?.name];
     const name=candidates.find(value=>typeof value==='string'&&value.trim());
     return name?name.trim():'Name unavailable';
@@ -859,9 +867,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   }
   function inquiryControls(){
     const invalid=!!inquiryDateText&&parseInquiryCutoff(inquiryDateText)===null;
-    return '<div class="dpmax-inquiry-tools"><label for="dpmax-inquiry-date">Exclude inquiries after</label><div class="dpmax-date-wrap"><input id="dpmax-inquiry-date" class="dpmax-date-input'+(invalid?' dp-invalid':'')+'" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY" aria-label="Exclude inquiries after date" value="'+esc(inquiryDateText)+'" aria-invalid="'+invalid+'"><button class="dpmax-calendar-button" id="dpmax-inquiry-calendar" type="button" aria-label="Choose cutoff date" title="Choose date">▦</button><input id="dpmax-inquiry-native-date" class="dpmax-native-date" type="date" tabindex="-1" aria-hidden="true"></div><span class="dpmax-date-hint">MM/DD/YYYY · The selected date is included.</span></div><div class="dpmax-sort-wrap"><label class="dpmax-sort-label" for="dpmax-inquiry-sort">Sort</label><select id="dpmax-inquiry-sort" aria-label="Filter inquiries by connection"><option value="all">Show all inquiries</option><option value="connected">Connected</option><option value="unconnected" selected>Unconnected</option></select></div>';
+    return '<div class="dpmax-inquiry-tools"><label for="dpmax-inquiry-date">Exclude inquiries after</label><div class="dpmax-date-wrap"><input id="dpmax-inquiry-date" class="dpmax-date-input'+(invalid?' dp-invalid':'')+'" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY" aria-label="Exclude inquiries after date" value="'+esc(inquiryDateText)+'" aria-invalid="'+invalid+'"><button class="dpmax-calendar-button" id="dpmax-inquiry-calendar" type="button" aria-label="Choose cutoff date" title="Choose date">▦</button><input id="dpmax-inquiry-native-date" class="dpmax-native-date" type="date" tabindex="-1" aria-hidden="true"></div><span class="dpmax-date-hint">MM/DD/YYYY · The selected date is included.</span></div><div class="dpmax-sort-wrap"><label class="dpmax-sort-label" for="dpmax-inquiry-sort">Sort</label><select id="dpmax-inquiry-sort" aria-label="Filter inquiries by connection"><option value="all" selected>Show all inquiries</option><option value="connected">Connected</option><option value="unconnected">Unconnected</option></select></div>';
   }
-  let inquirySort='unconnected';
+  let inquirySort='all';
   function inquiryCard(item,index,openAccounts){
     const accountName=item.contactInformation?.contactName||'Unknown account';
     const reported=inquiryDateMDY(item.reportedDate);
