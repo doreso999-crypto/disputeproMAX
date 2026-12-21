@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.116
+// @version      1.9.117
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -71,17 +71,19 @@
 /* Sana Accurate — SmartCredit adapter */
 (() => {
 'use strict';
-const HOST=location.hostname==='smartcredit.com'||location.hostname.endsWith('.smartcredit.com');
-const isUrl=v=>{try{const u=new URL(String(v||''),location.href);return u.hostname==='api.smartcredit.com'&&u.pathname==='/v1/credit/report';}catch(_){return String(v||'').includes('api.smartcredit.com/v1/credit/report');}};
+const PAGE=typeof unsafeWindow!=='undefined'?unsafeWindow:window;
+const HOST=PAGE.location.hostname==='smartcredit.com'||PAGE.location.hostname.endsWith('.smartcredit.com');
+const isUrl=v=>{try{const u=new URL(String(v?.url||v||''),PAGE.location.href);return u.hostname==='api.smartcredit.com'&&u.pathname==='/v1/credit/report';}catch(_){return String(v?.url||v||'').includes('api.smartcredit.com/v1/credit/report');}};
 const txt=v=>v==null?'':String(v).trim();
 const normalize=payload=>{
  const d=payload?.data||payload?.result||payload;if(!d||!Array.isArray(d.trades))return null;
  const make=()=>({accountName:{},accountNumber:{},balanceAmount:{},dateOpened:{},dateClosed:{},accountOpen:{},accountCondition:{},accountStatus:{},isNegative:{},comments:{},highBalance:{},monthlyPayment:{},creditLimit:{}});
- const accounts=[],negative=[],positiveOpen=[];
+ const negative=[],positiveOpen=[];
  for(const t of d.trades){
   const c=t.creditor||{},name=txt(c.name||c.bureauName)||'Unnamed account',number=txt(t.accountNumber);
-  const a=make(),open=String(t.accountStatus?.code||'').toUpperCase()==='OPEN'?'OPEN':String(t.accountStatus?.code||'').toUpperCase()==='CLOSED'?'CLOSED':'';
-  const status=txt(t.paymentStatus?.display||t.paymentStatus?.code)||'Unknown',counts=[['30',Number(t.thirtyDaysLate||0)],['60',Number(t.sixtyDaysLate||0)],['90',Number(t.ninetyDaysLate||0)]];
+  const a=make(),code=String(t.accountStatus?.code||'').toUpperCase(),open=code==='OPEN'?'OPEN':code==='CLOSED'?'CLOSED':'';
+  const status=txt(t.paymentStatus?.display||t.paymentStatus?.code)||'Unknown';
+  const counts=[['30',Number(t.thirtyDaysLate||0)],['60',Number(t.sixtyDaysLate||0)],['90',Number(t.ninetyDaysLate||0)]];
   const comments=counts.filter(x=>x[1]>0).map(x=>'Historical late payment: '+x[0]+' days ('+x[1]+' occurrence'+(x[1]===1?'':'s')+')');
   const neg=t.isNegative===true||counts.some(x=>x[1]>0);
   if(t.isNegative===true&&!comments.length)comments.push('Provider marked this account as negative');
@@ -90,7 +92,7 @@ const normalize=payload=>{
   a.dateOpened.SC=txt(t.openDate);a.dateClosed.SC=txt(t.closedDate);a.accountOpen.SC=open;a.accountCondition.SC=open;
   a.accountStatus.SC=status;a.isNegative.SC=neg?'negative':'positive';a.highBalance.SC=t.highBalance??'';
   a.monthlyPayment.SC=t.paymentAmount??'';a.creditLimit.SC=t.creditLimitAmount??'';a.comments.SC=comments.map(description=>({description}));
-  accounts.push(a);if(neg)negative.push(a);else if(open==='OPEN')positiveOpen.push(a);
+  if(neg)negative.push(a);else if(open==='OPEN')positiveOpen.push(a);
  }
  const negOpen=negative.filter(a=>a.accountOpen.SC==='OPEN'),negClosed=negative.filter(a=>a.accountOpen.SC!=='OPEN');
  const records=Array.isArray(d.publicRecords)?d.publicRecords:[];
@@ -99,14 +101,16 @@ const normalize=payload=>{
  return {finalAccountDetails:{negative:{open:negOpen,closed:negClosed,mixed:[]},positive:{open:positiveOpen}},allInquiries:Array.isArray(d.inquiries)?d.inquiries:[],consumerName:[n.firstName,n.middleName,n.lastName].map(txt).filter(Boolean).join(' '),ReportDate:txt(d.creditReportDate),creditReportId:d.creditReportId??null,borrower:d.borrower||{},smartCreditMetadata:{source:'SmartCredit',summaryNegativeItems:d.creditSummary?.negativeItems??null,summaryTotalItems:d.creditSummary?.totalItems??null,tradeCount:d.trades.length,normalizedNegativeTrades:negative.length,publicRecordCount:records.length,reportId:d.creditReportId??null}};
 };
 const install=cb=>{
- if(!HOST||typeof cb!=='function'||window.__SANA_SMARTCREDIT_CAPTURE_INSTALLED__)return;window.__SANA_SMARTCREDIT_CAPTURE_INSTALLED__=true;
- const receive=p=>{try{const n=normalize(p);if(n)cb(n);}catch(_){}};
- const fetch0=window.fetch;if(typeof fetch0==='function')window.fetch=function(...args){const url=args[0]?.url||args[0]||'';return fetch0.apply(this,args).then(r=>{if(isUrl(url)&&r.ok){try{r.clone().json().then(receive).catch(()=>{});}catch(_){}}return r;});};
- const open0=XMLHttpRequest.prototype.open,send0=XMLHttpRequest.prototype.send;
- XMLHttpRequest.prototype.open=function(m,u,...rest){this.__sanaSmartCreditUrl=String(u||'');return open0.call(this,m,u,...rest);};
- XMLHttpRequest.prototype.send=function(body){if(isUrl(this.__sanaSmartCreditUrl))this.addEventListener('load',()=>{if(this.status>=200&&this.status<300){try{receive(this.responseType==='json'?this.response:JSON.parse(this.responseText));}catch(_){}}});return send0.call(this,body);};
+ if(!HOST||typeof cb!=='function'||PAGE.__SANA_SMARTCREDIT_CAPTURE_INSTALLED__)return;
+ PAGE.__SANA_SMARTCREDIT_CAPTURE_INSTALLED__=true;
+ const stats=PAGE.__SANA_SMARTCREDIT_CAPTURE_STATUS__={host:PAGE.location.hostname,installedAt:Date.now(),fetchHooked:false,xhrHooked:false,matchedRequests:0,capturedReports:0,lastError:null};
+ const receive=p=>{try{const n=normalize(p);if(!n)return;stats.capturedReports++;stats.lastCaptureAt=Date.now();stats.tradeCount=p?.trades?.length??p?.data?.trades?.length??0;cb(n);}catch(e){stats.lastError=String(e?.message||e);}};
+ const fetch0=PAGE.fetch;
+ if(typeof fetch0==='function'){PAGE.fetch=function(...args){const match=isUrl(args[0]);if(match)stats.matchedRequests++;return fetch0.apply(this,args).then(r=>{if(match&&r.ok){try{r.clone().json().then(receive).catch(e=>{stats.lastError=String(e?.message||e);});}catch(e){stats.lastError=String(e?.message||e);}}return r;});};stats.fetchHooked=true;}
+ const XHR=PAGE.XMLHttpRequest;
+ if(XHR?.prototype){const open0=XHR.prototype.open,send0=XHR.prototype.send;XHR.prototype.open=function(m,u,...rest){this.__sanaSmartCreditUrl=String(u||'');return open0.call(this,m,u,...rest);};XHR.prototype.send=function(body){if(isUrl(this.__sanaSmartCreditUrl)){stats.matchedRequests++;this.addEventListener('load',()=>{if(this.status>=200&&this.status<300){try{receive(this.responseType==='json'?this.response:JSON.parse(this.responseText));}catch(e){stats.lastError=String(e?.message||e);}}});}return send0.call(this,body);};stats.xhrHooked=true;}
 };
-window.SanaAccurateSmartCreditAdapter={install,normalize};
+PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
 })();
 /* Sana Accurate — IdentityIQ adapter
  * Captures the live JSONP report callback on member.identityiq.com.
@@ -363,7 +367,7 @@ window.SanaAccurateSmartCreditAdapter={install,normalize};
     }catch(_){}
   }
   window.SanaAccurateMFSNAdapter?.install(data=>saveReport('mfsn',data));
-  window.SanaAccurateSmartCreditAdapter?.install(data=>saveReport('smartcredit',data));
+  (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window).SanaAccurateSmartCreditAdapter?.install(data=>saveReport('smartcredit',data));
   (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window).SanaAccurateIDIQAdapter?.install(data=>saveReport('idiq',data));
   function boot(){
   const BUREAUS=['EFX','EXP','TU','SC'];
