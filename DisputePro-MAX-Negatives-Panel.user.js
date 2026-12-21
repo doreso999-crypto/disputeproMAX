@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — MFSN Data Panel
 // @namespace    doreso999-crypto
-// @version      1.9.88
+// @version      1.9.89
 // @description  Displays negative accounts, open accounts, and inquiries from justDATA/MFSNJSON.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -129,7 +129,7 @@
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <strong><span class="dpmax-brand-mark">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.88</span></strong>
+      <strong><span class="dpmax-brand-mark">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.89</span></strong>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -199,7 +199,9 @@
     return [...groups.entries()].map(([value,bs])=>({value,bureaus:bs}));
   }
   function groupedText(values){
-    return groupedLines(values).map(g=>g.value+(g.bureaus.length===3?'':'('+g.bureaus.map(b=>BUREAU_SHORT[b]).join(' ')+')')).join('\n')||'—';
+    const groups=groupedLines(values);
+    if(groups.length===1)return groups[0].value;
+    return groups.map(g=>g.value+' ('+g.bureaus.map(b=>BUREAU_SHORT[b]).join(' - ')+')').join('\n')||'—';
   }
   function classifyNegative(account,bureau){
     const status=String(account.accountStatus?.[bureau]||'').toUpperCase().replaceAll('_',' ');
@@ -250,10 +252,19 @@
   }
   function inquiryCard(item,index){
     const contact=item.contactInformation||{};
-    const provider=item.provider||'Unknown provider';
-    const details=[field('Contact name',contact.contactName),field('Address',contact.address),field('Phone',contact.phone)].join('');
-    const searchText=[provider,item.type,date(item.reportedDate),contact.contactName,contact.address,contact.phone].join(' ').toLowerCase();
-    return '<article class="dpmax-card" data-search="'+esc(searchText)+'"><div class="dpmax-card-head"><div><div class="dpmax-card-title">'+esc(provider)+'</div><div class="dpmax-card-sub">'+esc(date(item.reportedDate))+'</div></div><span class="dpmax-pill dpmax-neutral">'+esc(item.type||'INQUIRY')+'</span></div><div class="dpmax-inquiry-meta"><span><b>Reported:</b> '+esc(date(item.reportedDate))+'</span><span><b>Type:</b> '+esc(item.type||'—')+'</span></div><details class="dpmax-details"><summary>Contact information</summary><div class="dpmax-details-content dpmax-fields">'+details+'</div></details></article>';
+    const accountName=contact.contactName||'Unknown account';
+    const reported=date(item.reportedDate);
+    const searchText=[accountName,reported].join(' ').toLowerCase();
+    return '<article class="dpmax-card" data-search="'+esc(searchText)+'"><div class="dpmax-card-head"><div><div class="dpmax-card-title">'+esc(accountName)+'</div><div class="dpmax-card-sub">Date reported: '+esc(reported)+'</div></div></div></article>';
+  }
+  function newHardInquiries(inquiries){
+    const history=Array.isArray(report.pullHistroy)?report.pullHistroy:[];
+    const previous=history[1];
+    if(!previous?.report_generate_date)return [];
+    const cutoff=new Date(String(previous.report_generate_date).replace(' ','T')).getTime();
+    if(!Number.isFinite(cutoff))return [];
+    return inquiries.filter(item=>String(item.type||'').toUpperCase()==='HARD'&&Number(item.reportedDate)>cutoff)
+      .sort((a,b)=>Number(b.reportedDate)-Number(a.reportedDate));
   }
   function allAccounts(){
     const negative=report.finalAccountDetails?.negative||{};
@@ -275,13 +286,13 @@
       negatives:{items:neg.map((a,i)=>accountCard(a,i,'Negative account')),label:'Negative accounts'},
       open:{items:open.map((a,i)=>accountCard(a,i,'Open account')),label:'Open accounts'},
       inquiries:{items:inquiries.map(inquiryCard),label:'Inquiries'},
-      'new-hard':{items:[],label:'New hard inquiries'},
+      'new-hard':{items:newHardInquiries(inquiries).map(inquiryCard),label:'New hard inquiries'},
       'new-negative':{items:[],label:'New negative items'}
     };
     const selected=entries[activeTab]||entries.negatives;
     const query=search.value.trim().toLowerCase();
     const html=selected.items.join('');
-    list.innerHTML=html||'<div class="dpmax-empty">'+(activeTab==='new-negative'?'A previous report snapshot is required to identify new or reinserted negative items.':activeTab==='new-hard'?'No separate new-inquiry comparison is available in this single-report JSON.':'No records found in this category.')+'</div>';
+    list.innerHTML=html||'<div class="dpmax-empty">'+(activeTab==='new-negative'?'A previous report snapshot is required to identify new or reinserted negative items.':activeTab==='new-hard'?'No hard inquiries were reported after the previous report date.':'No records found in this category.')+'</div>';
     if(query){
       list.querySelectorAll('.dpmax-card').forEach(card=>{card.hidden=!card.dataset.search.includes(query);});
     }
