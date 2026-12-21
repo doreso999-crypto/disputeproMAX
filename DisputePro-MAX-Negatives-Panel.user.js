@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.133
+// @version      1.9.134
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -269,7 +269,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   'use strict';
   const PAGE = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
   const HOST = PAGE.location.hostname === 'identityiq.com' || PAGE.location.hostname.endsWith('.identityiq.com');
-  const BUREAU = { TU: 'TU', TUC: 'TU', TRANSUNION: 'TU', EQ: 'EFX', EFX: 'EFX', EQUIFAX: 'EFX', EXP: 'EXP', EX: 'EXP', EXPERIAN: 'EXP' };
+  const BUREAU = { TU: 'TU', TUC: 'TU', TRANSUNION: 'TU', EQ: 'EFX', EQU: 'EFX', EFX: 'EFX', EQUIFAX: 'EFX', EXP: 'EXP', EX: 'EXP', EXPERIAN: 'EXP' };
   const text = value => {
     if (value == null) return '';
     if (typeof value === 'string' || typeof value === 'number') return String(value);
@@ -849,7 +849,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   }
   function inquiryTimestamp(value){
     if(value===null||value===undefined||value==='')return NaN;
-    if(typeof value==='number'||(typeof value==='string'&&/^\\d+(?:\\.\\d+)?$/.test(value.trim()))){
+    if(typeof value==='number'||(typeof value==='string'&&/^\d+(?:\.\d+)?$/.test(value.trim()))){
       const n=Number(value);return Number.isFinite(n)?(n>0&&n<100000000000?n*1000:n):NaN;
     }
     const parsed=Date.parse(String(value).trim().replace(' ','T'));
