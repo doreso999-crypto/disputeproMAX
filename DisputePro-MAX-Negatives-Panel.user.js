@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — MFSN Data Panel
 // @namespace    doreso999-crypto
-// @version      1.9.89
+// @version      1.9.90
 // @description  Displays negative accounts, open accounts, and inquiries from justDATA/MFSNJSON.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -129,7 +129,7 @@
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <strong><span class="dpmax-brand-mark">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.89</span></strong>
+      <strong><span class="dpmax-brand-mark">D</span><span class="dpmax-brand-name">DisputePro<span>MAX</span></span><span class="dpmax-version">v1.9.90</span></strong>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -222,15 +222,28 @@
     if(late)return condition==='CLOSED'?'Late Payment Closed':'Late Payment Open';
     return 'Negative Item';
   }
+  function isEligibleOpenBureau(account,bureau){
+    const condition=String(account.accountOpen?.[bureau]||account.accountCondition?.[bureau]||'').toUpperCase();
+    if(condition!=='OPEN')return false;
+    const status=String(account.accountStatus?.[bureau]||'').toUpperCase().replaceAll('_',' ');
+    const comments=(account.comments?.[bureau]||[]).map(item=>String(item.description||item.code||'')).join(' ').toUpperCase();
+    const source=status+' '+comments;
+    if(/CHARGE.?OFF|CHARGED OFF|CHARGEOFF|COLLECTION|PLACED FOR COLLECTION|REPOSSESSION|REPOSSESSED|BANKRUPTCY|BANKRUPT|TRANSFERRED|SOLD OR TRANSFERRED|INCLUDED IN BK/.test(source))return false;
+    if(String(account.isNegative?.[bureau]||'').toLowerCase()==='negative'){
+      const classification=classifyNegative(account,bureau);
+      if(classification!=='Late Payment Open'&&classification!=='Negative Item')return false;
+    }
+    return true;
+  }
   function accountCard(account,index,category){
     const name=BUREAUS.map(b=>account.accountName?.[b]).find(Boolean)||'Unnamed account';
     const allBureaus=BUREAUS.filter(b=>account.accountName?.[b]||account.accountNumber?.[b]||account.isNegative?.[b]);
     const negativeBureaus=allBureaus.filter(b=>String(account.isNegative?.[b]||'').toLowerCase()==='negative');
-    const relevantBureaus=category==='Negative account'?negativeBureaus:allBureaus;
+    const relevantBureaus=category==='Negative account'?negativeBureaus:category==='Open account'?allBureaus.filter(b=>isEligibleOpenBureau(account,b)):allBureaus;
     const numberLine=groupedText(relevantBureaus.map(b=>[b,account.accountNumber?.[b]]));
     const balanceLine=groupedText(relevantBureaus.map(b=>[b,primaryMoney(account.balanceAmount?.[b])]).filter(([,v])=>v!=='—'));
     const openedGroups=groupedLines(relevantBureaus.map(b=>[b,date(account.dateOpened?.[b])]).filter(([,v])=>v!=='—'));
-    const openedLine=openedGroups.map(g=>g.value+(g.bureaus.length===3?'':' ('+g.bureaus.map(b=>BUREAU_SHORT[b]).join(' - ')+')')).join(' / ')||'—';
+    const openedLine=openedGroups.map(g=>g.value+(openedGroups.length===1?'':' ('+g.bureaus.map(b=>BUREAU_SHORT[b]).join(' - ')+')')).join(' / ')||'—';
     const typeGroups=new Map();
     for(const bureau of relevantBureaus){
       if(category==='Negative account'&&!negativeBureaus.includes(bureau))continue;
@@ -251,11 +264,18 @@
     return '<article class="dpmax-card dpmax-account-card" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened"><span>Date opened:</span> '+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status">'+esc(classification)+'</div>':'')+'</div></article>';
   }
   function inquiryCard(item,index){
-    const contact=item.contactInformation||{};
-    const accountName=contact.contactName||'Unknown account';
+    const accountName=item.contactInformation?.contactName||'Unknown account';
     const reported=date(item.reportedDate);
-    const searchText=[accountName,reported].join(' ').toLowerCase();
-    return '<article class="dpmax-card" data-search="'+esc(searchText)+'"><div class="dpmax-card-head"><div><div class="dpmax-card-title">'+esc(accountName)+'</div><div class="dpmax-card-sub">Date reported: '+esc(reported)+'</div></div></div></article>';
+    const searchText=[accountName,reported,item.provider].join(' ').toLowerCase();
+    return '<article class="dpmax-card" data-search="'+esc(searchText)+'"><div class="dpmax-card-title">'+esc(accountName)+'</div><div class="dpmax-card-sub">Date reported: '+esc(reported)+'</div></article>';
+  }
+  function inquirySections(items){
+    const labels={EFX:'EQUIFAX',EXP:'EXPERIAN',TU:'TRANSUNION'};
+    return ['EFX','EXP','TU'].map(provider=>{
+      const cards=items.filter(item=>String(item.provider||'').toUpperCase()===provider);
+      if(!cards.length)return '';
+      return '<section class="dpmax-inquiry-section"><div class="dpmax-section-heading">'+labels[provider]+'</div>'+cards.map(inquiryCard).join('')+'</section>';
+    }).join('');
   }
   function newHardInquiries(inquiries){
     const history=Array.isArray(report.pullHistroy)?report.pullHistroy:[];
@@ -270,12 +290,12 @@
     const negative=report.finalAccountDetails?.negative||{};
     const positive=report.finalAccountDetails?.positive||{};
     const neg=[...(negative.open||[]),...(negative.closed||[]),...(negative.mixed||[])];
-    const open=[...(positive.open||[]),...(negative.open||[])];
+    const open=[...(positive.open||[]),...(negative.open||[]),...(negative.mixed||[])];
     const seen=new Set();
     const uniqueOpen=open.filter(a=>{
       const id=BUREAUS.map(b=>a.accountNumber?.[b]||'').join('|')+'|'+BUREAUS.map(b=>a.accountName?.[b]||'').join('|');
       if(seen.has(id))return false;seen.add(id);return true;
-    }).filter(a=>BUREAUS.some(b=>String(a.accountOpen?.[b]||a.accountCondition?.[b]||'').toUpperCase()==='OPEN'));
+    }).filter(a=>BUREAUS.some(b=>isEligibleOpenBureau(a,b)));
     return {neg,open:uniqueOpen};
   }
   function render(){
@@ -285,8 +305,8 @@
     const entries={
       negatives:{items:neg.map((a,i)=>accountCard(a,i,'Negative account')),label:'Negative accounts'},
       open:{items:open.map((a,i)=>accountCard(a,i,'Open account')),label:'Open accounts'},
-      inquiries:{items:inquiries.map(inquiryCard),label:'Inquiries'},
-      'new-hard':{items:newHardInquiries(inquiries).map(inquiryCard),label:'New hard inquiries'},
+      inquiries:{items:[inquirySections(inquiries)],label:'Inquiries'},
+      'new-hard':{items:[inquirySections(newHardInquiries(inquiries))],label:'New hard inquiries'},
       'new-negative':{items:[],label:'New negative items'}
     };
     const selected=entries[activeTab]||entries.negatives;
