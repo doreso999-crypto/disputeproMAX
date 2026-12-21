@@ -187,38 +187,6 @@
   panel.querySelector('#dpmax-api-table').addEventListener('click',()=>modal.classList.add('dp-visible'));
   modal.querySelector('#dpmax-api-close').addEventListener('click',()=>modal.classList.remove('dp-visible'));
 
-  function bureauRows(account){
-    return BUREAUS.filter(b=>account.accountName?.[b]||account.accountNumber?.[b]||account.accountStatus?.[b]||account.accountOpen?.[b]).map(b=>{
-      const neg=String(account.isNegative?.[b]||'').toLowerCase()==='negative';
-      const open=account.accountOpen?.[b]||account.accountCondition?.[b]||'—';
-      const parts=[
-        '<span><b>Status:</b> '+esc((account.accountStatus?.[b]||'—').replaceAll('_',' '))+'</span>',
-        '<span><b>Condition:</b> '+esc(open)+'</span>',
-        '<span><b>Balance:</b> '+esc(money(account.balanceAmount?.[b]))+'</span>',
-        '<span><b>Past due:</b> '+esc(money(account.pastDueAmount?.[b]))+'</span>',
-        '<span><b>Opened:</b> '+esc(date(account.dateOpened?.[b]))+'</span>',
-        '<span><b>Reported:</b> '+esc(date(account.reportedDate?.[b]))+'</span>'
-      ];
-      return '<div class="dpmax-bureau-row"><div class="dpmax-bureau-name">'+esc(BUREAU_LABEL[b])+'<div class="dpmax-pill '+(neg?'dpmax-negative':'dpmax-positive')+'">'+(neg?'NEGATIVE':'POSITIVE')+'</div></div><div class="dpmax-bureau-values">'+parts.join('')+'</div></div>';
-    }).join('');
-  }
-  function paymentHistory(account){
-    const sections=[];
-    for(const b of BUREAUS){
-      const years=account.paymentHistory?.[b];
-      if(!Array.isArray(years)||!years.length)continue;
-      const rows=years.map(y=>{
-        const cells=MONTHS.map(m=>{
-          const cell=y[m],kind=String(cell?.monthType||'').toLowerCase();
-          const cls=kind==='negative'?'dp-hist-negative':kind==='positive'?'dp-hist-positive':'';
-          return '<td class="'+cls+'" title="'+esc(cell?.value||'')+'">'+esc(cell?.value||'—').replaceAll('_',' ')+'</td>';
-        }).join('');
-        return '<tr><th>'+esc(y.year)+'</th>'+cells+'</tr>';
-      }).join('');
-      sections.push('<div class="dpmax-section-label">'+esc(BUREAU_LABEL[b])+' payment history</div><div class="dpmax-history-wrap"><table class="dpmax-history"><thead><tr><th>Year</th>'+MONTHS.map(m=>'<th>'+m.slice(0,3).toUpperCase()+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>');
-    }
-    return sections.join('')||'<div class="dpmax-comment">No payment history supplied.</div>';
-  }
   const BUREAU_SHORT={EFX:'EQU',EXP:'EX',TU:'TU'};
   function groupedLines(values){
     const groups=new Map();
@@ -233,43 +201,52 @@
   function groupedText(values){
     return groupedLines(values).map(g=>g.value+(g.bureaus.length===3?'':'('+g.bureaus.map(b=>BUREAU_SHORT[b]).join(' ')+')')).join('\n')||'—';
   }
+  function classifyNegative(account,bureau){
+    const status=String(account.accountStatus?.[bureau]||'').toUpperCase().replaceAll('_',' ');
+    const condition=String(account.accountOpen?.[bureau]||account.accountCondition?.[bureau]||'').toUpperCase();
+    const comments=(account.comments?.[bureau]||[]).map(item=>String(item.description||item.code||'')).join(' ').toUpperCase();
+    const source=[status,comments].join(' ');
+    if(/BANKRUPTCY|BANKRUPT|CHAPTER\\s*\\d/.test(source)){
+      const chapter=source.match(/CHAPTER\\s*(\\d+[A-Z]?)/);
+      const disposition=/DISCHARGED/.test(source)?'Discharged':/DISMISSED/.test(source)?'Dismissed':'';
+      return 'Bankruptcy'+(disposition?' ('+disposition+')':'')+(chapter?' · Chapter '+chapter[1]:'');
+    }
+    if(/REPOSSESSION|REPOSSESSED|VOLUNTARY REPO|INVOLUNTARY REPO/.test(source))return 'Repossession';
+    if(/INCLUDED IN BANKRUPTCY|BANKRUPTCY/.test(source))return 'Included in Bankruptcy';
+    if(/COLLECTION|PLACED FOR COLLECTION/.test(source))return 'Collection';
+    if(/CHARGE.?OFF|CHARGED OFF|CHARGEOFF/.test(source))return 'Charge Off';
+    if(/TRANSFERRED|TRANSFER OF ACCOUNT|SOLD OR TRANSFERRED/.test(source))return 'Transferred';
+    const late=status.startsWith('LATE ')||/LATE|PAST DUE|DELINQUEN|LAST REPORTED DELINQUENCIES|WAS \\d+ DAYS PAST DUE/.test(source);
+    if(late)return condition==='CLOSED'?'Late Payment Closed':'Late Payment Open';
+    return 'Negative Item';
+  }
   function accountCard(account,index,category){
     const name=BUREAUS.map(b=>account.accountName?.[b]).find(Boolean)||'Unnamed account';
     const allBureaus=BUREAUS.filter(b=>account.accountName?.[b]||account.accountNumber?.[b]||account.isNegative?.[b]);
-    const relevantBureaus=category==='Negative account'
-      ? allBureaus.filter(b=>String(account.isNegative?.[b]||'').toLowerCase()==='negative')
-      : allBureaus;
-    const anyNegative=BUREAUS.some(b=>String(account.isNegative?.[b]||'').toLowerCase()==='negative');
+    const negativeBureaus=allBureaus.filter(b=>String(account.isNegative?.[b]||'').toLowerCase()==='negative');
+    const relevantBureaus=category==='Negative account'?negativeBureaus:allBureaus;
     const numberLine=groupedText(relevantBureaus.map(b=>[b,account.accountNumber?.[b]]));
     const balanceLine=groupedText(relevantBureaus.map(b=>[b,primaryMoney(account.balanceAmount?.[b])]).filter(([,v])=>v!=='—'));
     const openedGroups=groupedLines(relevantBureaus.map(b=>[b,date(account.dateOpened?.[b])]).filter(([,v])=>v!=='—'));
-    const openedLine=openedGroups.map(g=>g.value+(g.bureaus.length===3?'':'('+g.bureaus.map(b=>BUREAU_SHORT[b]).join(' ')+')')).join(' / ')||'—';
-    const statusGroups=new Map();
-    for(const b of relevantBureaus){
-      const status=String(account.accountStatus?.[b]||'').toUpperCase();
-      const condition=String(account.accountOpen?.[b]||account.accountCondition?.[b]||'').toUpperCase();
-      const commentsForBureau=(account.comments?.[b]||[]).map(c=>String(c.description||c.code||'')).join(' ').toLowerCase();
-      const isLate=status.startsWith('LATE_')||/late|past due|delinquen/.test(commentsForBureau);
-      const kind=/COLLECTION/.test(status)?'COLLECTION':/CHARGE.?OFF/.test(status)?'CHARGE-OFF':isLate?'LP':'';
-      const label=[condition==='CLOSED'?'CLOSED':condition==='OPEN'?'OPEN':condition,kind].filter(Boolean).join(' ')||'—';
-      if(!statusGroups.has(label))statusGroups.set(label,[]);
-      statusGroups.get(label).push(b);
+    const openedLine=openedGroups.map(g=>g.value+(g.bureaus.length===3?'':' ('+g.bureaus.map(b=>BUREAU_SHORT[b]).join(' - ')+')')).join(' / ')||'—';
+    const typeGroups=new Map();
+    for(const bureau of relevantBureaus){
+      if(category==='Negative account'&&!negativeBureaus.includes(bureau))continue;
+      const type=category==='Negative account'?classifyNegative(account,bureau):'';
+      const key=type;
+      if(!typeGroups.has(key))typeGroups.set(key,[]);
+      typeGroups.get(key).push(bureau);
     }
-    const statusLine=[...statusGroups.entries()].map(([label,bs])=>(bs.length===3?'':bs.map(b=>BUREAU_SHORT[b]).join(' - ')+' - ')+label).join(' · ')||'—';
-    const comments=BUREAUS.flatMap(b=>(Array.isArray(account.comments?.[b])?account.comments[b]:[]).map(c=>({bureau:BUREAU_LABEL[b],description:c.description||c.code||''}))).filter(c=>c.description);
-    const details=[
-      field('Account type',BUREAUS.map(b=>account.accountType?.[b]).find(Boolean)||'—'),
-      field('High credit',money(BUREAUS.map(b=>account.highCreditAmount?.[b]).find(Boolean))),
-      field('Credit limit',money(BUREAUS.map(b=>account.creditLimitAmount?.[b]).find(Boolean))),
-      field('Last payment',date(BUREAUS.map(b=>account.lastPaymentDate?.[b]).find(Boolean))),
-      field('Last activity',date(BUREAUS.map(b=>account.lastActivityDate?.[b]).find(Boolean))),
-      field('First delinquency',date(BUREAUS.map(b=>account.firstDelinquencyDate?.[b]).find(Boolean))),
-      field('Date closed',date(BUREAUS.map(b=>account.dateClosed?.[b]).find(v=>v&&typeof v==='number'))),
-      field('Account category',category)
-    ].join('');
-    const commentsHtml=comments.length?comments.map(c=>'<div class="dpmax-comment"><b>'+esc(c.bureau)+':</b> '+esc(c.description)+'</div>').join(''):'<div class="dpmax-comment">No comments supplied.</div>';
-    const searchText=[name,numberLine,balanceLine,openedLine,statusLine,...allBureaus.map(b=>BUREAU_LABEL[b]),...comments.map(c=>c.description)].join(' ').toLowerCase();
-    return '<article class="dpmax-card dpmax-account-card" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened"><span>Date opened:</span> '+esc(openedLine)+'</div><div class="dpmax-primary-line dpmax-account-status">'+esc(statusLine)+'</div></div><details class="dpmax-details"><summary>Account details, comments and payment history</summary><div class="dpmax-details-content"><div class="dpmax-bureau-list">'+bureauRows(account)+'</div><div class="dpmax-fields">'+details+'</div><div class="dpmax-section-label">Reported comments</div>'+commentsHtml+'<div class="dpmax-section-label">Payment history</div>'+paymentHistory(account)+'</div></details></article>';
+    const bureauCount=category==='Negative account'
+      ? (negativeBureaus.length===3?'3BR':negativeBureaus.map(b=>BUREAU_SHORT[b]).join(' - '))
+      : '';
+    const typeLine=category==='Negative account'
+      ? [...typeGroups.entries()].map(([type,bs])=>(bs.length===3?'3BR':bs.map(b=>BUREAU_SHORT[b]).join(' - '))+' - '+type).join(' · ')
+      : '';
+    const comments=BUREAUS.flatMap(b=>(Array.isArray(account.comments?.[b])?account.comments[b]:[]).map(item=>item.description||item.code||'')).filter(Boolean);
+    const searchText=[name,numberLine,balanceLine,openedLine,bureauCount,typeLine,...allBureaus.map(b=>BUREAU_LABEL[b]),...comments].join(' ').toLowerCase();
+    const classification=category==='Negative account'?typeLine:'';
+    return '<article class="dpmax-card dpmax-account-card" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened"><span>Date opened:</span> '+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status">'+esc(classification)+'</div>':'')+'</div></article>';
   }
   function inquiryCard(item,index){
     const contact=item.contactInformation||{};
