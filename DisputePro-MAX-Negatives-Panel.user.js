@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.114
+// @version      1.9.115
 // @description  Displays authenticated MyFreeScoreNow and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -28,6 +28,11 @@
     return url.includes('api.myfreescorenow.com') && url.includes('/api/member/equifax/credit-report');
   };
   const valid = data => !!data?.finalAccountDetails && Array.isArray(data.allInquiries);
+  const withConsumerName = data => {
+    const primary = data?.BorrowerName?.Primary || data?.borrowerName?.Primary || {};
+    const name = [primary.EFX, primary.EXP, primary.TU].find(value => typeof value === 'string' && value.trim());
+    return name ? { ...data, consumerName: name.trim() } : data;
+  };
   const install = onReport => {
     if (!HOST || typeof onReport !== 'function' || window.__SANA_MFSN_CAPTURE_INSTALLED__) return;
     window.__SANA_MFSN_CAPTURE_INSTALLED__ = true;
@@ -36,7 +41,7 @@
       const url = args[0]?.url || args[0] || '';
       return originalFetch.apply(this, args).then(response => {
         if (isReportUrl(url) && response.ok) {
-          try { response.clone().json().then(parsed => { const data = parsed?.data || parsed; if (valid(data)) onReport(data); }).catch(() => {}); } catch (_) {}
+          try { response.clone().json().then(parsed => { const data = parsed?.data || parsed; if (valid(data)) onReport(withConsumerName(data)); }).catch(() => {}); } catch (_) {}
         }
         return response;
       });
@@ -52,7 +57,7 @@
           try {
             const payload = this.responseType === 'json' ? this.response : JSON.parse(this.responseText);
             const data = payload?.data || payload;
-            if (valid(data)) onReport(data);
+            if (valid(data)) onReport(withConsumerName(data));
           } catch (_) {}
         }
       });
@@ -61,7 +66,6 @@
   };
   window.SanaAccurateMFSNAdapter = { install, valid };
 })();
-
 /* Sana Accurate — IdentityIQ adapter
  * Captures the live JSONP report callback on member.identityiq.com.
  * Does not use sample report values, pdt IDs, cookies, or session tokens.
@@ -99,21 +103,14 @@
       const node = stack.pop();
       if (!node || typeof node !== 'object' || seen.has(node)) continue;
       seen.add(node);
-      for (const key of ['personalInfo','personalInformation','consumer','borrower','Borrower']) {
-        const value = node[key];
-        if (value && typeof value === 'object') {
-          const full = text(value.fullName ?? value.FullName ?? value.consumerName ?? value.ConsumerName);
-          if (full) return full;
-          const first = text(value.firstName ?? value.FirstName ?? value['@firstName']);
-          const middle = text(value.middleName ?? value.MiddleName ?? value['@middleName']);
-          const last = text(value.lastName ?? value.LastName ?? value['@lastName']);
-          if (first && last) return [first,middle,last].filter(Boolean).join(' ');
-          stack.push(value);
-        }
+      const name = node.Name, type = node.NameType;
+      if (name && typeof name === 'object' && (!type || /PRIMARY/i.test(text(type['@description'] || type['@abbreviation'] || type['@symbol'])))) {
+        const first = text(name['@first'] || name.First);
+        const middle = text(name['@middle'] || name.Middle);
+        const last = text(name['@last'] || name.Last);
+        if (first && last) return [first,middle,last].filter(Boolean).join(' ');
       }
-      for (const [key,value] of Object.entries(node)) {
-        if (!['personalInfo','personalInformation','consumer','borrower','Borrower'].includes(key) && value && typeof value === 'object') stack.push(value);
-      }
+      for (const value of Object.values(node)) if (value && typeof value === 'object') stack.push(value);
     }
     return '';
   };
@@ -482,7 +479,7 @@
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.114</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.115</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
