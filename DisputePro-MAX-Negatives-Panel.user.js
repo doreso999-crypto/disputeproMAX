@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.132
+// @version      1.9.133
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -401,17 +401,39 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const negativeOpen = negative.filter(a => Object.values(a.accountOpen).includes('OPEN'));
     const negativeClosed = negative.filter(a => Object.values(a.accountOpen).includes('CLOSED'));
     const negativeMixed = negative.filter(a => Object.values(a.accountOpen).includes('OPEN') && Object.values(a.accountOpen).includes('CLOSED'));
+    const inquiryPartitions = reports.flatMap(report => {
+      const value = report?.InquiryPartition;
+      return Array.isArray(value) ? value : value ? [value] : [];
+    });
+    const inquiries = inquiryPartitions.flatMap(partition => {
+      const value = partition?.Inquiry;
+      return (Array.isArray(value) ? value : value ? [value] : []).filter(Boolean).map(item => {
+        const sourceBureau = item?.Source?.Bureau || {};
+        const rawBureau = text(item?.['@bureau'] || sourceBureau['@symbol'] || sourceBureau['@description'] || sourceBureau['@abbreviation']).toUpperCase();
+        const provider = BUREAU[rawBureau] || BUREAU[rawBureau.slice(0, 3)] || '';
+        const inquiryType = text(item?.['@inquiryType']);
+        return {
+          provider,
+          reportedDate: text(item?.['@inquiryDate']) || text(item?.Source?.InquiryDate?.$),
+          type: /HARD|^I$/i.test(inquiryType) ? 'HARD' : inquiryType,
+          contactInformation: { contactName: text(item?.['@subscriberName']) || 'Unknown inquiry' },
+          bureauName: text(item?.['@bureau']) || text(sourceBureau['@description']),
+          subscriberNumber: text(item?.['@subscriberNumber']),
+          industry: text(item?.IndustryCode?.['@description'] || item?.IndustryCode?.['@abbreviation'])
+        };
+      });
+    }).filter(item => item.provider && item.reportedDate);
     const reportHistory = readReportHistory();
     return {
       finalAccountDetails: {
         negative: { open: negativeOpen.filter(a => !negativeMixed.includes(a)), closed: negativeClosed.filter(a => !negativeMixed.includes(a)), mixed: negativeMixed },
         positive: { open: positiveOpen }
       },
-      allInquiries: [],
+      allInquiries: inquiries,
       consumerName: extractConsumerName(root),
       pullHistroy: reportHistory,
-      idiqMetadata: { source: 'IdentityIQ', inquiryDetailsAvailable: false, publicRecordsAvailable: false,
-        captureDiagnostics: { componentCount: components.length, reportComponentCount: reports.length, partitionCount: partitions.length,
+      idiqMetadata: { source: 'IdentityIQ', inquiryDetailsAvailable: inquiries.length > 0, publicRecordsAvailable: false,
+        captureDiagnostics: { componentCount: components.length, reportComponentCount: reports.length, partitionCount: partitions.length, inquiryPartitionCount: inquiryPartitions.length, inquiryCount: inquiries.length,
           rawTradeCount, normalizedAccountGroups: accounts.length, negativeAccountGroups: negative.length,
           reportHistoryCount: reportHistory.length, hasPreviousReport: reportHistory.length > 1,
           negativeBureauRows: negative.reduce((sum, account) => sum + Object.values(account.isNegative).filter(value => value === 'negative').length, 0) } }
