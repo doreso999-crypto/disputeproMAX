@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.121
+// @version      1.9.122
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -671,7 +671,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.121</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.122</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -712,7 +712,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const summary=panel.querySelector('#dpmax-summary');
   const search=panel.querySelector('#dpmax-search');
   const tabs=[...panel.querySelectorAll('.dpmax-tab')];
-  let report=null,activeTab='negatives',pageOverflow='',inertState=[],inquiryDateText='';
+  let report=null,activeSnapshotAt=0,activeTab='negatives',pageOverflow='',inertState=[],inquiryDateText='';
   function setOpen(open){
     panel.classList.toggle('dp-open',open);backdrop.classList.toggle('dp-visible',open);
     if(open){
@@ -991,6 +991,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   function applySnapshot(snapshot){
     const data=snapshot?.data;
     if(!data?.finalAccountDetails||!Array.isArray(data.allInquiries))return false;
+    const capturedAt=Number(snapshot.capturedAt)||0;
+    if(capturedAt&&capturedAt<activeSnapshotAt)return false;
+    activeSnapshotAt=Math.max(activeSnapshotAt,capturedAt);
     report=data;
     render();
     const source=snapshot.source==='idiq'?'IdentityIQ':snapshot.source==='smartcredit'?'SmartCredit':'MyFreeScoreNow';
