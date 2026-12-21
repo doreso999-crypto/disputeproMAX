@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.124
+// @version      1.9.125
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -701,7 +701,6 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     <nav id="dpmax-tabs" role="tablist" aria-label="Data categories">
       <button class="dpmax-tab dp-active" data-tab="negatives" role="tab" aria-selected="true">Negative Accounts</button>
       <button class="dpmax-tab" data-tab="open-accounts" role="tab" aria-selected="false">Open Accounts</button>
-      <button class="dpmax-tab" data-tab="negative-items" role="tab" aria-selected="false">Negative Items</button>
       <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
       <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
           </nav>
