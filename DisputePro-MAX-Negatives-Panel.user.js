@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.125
+// @version      1.9.126
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -805,7 +805,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       ? bureauList(negativeBureaus)
       : '';
     const typeLine=category==='Negative account'
-      ? [...typeGroups.entries()].map(([type,bs])=>bureauList(bs)+' - '+type).join(' · ')
+      ? [...typeGroups.entries()].map(([type,bs])=>bureauList(bs)+' - '+type).join('\\n')
       : '';
     const comments=BUREAUS.flatMap(b=>(Array.isArray(account.comments?.[b])?account.comments[b]:[]).map(item=>item.description||item.code||'')).filter(Boolean);
     const searchText=[name,numberLine,balanceLine,openedLine,bureauCount,typeLine,...allBureaus.map(b=>BUREAU_LABEL[b]),...comments].join(' ').toLowerCase();
