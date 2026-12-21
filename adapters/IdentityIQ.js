@@ -49,12 +49,30 @@
         const openClosed = text(trade?.OpenClosed);
         const granted = trade?.GrantedTrade || {};
         const worstPayStatus = text(granted.WorstPayStatus);
-        const monthlyStatuses = granted.PayStatusHistory?.MonthlyPayStatus;
+        const paymentHistory = granted.PayStatusHistory || {};
+        const monthlyStatuses = paymentHistory.MonthlyPayStatus;
         const history = Array.isArray(monthlyStatuses) ? monthlyStatuses : monthlyStatuses ? [monthlyStatuses] : [];
         const lateCounts = ['@late30Count', '@late60Count', '@late90Count'].map(key => Number(granted[key] || 0));
         const hasLateCount = lateCounts.some(count => Number.isFinite(count) && count > 0);
         const lateCodeLabels = { '1': '30 days', '2': '60 days', '3': '90 days', '4': '120 days', '5': '150 days', '6': '180 days', '7': '210 days', '8': '240 days', '9': 'Collection/charge-off' };
-        const lateHistory = history.map(item => ({ date: text(item && item['@date']), code: text(item && item['@status']).trim() })).filter(item => Object.prototype.hasOwnProperty.call(lateCodeLabels, item.code));
+        let lateHistory = history.map(item => ({ date: text(item && item['@date']), code: text(item && item['@status']).trim() })).filter(item => Object.prototype.hasOwnProperty.call(lateCodeLabels, item.code));
+        // Some IdentityIQ responses include only the compact PayStatusHistory.@status
+        // string instead of MonthlyPayStatus entries. Preserve those delinquencies too.
+        const compactHistory = text(paymentHistory['@status']).replace(/\\s+/g, '');
+        if (!lateHistory.length && compactHistory) {
+          const startDate = text(paymentHistory['@startDate']);
+          const start = /^\\d{4}-\\d{2}-\\d{2}$/.test(startDate) ? new Date(startDate + 'T12:00:00Z') : null;
+          lateHistory = [...compactHistory].map((code, index) => {
+            if (!Object.prototype.hasOwnProperty.call(lateCodeLabels, code)) return null;
+            let date = '';
+            if (start && !Number.isNaN(start.getTime())) {
+              const d = new Date(start);
+              d.setUTCMonth(d.getUTCMonth() - index);
+              date = d.toISOString().slice(0, 10);
+            }
+            return { date, code };
+          }).filter(Boolean);
+        }
         const remarksRaw = trade && trade.Remark != null ? (Array.isArray(trade.Remark) ? trade.Remark : [trade.Remark]) : [];
         const remarks = remarksRaw.map(item => { const code = item && (item.RemarkCode || item.remarkCode) || item; return text(code && (code['@description'] || code['@abbreviation'] || code['@code']) || item && (item['@customRemark'] || item['@description'] || item['$'])); }).filter(Boolean);
         const statusSource = [payStatus, condition, worstPayStatus, ...remarks].join(' ').toUpperCase();
