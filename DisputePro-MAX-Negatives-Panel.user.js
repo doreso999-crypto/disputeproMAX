@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.108
+// @version      1.9.109
 // @description  Displays authenticated MyFreeScoreNow and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -425,7 +425,7 @@
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.108</span></strong>
+      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.109</span></strong>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -442,15 +442,13 @@
     <div id="dpmax-tools"><input id="dpmax-search" type="search" placeholder="Search names, accounts, bureaus…" aria-label="Search current view"><button id="dpmax-copy-table" type="button">Copy</button><button id="dpmax-api-table" type="button">Full Table View</button></div>
     <div id="dpmax-counts">
       <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-negative-count">—</span><span class="dpmax-count-label">Negative Accounts</span></div>
-      <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-negative-item-count">—</span><span class="dpmax-count-label">Negative Items</span></div>
-      <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-inquiry-count">—</span><span class="dpmax-count-label">Inquiries</span></div>
+      <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-new-hard-count">—</span><span class="dpmax-count-label">New Hard Inquiries</span></div>
       <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-bankruptcy-count">—</span><span class="dpmax-count-label">Bankruptcy</span></div>
     </div>
     <nav id="dpmax-tabs" role="tablist" aria-label="Data categories">
       <button class="dpmax-tab dp-active" data-tab="negatives" role="tab" aria-selected="true">Negative Accounts</button>
       <button class="dpmax-tab" data-tab="open-accounts" role="tab" aria-selected="false">Open Accounts</button>
-      <button class="dpmax-tab" data-tab="negative-items" role="tab" aria-selected="false">Negative Items</button>
-      <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
+      <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
           </nav>
     <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
     <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
@@ -559,9 +557,17 @@
     const classification=category==='Negative account'?typeLine:'';
     return '<article class="dpmax-card dpmax-account-card" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened"><span>Date opened:</span> '+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status">'+esc(classification)+'</div>':'')+'</div></article>';
   }
+  function inquiryTimestamp(value){
+    if(value===null||value===undefined||value==='')return NaN;
+    if(typeof value==='number'||(typeof value==='string'&&/^\\d+(?:\\.\\d+)?$/.test(value.trim()))){
+      const n=Number(value);return Number.isFinite(n)?(n>0&&n<100000000000?n*1000:n):NaN;
+    }
+    const parsed=Date.parse(String(value).trim().replace(' ','T'));
+    return Number.isFinite(parsed)?parsed:NaN;
+  }
   function inquiryDateMDY(value){
-    const n=Number(value),d=new Date(Number.isFinite(n)?n:value);
-    if(Number.isNaN(d.getTime()))return '—';
+    const stamp=inquiryTimestamp(value),d=new Date(stamp);
+    if(!Number.isFinite(stamp)||Number.isNaN(d.getTime()))return '—';
     return String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+'/'+d.getFullYear();
   }
   function normalizeInquiryName(value){
@@ -589,7 +595,7 @@
   function filteredInquiries(items){
     if(!inquiryDateText)return items;
     const cutoff=parseInquiryCutoff(inquiryDateText);
-    return cutoff===null?items:items.filter(item=>Number(item.reportedDate)<=cutoff);
+    return cutoff===null?items:items.filter(item=>inquiryTimestamp(item.reportedDate)<=cutoff);
   }
   function inquiryControls(){
     const invalid=!!inquiryDateText&&parseInquiryCutoff(inquiryDateText)===null;
@@ -614,12 +620,15 @@
   }
   function newHardInquiries(inquiries){
     const history=Array.isArray(report.pullHistroy)?report.pullHistroy:[];
-    const previous=history[1];
-    if(!previous?.report_generate_date)return [];
-    const cutoff=new Date(String(previous.report_generate_date).replace(' ','T')).getTime();
-    if(!Number.isFinite(cutoff))return [];
-    return inquiries.filter(item=>String(item.type||'').toUpperCase()==='HARD'&&Number(item.reportedDate)>cutoff)
-      .sort((a,b)=>Number(b.reportedDate)-Number(a.reportedDate));
+    const current=history[0],previous=history[1];
+    if(!current?.report_generate_date||!previous?.report_generate_date)return [];
+    const currentDate=inquiryTimestamp(current.report_generate_date);
+    const previousDate=inquiryTimestamp(previous.report_generate_date);
+    if(!Number.isFinite(currentDate)||!Number.isFinite(previousDate)||currentDate<=previousDate)return [];
+    return inquiries.filter(item=>{
+      const reported=inquiryTimestamp(item.reportedDate);
+      return String(item.type||'').toUpperCase()==='HARD'&&Number.isFinite(reported)&&reported>previousDate&&reported<=currentDate;
+    }).sort((a,b)=>inquiryTimestamp(b.reportedDate)-inquiryTimestamp(a.reportedDate));
   }
   function allAccounts(){
     const negative=report.finalAccountDetails?.negative||{};
@@ -663,23 +672,22 @@
   function render(){
     if(!report)return;
     const {neg,open}=allAccounts(),inquiries=Array.isArray(report.allInquiries)?report.allInquiries:[];
+    const newHard=newHardInquiries(inquiries);
     const itemRows=negativeBureauRows(neg),bankruptcyRows=itemRows.filter(row=>/^Bankruptcy|^Included in Bankruptcy/i.test(row.classification));
     const entries={
       negatives:{items:neg.map((a,i)=>accountCard(a,i,'Negative account')),label:'Negative accounts'},
       'open-accounts':{items:open.map((a,i)=>accountCard(a,i,'Open account')),label:'Open accounts'},
-      'negative-items':{items:itemRows.map(negativeItemCard),label:'Negative items'},
-      inquiries:{items:inquiries.length?[inquirySections(inquiries,open)]:[report.idiqMetadata?'<div class="dpmax-empty">Individual inquiry records are not included in this IdentityIQ report response.</div>':'<div class="dpmax-empty">No inquiry records were found in this report.</div>'],label:'Inquiries'},
+      'new-hard':{items:newHard.length?[inquirySections(newHard,open)]:[report.idiqMetadata?'<div class="dpmax-empty">IdentityIQ response does not include individual inquiry records or report-generation history, so new hard inquiries cannot be compared.</div>':(Array.isArray(report.pullHistroy)&&report.pullHistroy.length>1?'<div class="dpmax-empty">No new hard inquiries were found between the previous and current reports.</div>':'<div class="dpmax-empty">Two report dates are required to identify new hard inquiries.</div>')],label:'New hard inquiries'},
       bankruptcy:{items:bankruptcyRows.map(negativeItemCard),label:'Bankruptcy'}
     };
     const selected=entries[activeTab]||entries.negatives,query=search.value.trim().toLowerCase();
     list.innerHTML=selected.items.join('')||'<div class="dpmax-empty">'+(activeTab==='bankruptcy'?'No bankruptcy-related records were found in the negative account data.':activeTab==='open-accounts'?'No open accounts were found in the report.':'No records found in this category.')+'</div>';
     if(query)list.querySelectorAll('.dpmax-card').forEach(card=>{card.hidden=!card.dataset.search.includes(query);});
     const shown=[...list.querySelectorAll('.dpmax-card')].filter(card=>!card.hidden).length;
-    const invalidDate=!!inquiryDateText&&parseInquiryCutoff(inquiryDateText)===null&&activeTab==='inquiries';
+    const invalidDate=!!inquiryDateText&&parseInquiryCutoff(inquiryDateText)===null&&activeTab==='new-hard';
     summary.textContent=selected.label+' · '+shown+' shown'+(query?' · search filtered':'')+(inquiryDateText&&!invalidDate?' · cutoff '+inquiryDateText:'')+(invalidDate?' · enter a valid MM/DD/YYYY date':'')+' · Report '+date(report.ReportDate);
     panel.querySelector('#dpmax-negative-count').textContent=neg.length;
-    panel.querySelector('#dpmax-negative-item-count').textContent=itemRows.length;
-    panel.querySelector('#dpmax-inquiry-count').textContent=inquiries.length;
+    panel.querySelector('#dpmax-new-hard-count').textContent=newHard.length;
     panel.querySelector('#dpmax-bankruptcy-count').textContent=bankruptcyRows.length;
   }
   tabs.forEach(tab=>tab.addEventListener('click',()=>{
@@ -709,7 +717,7 @@
     render();
   });
   panel.querySelector('#dpmax-copy-table').addEventListener('click',async()=>{
-    const inquiryMode=activeTab==='inquiries'||activeTab==='new-hard';
+    const inquiryMode=activeTab==='new-hard';
     const cards=[...list.querySelectorAll('.dpmax-card')].filter(card=>!card.hidden&&(!inquiryMode||card.dataset.connected==='false'));
     const text=inquiryMode?cards.map(card=>card.dataset.copyName+'\n'+card.dataset.copyDate).join('\n\n'):cards.map(card=>card.innerText).join('\n\n');
     if(!text){summary.textContent='No visible records to copy.';return;}
