@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DisputePro MAX — Negatives Panel
 // @namespace    doreso999-crypto
-// @version      1.9.88
+// @version      1.9.89
 // @description  Existing DisputeProMAX interface powered exclusively by MyFreeScoreNow report data.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
@@ -2515,9 +2515,11 @@ const IS_MFSN_HOST=location.hostname==='myfreescorenow.com'||location.hostname.e
             type: negativeType(account, [entry])
         }));
         const uniqueTypes = [...new Set(bureauTypes.map(entry => entry.type))];
+        const displayType = type => type === 'LP Open' ? 'Late Payment Open'
+            : type === 'LP Closed' ? 'Late Payment Closed' : type;
         const typeLabel = uniqueTypes.length <= 1
-            ? bureauLabel + ' - ' + (uniqueTypes[0] || 'Negative Item')
-            : bureauTypes.map(entry => entry.code + ' - ' + entry.type).join(' / ');
+            ? bureauLabel + ' - ' + displayType(uniqueTypes[0] || 'Negative Item')
+            : bureauTypes.map(entry => entry.code + ' - ' + displayType(entry.type)).join(' / ');
         const name = account.name || displayEntries.find(entry => entry.data.accountName)?.data.accountName || 'Unnamed creditor';
 
         const sections = [
