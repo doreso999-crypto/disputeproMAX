@@ -1,14 +1,14 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.99
+// @version      1.9.100
 // @description  Displays authenticated MyFreeScoreNow and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
 // @match        https://*.identityiq.com/*
 // @match        https://identityiq.com/*
-// @require      https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/adapters/MyFreeScoreNow.js
-// @require      https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/adapters/IdentityIQ.js
+// @require      https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/adapters/MyFreeScoreNow.js?v=1.9.100
+// @require      https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/adapters/IdentityIQ.js?v=1.9.100
 // @run-at       document-start
 // @inject-into  page
 // @grant        GM_getValue
@@ -178,7 +178,7 @@
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.99</span></strong>
+      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.100</span></strong>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
