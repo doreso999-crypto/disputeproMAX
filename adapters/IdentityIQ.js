@@ -23,11 +23,12 @@
     }
     const components = root?.BundleComponents?.BundleComponent;
     if (!Array.isArray(components)) return null;
-    const merged = components.find(item => item?.TrueLinkCreditReportType)?.TrueLinkCreditReportType;
-    if (!merged || !Array.isArray(merged.TradeLinePartition)) return null;
+    const reports = components.map(item => item?.TrueLinkCreditReportType).filter(Boolean);
+    const partitions = reports.flatMap(report => Array.isArray(report.TradeLinePartition) ? report.TradeLinePartition : []);
+    if (!partitions.length) return null;
 
     const grouped = new Map();
-    for (const partition of merged.TradeLinePartition) {
+    for (const partition of partitions) {
       const partitionBureau = text(partition?.['@bureau'] || partition?.Bureau);
       const trades = Array.isArray(partition?.Tradeline) ? partition.Tradeline : partition?.Tradeline ? [partition.Tradeline] : [];
       for (const trade of trades) {
