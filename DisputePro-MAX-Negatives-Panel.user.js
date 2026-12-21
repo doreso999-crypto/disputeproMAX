@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.128
+// @version      1.9.129
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -889,6 +889,11 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const negative=report.finalAccountDetails?.negative||{};
     const positive=report.finalAccountDetails?.positive||{};
     const neg=[...(negative.open||[]),...(negative.closed||[]),...(negative.mixed||[])];
+    const hasBankruptcyNegative=account=>BUREAUS.some(b=>{
+      if(String(account.isNegative?.[b]||'').toLowerCase()!=='negative')return false;
+      return /^(?:Bankruptcy|Included in Bankruptcy)/i.test(classifyNegative(account,b));
+    });
+    neg.sort((a,b)=>Number(hasBankruptcyNegative(b))-Number(hasBankruptcyNegative(a)));
     const open=[...(positive.open||[]),...(negative.open||[]),...(negative.mixed||[])];
     const seen=new Set();
     const uniqueOpen=open.filter(a=>{
