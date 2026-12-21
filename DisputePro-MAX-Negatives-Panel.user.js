@@ -1,15 +1,17 @@
 // ==UserScript==
 // @name         Sana Accurate — MFSN Data Panel
 // @namespace    doreso999-crypto
-// @version      1.9.93
-// @description  Displays negative accounts, open accounts, and inquiries from justDATA/MFSNJSON.
+// @version      1.9.94
+// @description  Displays the authenticated MyFreeScoreNow credit report for the active account.
 // @match        https://*.disputepro.net/*
 // @match        https://disputepro.net/*
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
-// @run-at       document-idle
-// @grant        GM_xmlhttpRequest
-// @connect      raw.githubusercontent.com
+// @run-at       document-start
+// @inject-into  page
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_addValueChangeListener
 // ==/UserScript==
 
 (() => {
@@ -17,7 +19,27 @@
   if (window.__DP_MAX_MFSN_PANEL__) return;
   window.__DP_MAX_MFSN_PANEL__ = true;
 
-  const DATA_URL='https://raw.githubusercontent.com/doreso999-crypto/justDATA/main/MFSNJSON';
+  const IS_MFSN_HOST=location.hostname==='myfreescorenow.com'||location.hostname.endsWith('.myfreescorenow.com');
+  const BRIDGE_KEY='sana_accurate_mfsn_report_v1';
+  const reportSubscribers=new Set();
+  function isMfsnReportUrl(value){const url=String(value||'');return url.includes('api.myfreescorenow.com')&&url.includes('/api/member/equifax/credit-report');}
+  function saveMfsnResponse(payload,requestId){
+    try{const parsed=typeof payload==='string'?JSON.parse(payload):payload;if(!parsed||parsed.success===false)return;
+      const data=parsed.data||parsed;if(!data.finalAccountDetails||!Array.isArray(data.allInquiries))return;
+      const snapshot={data,capturedAt:Date.now(),requestId:requestId||null};
+      try{Promise.resolve(GM_setValue(BRIDGE_KEY,snapshot)).catch(()=>{});}catch(_){}
+      reportSubscribers.forEach(fn=>{try{fn(snapshot);}catch(_){}});
+    }catch(_){}
+  }
+  if(IS_MFSN_HOST){
+    const originalFetch=window.fetch;
+    if(typeof originalFetch==='function')window.fetch=function(...args){const url=args[0]?.url||args[0]||'';return originalFetch.apply(this,args).then(response=>{
+      if(isMfsnReportUrl(url)&&response.ok){let id=null;try{id=JSON.parse(args[1]?.body||'{}').id||null;}catch(_){}try{response.clone().text().then(body=>saveMfsnResponse(body,id)).catch(()=>{});}catch(_){}}return response;});};
+    const originalXhrOpen=XMLHttpRequest.prototype.open,originalXhrSend=XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open=function(method,url,...rest){this.__sanaMfsnUrl=String(url||'');return originalXhrOpen.call(this,method,url,...rest);};
+    XMLHttpRequest.prototype.send=function(body){if(isMfsnReportUrl(this.__sanaMfsnUrl)){let id=null;try{id=JSON.parse(body||'{}').id||null;}catch(_){}this.addEventListener('load',()=>{if(this.status>=200&&this.status<300){const payload=this.responseType==='json'?this.response:this.responseText;if(payload)saveMfsnResponse(payload,id);}});}return originalXhrSend.call(this,body);};
+  }
+  function boot(){
   const BUREAUS=['EFX','EXP','TU'];
   const BUREAU_LABEL={EFX:'Equifax',EXP:'Experian',TU:'TransUnion'};
   const MONTHS=['january','february','march','april','may','june','july','august','september','october','november','december'];
@@ -158,7 +180,7 @@
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <strong><span class="dpmax-brand-mark">D</span><span class="dpmax-brand-name">Sana <span>Accurate</span></span><span class="dpmax-version">v1.9.93</span></strong>
+      <strong><span class="dpmax-brand-mark">D</span><span class="dpmax-brand-name">Sana <span>Accurate</span></span><span class="dpmax-version">v1.9.94</span></strong>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -447,22 +469,15 @@
   }));
   document.addEventListener('pointerdown',event=>{if(popover.classList.contains('dp-visible')&&!popover.contains(event.target)&&!settings.contains(event.target)){popover.classList.remove('dp-visible');settings.setAttribute('aria-expanded','false');}});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(modal.classList.contains('dp-visible'))modal.classList.remove('dp-visible');else if(panel.classList.contains('dp-open'))setOpen(false);}});
+  function applySnapshot(snapshot){const data=snapshot?.data;if(!data?.finalAccountDetails||!Array.isArray(data.allInquiries))return false;report=data;render();summary.textContent='MyFreeScoreNow · '+(snapshot.capturedAt?new Date(snapshot.capturedAt).toLocaleString():'Current report');return true;}
   function loadData(){
-    summary.textContent='Loading MFSNJSON from justDATA…';
-    GM_xmlhttpRequest({
-      method:'GET',url:DATA_URL,timeout:30000,
-      onload:response=>{
-        if(response.status<200||response.status>=300){list.innerHTML='<div class="dpmax-empty">Could not load MFSNJSON (HTTP '+response.status+').</div>';summary.textContent='Data source request failed.';return;}
-        try{
-          const parsed=JSON.parse(response.responseText);
-          const data=parsed.data||parsed;
-          if(!data.finalAccountDetails||!Array.isArray(data.allInquiries))throw new Error('Unexpected MFSNJSON structure');
-          report=data;render();
-        }catch(error){list.innerHTML='<div class="dpmax-empty">MFSNJSON could not be parsed: '+esc(error.message)+'</div>';summary.textContent='Data format error.';}
-      },
-      onerror:()=>{list.innerHTML='<div class="dpmax-empty">Could not connect to raw.githubusercontent.com.</div>';summary.textContent='Data source connection failed.';},
-      ontimeout:()=>{list.innerHTML='<div class="dpmax-empty">MFSNJSON request timed out.</div>';summary.textContent='Data source timed out.';}
-    });
+    summary.textContent=IS_MFSN_HOST?'Waiting for your MyFreeScoreNow report…':'Loading your saved MyFreeScoreNow report…';
+    if(typeof GM_getValue!=='function'){list.innerHTML='<div class="dpmax-empty">Userscript storage is unavailable. Enable Tampermonkey storage permissions.</div>';return;}
+    Promise.resolve(GM_getValue(BRIDGE_KEY,null)).then(snapshot=>{if(snapshot)applySnapshot(snapshot);else if(!IS_MFSN_HOST){list.innerHTML='<div class="dpmax-empty">No MFSN report captured yet. Open your credit report on MyFreeScoreNow and wait for it to load, then return here.</div>';summary.textContent='Waiting for your MFSN report.';}}).catch(()=>{list.innerHTML='<div class="dpmax-empty">Could not read the saved MFSN report.</div>';});
+    reportSubscribers.add(applySnapshot);
+    if(typeof GM_addValueChangeListener==='function')GM_addValueChangeListener(BRIDGE_KEY,(_key,_oldValue,newValue)=>{if(newValue)applySnapshot(newValue);});
   }
   loadData();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
