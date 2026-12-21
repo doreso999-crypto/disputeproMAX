@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.102
+// @version      1.9.103
 // @description  Displays authenticated MyFreeScoreNow and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -12,6 +12,7 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_addValueChangeListener
+// @grant        unsafeWindow
 // ==/UserScript==
 
 /* Bundled adapters: inline execution avoids external @require loading failures. */
@@ -67,7 +68,8 @@
  */
 (() => {
   'use strict';
-  const HOST = location.hostname === 'identityiq.com' || location.hostname.endsWith('.identityiq.com');
+  const PAGE = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+  const HOST = PAGE.location.hostname === 'identityiq.com' || PAGE.location.hostname.endsWith('.identityiq.com');
   const BUREAU = { TU: 'TU', TUC: 'TU', TRANSUNION: 'TU', EQ: 'EFX', EFX: 'EFX', EQUIFAX: 'EFX', EXP: 'EXP', EX: 'EXP', EXPERIAN: 'EXP' };
   const text = value => {
     if (value == null) return '';
@@ -145,8 +147,8 @@
     };
   };
   const install = onReport => {
-    if (!HOST || typeof onReport !== 'function' || window.__SANA_IDIQ_CAPTURE_INSTALLED__) return;
-    window.__SANA_IDIQ_CAPTURE_INSTALLED__ = true;
+    if (!HOST || typeof onReport !== 'function' || PAGE.__SANA_IDIQ_CAPTURE_INSTALLED__) return;
+    PAGE.__SANA_IDIQ_CAPTURE_INSTALLED__ = true;
     let wrappedCallback = null;
     let capturedCount = 0;
 
@@ -155,7 +157,7 @@
         const normalized = normalize(payload);
         if (normalized) {
           capturedCount++;
-          window.__SANA_IDIQ_LAST_CAPTURE_AT__ = Date.now();
+          PAGE.__SANA_IDIQ_LAST_CAPTURE_AT__ = Date.now();
           onReport(normalized);
           return true;
         }
@@ -166,7 +168,7 @@
     // Wrap the page's real JSONP callback after IdentityIQ defines it.
     // This avoids replacing the site's callback or relying on a fixed sample account.
     const wrapCallback = () => {
-      const current = window.JSON_CALLBACK;
+      const current = PAGE.JSON_CALLBACK;
       if (typeof current !== 'function' || current.__sanaIdiqWrapped) return false;
       const wrapper = function(payload) {
         receive(payload);
@@ -174,9 +176,9 @@
       };
       try { Object.defineProperty(wrapper, '__sanaIdiqWrapped', { value: true }); } catch (_) { wrapper.__sanaIdiqWrapped = true; }
       try {
-        window.JSON_CALLBACK = wrapper;
+        PAGE.JSON_CALLBACK = wrapper;
         wrappedCallback = wrapper;
-        return window.JSON_CALLBACK === wrapper;
+        return PAGE.JSON_CALLBACK === wrapper;
       } catch (_) { return false; }
     };
 
@@ -189,14 +191,14 @@
         /CC2IDENTITYIQ_GENERIC_JSON/i.test(src);
     };
     const patchInsertion = (method) => {
-      const original = Node.prototype[method];
+      const original = PAGE.Node.prototype[method];
       if (typeof original !== 'function' || original.__sanaIdiqPatched) return;
       const patched = function(node, ...args) {
         if (isReportScript(node)) wrapCallback();
         return original.call(this, node, ...args);
       };
       try { Object.defineProperty(patched, '__sanaIdiqPatched', { value: true }); } catch (_) {}
-      Node.prototype[method] = patched;
+      PAGE.Node.prototype[method] = patched;
     };
     patchInsertion('appendChild');
     patchInsertion('insertBefore');
@@ -204,18 +206,18 @@
 
     // Some page builds define the JSONP callback after document-start.
     // Retry briefly until it exists; script-insertion hooks handle later refreshes.
-    const retry = window.setInterval(() => {
-      if (wrapCallback()) window.clearInterval(retry);
+    const retry = PAGE.setInterval(() => {
+      if (wrapCallback()) PAGE.clearInterval(retry);
     }, 25);
-    window.addEventListener('load', wrapCallback, { once: true });
+    PAGE.addEventListener('load', wrapCallback, { once: true });
 
-    window.__SANA_IDIQ_ADAPTER_STATUS__ = () => ({
+    PAGE.__SANA_IDIQ_ADAPTER_STATUS__ = () => ({
       callbackWrapped: !!wrappedCallback,
       capturedCount,
-      lastCaptureAt: window.__SANA_IDIQ_LAST_CAPTURE_AT__ || null
+      lastCaptureAt: PAGE.__SANA_IDIQ_LAST_CAPTURE_AT__ || null
     });
   };
-  window.SanaAccurateIDIQAdapter = { install, normalize };
+  PAGE.SanaAccurateIDIQAdapter = { install, normalize };
 })();
 
 (() => {
@@ -238,7 +240,7 @@
     }catch(_){}
   }
   window.SanaAccurateMFSNAdapter?.install(data=>saveReport('mfsn',data));
-  window.SanaAccurateIDIQAdapter?.install(data=>saveReport('idiq',data));
+  (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window).SanaAccurateIDIQAdapter?.install(data=>saveReport('idiq',data));
   function boot(){
   const BUREAUS=['EFX','EXP','TU'];
   const BUREAU_LABEL={EFX:'Equifax',EXP:'Experian',TU:'TransUnion'};
@@ -380,7 +382,7 @@
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.102</span></strong>
+      <strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.103</span></strong>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
