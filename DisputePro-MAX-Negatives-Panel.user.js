@@ -206,13 +206,13 @@
     const condition=String(account.accountOpen?.[bureau]||account.accountCondition?.[bureau]||'').toUpperCase();
     const comments=(account.comments?.[bureau]||[]).map(item=>String(item.description||item.code||'')).join(' ').toUpperCase();
     const source=[status,comments].join(' ');
+    if(/INCLUDED IN BANKRUPTCY|INCLUDED IN BK/.test(source))return 'Included in Bankruptcy';
     if(/BANKRUPTCY|BANKRUPT|CHAPTER\\s*\\d/.test(source)){
       const chapter=source.match(/CHAPTER\\s*(\\d+[A-Z]?)/);
       const disposition=/DISCHARGED/.test(source)?'Discharged':/DISMISSED/.test(source)?'Dismissed':'';
       return 'Bankruptcy'+(disposition?' ('+disposition+')':'')+(chapter?' · Chapter '+chapter[1]:'');
     }
     if(/REPOSSESSION|REPOSSESSED|VOLUNTARY REPO|INVOLUNTARY REPO/.test(source))return 'Repossession';
-    if(/INCLUDED IN BANKRUPTCY|BANKRUPTCY/.test(source))return 'Included in Bankruptcy';
     if(/COLLECTION|PLACED FOR COLLECTION/.test(source))return 'Collection';
     if(/CHARGE.?OFF|CHARGED OFF|CHARGEOFF/.test(source))return 'Charge Off';
     if(/TRANSFERRED|TRANSFER OF ACCOUNT|SOLD OR TRANSFERRED/.test(source))return 'Transferred';
