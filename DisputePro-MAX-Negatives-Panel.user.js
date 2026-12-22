@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.186
+// @version     1.9.187
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1174,11 +1174,12 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   }
   function historicalDelinquencyNotes(account){
     if(reportSource!=='mfsn')return [];
+    // Only flag genuinely conflicting positive accounts. Any existing negative bureau classification suppresses the notice.
+    if(BUREAUS.some(b=>String(account.isNegative?.[b]||'').toLowerCase()==='negative'))return [];
     return BUREAUS.flatMap(bureau=>{
-      if(!account.historicalDelinquencyNotice?.[bureau])return [];
       const comments=(Array.isArray(account.comments?.[bureau])?account.comments[bureau]:[])
         .map(item=>String(item.description||item.code||'')).filter(Boolean);
-      const historical=comments.filter(value=>/LAST REPORTED DELINQUENCIES|WAS\s+\d+\s+DAYS? PAST DUE|ACCOUNT DELINQUENT\s+\d+\s+DAYS? PAST DUE/i.test(value));
+      const historical=comments.filter(value=>/LAST REPORTED DELINQUENCIES|WAS\\s+\\d+\\s+DAYS? PAST DUE|ACCOUNT DELINQUENT\\s+\\d+\\s+DAYS? PAST DUE/i.test(value));
       return historical.length?[{bureau,details:[...new Set(historical)].join(' · ')}]:[];
     });
   }
@@ -1529,38 +1530,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   }));
   document.addEventListener('pointerdown',event=>{if(popover.classList.contains('dp-visible')&&!popover.contains(event.target)&&!settings.contains(event.target)){popover.classList.remove('dp-visible');settings.setAttribute('aria-expanded','false');}});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(modal.classList.contains('dp-visible'))modal.classList.remove('dp-visible');else if(panel.classList.contains('dp-open'))setOpen(false);}});
-  function promoteMfsnHistoricalDelinquencies(data){
-    if(!data?.finalAccountDetails)return;
-    const negative=data.finalAccountDetails.negative||(data.finalAccountDetails.negative={});
-    const positive=data.finalAccountDetails.positive||(data.finalAccountDetails.positive={});
-    const allGroups=['open','closed','mixed'];
-    const allAccounts=[...new Set([
-      ...allGroups.flatMap(key=>negative[key]||[]),
-      ...allGroups.flatMap(key=>positive[key]||[])
-    ])];
-    for(const account of allAccounts){
-      for(const bureau of BUREAUS){
-        const comments=(Array.isArray(account.comments?.[bureau])?account.comments[bureau]:[])
-          .map(item=>String(item.description||item.code||'')).filter(Boolean);
-        const hasHistoricalDelinquency=comments.some(value=>/LAST REPORTED DELINQUENCIES|WAS\\s+\\d+\\s+DAYS? PAST DUE|ACCOUNT DELINQUENT\\s+\\d+\\s+DAYS? PAST DUE/i.test(value));
-        if(hasHistoricalDelinquency){
-          account.historicalDelinquencyNotice=account.historicalDelinquencyNotice||{};
-          account.historicalDelinquencyNotice[bureau]=true;
-          account.isNegative=account.isNegative||{};
-          account.isNegative[bureau]='negative';
-        }
-      }
-    }
-    for(const key of allGroups){
-      const combined=[...new Set([...(negative[key]||[]),...(positive[key]||[])])];
-      negative[key]=combined.filter(account=>BUREAUS.some(b=>String(account.isNegative?.[b]||'').toLowerCase()==='negative'));
-      positive[key]=(positive[key]||[]).filter(account=>!negative[key].includes(account));
-    }
-  }
   function applySnapshot(snapshot){
     const data=snapshot?.data;
     if(!data?.finalAccountDetails||!Array.isArray(data.allInquiries))return false;
-    if(snapshot.source==='mfsn')promoteMfsnHistoricalDelinquencies(data);
     const capturedAt=Number(snapshot.capturedAt)||0;
     if(capturedAt&&capturedAt<activeSnapshotAt)return false;
     const incomingReportDate=snapshot.source==='smartcredit'&&/^\d{4}-\d{2}-\d{2}$/.test(String(data.ReportDate||''))?Date.parse(data.ReportDate+'T00:00:00Z'):0;
