@@ -1175,7 +1175,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       if(String(account.isNegative?.[bureau]||'').toLowerCase()==='negative')return [];
       const comments=(Array.isArray(account.comments?.[bureau])?account.comments[bureau]:[])
         .map(item=>String(item.description||item.code||'')).filter(Boolean);
-      const historical=comments.filter(value=>/LAST REPORTED DELINQUENCIES|WAS\\s+\\d+\\s+DAYS? PAST DUE/i.test(value));
+      const historical=comments.filter(value=>/LAST REPORTED DELINQUENCIES|WAS\s+\d+\s+DAYS? PAST DUE/i.test(value));
       return historical.length?[{bureau,details:[...new Set(historical)].join(' · ')}]:[];
     });
   }
