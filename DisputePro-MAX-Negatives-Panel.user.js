@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.158
+// @version      1.9.159
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -841,7 +841,10 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel .dpmax-inquiry-tools .dpmax-date-wrap{gap:18px!important}
     #dpmax-panel .dpmax-inquiry-tools .dpmax-inquiry-help{flex:0 0 24px!important;width:24px!important;height:24px!important;font-size:15px!important;border-width:1px!important}
     /* Separate the live report-count strip from the navigation and records below it */
-    #dpmax-panel #dpmax-counts{border-bottom:1px solid #46515e!important;margin-bottom:12px!important;padding-bottom:21px!important}
+    #dpmax-panel #dpmax-counts{box-sizing:border-box!important;background:#263442!important;border:1px solid #3d5062!important;border-radius:0 0 12px 12px!important;margin:0 18px 14px!important;padding:14px 30px!important;gap:13px!important}
+    #dpmax-panel #dpmax-counts .dpmax-count-card{background:#1c2732!important;border-color:#45586a!important}
+    #dpmax-panel #dpmax-tabs{background:#151b22!important;border-top:1px solid #303b47!important}
+    #dpmax-panel #dpmax-list{background:#1b1f24!important;border-top:1px solid #303b47!important;padding-top:18px!important}
 
 
     @media(max-width:650px){#dpmax-panel .dpmax-inquiry-tools{flex-wrap:wrap}#dpmax-panel .dpmax-inquiry-tools .dpmax-sort-wrap{margin-left:auto}}
@@ -1065,7 +1068,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   }
   function inquiryControls(){
     const invalid=!!inquiryDateText&&parseInquiryCutoff(inquiryDateText)===null;
-    return '<div class="dpmax-inquiry-tools"><div class="dpmax-date-wrap"><input id="dpmax-inquiry-date" class="dpmax-date-input'+(invalid?' dp-invalid':'')+'" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY" aria-label="Exclude inquiries after date" value="'+esc(inquiryDateText)+'" aria-invalid="'+invalid+'"><button class="dpmax-calendar-button" id="dpmax-inquiry-calendar" type="button" aria-label="Choose cutoff date" title="Choose date">▦</button><span class="dpmax-inquiry-help" tabindex="0" role="img" aria-label="Inquiry exclusion details" data-tooltip="Inquiries dated after the selected date are excluded from this tab. The selected date itself is included. Leave the date blank to show all inquiries.">?</span><input id="dpmax-inquiry-native-date" class="dpmax-native-date" type="date" tabindex="-1" aria-hidden="true"></div><div class="dpmax-sort-wrap"><label class="dpmax-sort-label" for="dpmax-inquiry-sort">Sort</label><select id="dpmax-inquiry-sort" aria-label="Filter inquiries by connection"><option value="all" selected>Show all inquiries</option><option value="connected">Connected</option><option value="unconnected">Unconnected</option></select></div></div>';
+    return '<div class="dpmax-inquiry-tools"><div class="dpmax-date-wrap"><input id="dpmax-inquiry-date" class="dpmax-date-input'+(invalid?' dp-invalid':'')+'" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY" aria-label="Exclude inquiries after date" value="'+esc(inquiryDateText)+'" aria-invalid="'+invalid+'"><button class="dpmax-calendar-button" id="dpmax-inquiry-calendar" type="button" aria-label="Choose cutoff date" title="Choose date">▦</button><span class="dpmax-inquiry-help" tabindex="0" role="img" aria-label="Inquiry exclusion details" data-tooltip="Inquiries dated after the selected date are excluded from this tab. The selected date itself is included. Leave the date blank to show all inquiries.">?</span><input id="dpmax-inquiry-native-date" class="dpmax-native-date" type="date" tabindex="-1" aria-hidden="true"></div><div class="dpmax-sort-wrap"><label class="dpmax-sort-label" for="dpmax-inquiry-sort">Sort</label><select id="dpmax-inquiry-sort" aria-label="Filter inquiries by connection"><option value="all" '+(inquirySort==='all'?'selected':'')+'>Show all inquiries</option><option value="connected" '+(inquirySort==='connected'?'selected':'')+'>Connected</option><option value="unconnected" '+(inquirySort==='unconnected'?'selected':'')+'>Unconnected</option></select></div></div>';
   }
   function lastReportedControls(){
     const invalid=!!lastReportedDateText&&parseLastReportedDate(lastReportedDateText)===null;
