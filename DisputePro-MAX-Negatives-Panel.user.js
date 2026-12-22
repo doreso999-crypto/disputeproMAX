@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     2.0.1
+// @version     2.0.2
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1429,6 +1429,15 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const text=[name,BUREAU_LABEL[bureau],number,balance,account.accountNumber?.[bureau],account.balanceAmount?.[bureau]?.amount,account.highBalance?.[bureau],account.monthlyPayment?.[bureau],account.creditLimit?.[bureau],opened,classification].join(' ');
     return '<article class="dpmax-card dpmax-negative-item" data-search="'+esc(text.toLowerCase())+'"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-card-sub">'+esc(BUREAU_LABEL[bureau])+' · '+esc(BUREAU_SHORT[bureau])+'</div><div class="dpmax-primary-line">'+esc(number)+' · '+esc(balance)+'</div><div class="dpmax-primary-line">'+esc(classification)+'</div><div class="dpmax-card-sub">Date opened: '+esc(opened)+'</div></article>';
   }
+  function bankruptcyItemCard(row){
+    const {account,bureau,name,classification}=row;
+    const number=account.accountNumber?.[bureau]||'—';
+    const balance=primaryMoney(account.balanceAmount?.[bureau]);
+    const opened=date(account.dateOpened?.[bureau]);
+    const bureauClassification=BUREAU_SHORT[bureau]+' - '+classification;
+    const text=[name,number,balance,opened,bureauClassification].join(' ');
+    return '<article class="dpmax-card dpmax-negative-item" data-search="'+esc(text.toLowerCase())+'"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line">'+esc(number)+'</div>'+(balance!=='—'?'<div class="dpmax-primary-line dpmax-account-balance">'+esc(balance)+'</div>':'')+'<div class="dpmax-card-sub">Date opened: '+esc(opened)+'</div><div class="dpmax-primary-line dpmax-account-status">'+esc(bureauClassification)+'</div></article>';
+  }
   function render(){
     if(!report)return;
     const {neg,open}=allAccounts(),inquiries=Array.isArray(report.allInquiries)?report.allInquiries:[];
@@ -1440,7 +1449,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       'negative-items':{items:itemRows.map(negativeItemCard),label:'Negative items'},
       inquiries:{items:inquiries.length?[inquirySections(inquiries,open)]:[report.idiqMetadata?'<div class="dpmax-empty">Individual inquiry records are not included in this IdentityIQ report response.</div>':'<div class="dpmax-empty">No inquiry records were found in this report.</div>'],label:'Inquiries'},
       'new-hard':{items:[lastReportedControls()+(newHard.length?inquirySections(newHard,open,false):'<div class="dpmax-empty">No hard inquiries were found in the selected lookback window.</div>')],label:'New hard inquiries'},
-      bankruptcy:{items:bankruptcyRows.map(negativeItemCard),label:'Bankruptcy'}
+      bankruptcy:{items:bankruptcyRows.map(bankruptcyItemCard),label:'Bankruptcy'}
     };
     const selected=entries[activeTab]||entries.negatives,query=search.value.trim();
     list.innerHTML=selected.items.join('')||'<div class="dpmax-empty">'+(activeTab==='bankruptcy'?'No bankruptcy records were found in the report Public Records section.':activeTab==='open-accounts'?'No open accounts were found in the report.':'No records found in this category.')+'</div>';
