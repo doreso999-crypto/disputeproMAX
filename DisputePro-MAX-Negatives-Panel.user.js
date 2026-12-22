@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     2.0.0
+// @version     2.0.1
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -168,7 +168,7 @@ const normalize=payload=>{
  const negativeOpen=negative.filter(a=>Object.values(a.accountOpen).includes('OPEN'));
  const negativeClosed=negative.filter(a=>Object.values(a.accountOpen).includes('CLOSED'));
  const negativeMixed=negative.filter(a=>Object.values(a.accountOpen).includes('OPEN')&&Object.values(a.accountOpen).includes('CLOSED'));
- const publicRecords=arr(root.PulblicRecordPartition).flatMap(p=>arr(p?.PublicRecord)).filter(Boolean);
+ const publicRecords=arr(root.PublicRecordPartition||root.PulblicRecordPartition).flatMap(p=>arr(p?.PublicRecord)).filter(Boolean);
  const publicRecordGroups=[];
  for(const p of publicRecords){
   const bureau=bureauCode(p)||BUREAU[txt(p.bureau).toUpperCase()];
@@ -206,6 +206,8 @@ const normalize=payload=>{
  const normalizedPublicRecords=publicRecordGroups.map(group=>{
   const combined=make();
   for(const record of Object.values(group))for(const key of Object.keys(combined))Object.assign(combined[key],record[key]||{});
+  combined.isPublicRecord=true;
+  combined.publicRecordType='Public Record';
   return combined;
  });
  const borrowerNames=arr(root.Borrower?.BorrowerName);
@@ -323,6 +325,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     })).filter(x=>x.reportedDate);
     const publicRecords=arr(root.public_records).map(p=>{
       const a=make(),type=txt(p?.record_type||p?.type)||'Public record';
+      a.isPublicRecord=true;
+      a.publicRecordType=type;
       const description=[type,txt(p?.status_date)?'Status date: '+dateOnly(p.status_date):''].filter(Boolean).join(' · ');
       a.accountName[bureau]=txt(p?.court)||type;
       a.accountNumber[bureau]=txt(p?.reference_number);
@@ -1099,7 +1103,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.0</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.1</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -1181,13 +1185,16 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const status=String(account.accountStatus?.[bureau]||'').toUpperCase().replaceAll('_',' ');
     const condition=String(account.accountOpen?.[bureau]||account.accountCondition?.[bureau]||'').toUpperCase();
     const comments=(account.comments?.[bureau]||[]).map(item=>String(item.description||item.code||'')).join(' ').toUpperCase();
-    const source=[status,comments].join(' ');
-    if(/INCLUDED IN BANKRUPTCY|INCLUDED IN BK/.test(source))return 'Included in Bankruptcy';
-    if(/BANKRUPTCY|BANKRUPT|CHAPTER\s*\d/.test(source)){
+    const publicRecordType=String(account.publicRecordType||'').toUpperCase();
+    const source=[status,comments,publicRecordType].join(' ').toUpperCase();
+    const isPublicRecord=account.isPublicRecord===true;
+    if(isPublicRecord&&/BANKRUPTCY|BANKRUPT|CHAPTER\s*\d/.test(source)){
       const chapter=source.match(/CHAPTER\s*(\d+[A-Z]?)/);
       const disposition=/DISCHARGED/.test(source)?'Discharged':/DISMISSED/.test(source)?'Dismissed':'';
       return 'Bankruptcy'+(disposition?' ('+disposition+')':'')+(chapter?' · Chapter '+chapter[1]:'');
     }
+    if(isPublicRecord)return 'Public Record';
+    if(/BANKRUPTCY|BANKRUPT|CHAPTER\s*\d/.test(source))return 'Included in Bankruptcy';
     if(/REPOSSESSION|REPOSSESSED|VOLUNTARY REPO|INVOLUNTARY REPO/.test(source))return 'Repossession';
     if(/COLLECTION|PLACED FOR COLLECTION/.test(source))return 'Collection';
     if(/CHARGE.?OFF|CHARGED OFF|CHARGEOFF/.test(source))return 'Charge Off';
@@ -1195,6 +1202,27 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const late=status.startsWith('LATE ')||/LATE|PAST DUE|DELINQUEN|LAST REPORTED DELINQUENCIES|WAS \d+ DAYS PAST DUE/.test(source);
     if(late)return condition==='CLOSED'?'Late Payment Closed':'Late Payment Open';
     return 'Negative Item';
+  }
+  function mfsnBankruptcyAccounts(){
+    if(reportSource!=='mfsn'||!Array.isArray(report?.bankruptcies))return [];
+    const bureauKeys={efx:'EFX',exp:'EXP',tu:'TU'};
+    return report.bankruptcies.map(record=>{
+      const account={accountName:{},accountNumber:{},balanceAmount:{},dateOpened:{},dateClosed:{},accountOpen:{},accountCondition:{},accountStatus:{},isNegative:{},comments:{},isPublicRecord:true,publicRecordType:'Bankruptcy'};
+      for(const [key,bureau] of Object.entries(bureauKeys)){
+        const item=record?.[key];
+        if(!item||typeof item!=='object')continue;
+        account.accountName[bureau]=String(item.name||'Bankruptcy');
+        account.accountNumber[bureau]=String(item.referenceNumber||record.key||'');
+        if(item.liability!==null&&item.liability!==undefined&&item.liability!=='')account.balanceAmount[bureau]={amount:item.liability,currency:'USD'};
+        account.dateOpened[bureau]=item.dateFiled??'';
+        account.accountOpen[bureau]='CLOSED';
+        account.accountCondition[bureau]='CLOSED';
+        account.accountStatus[bureau]='Bankruptcy public record';
+        account.isNegative[bureau]='negative';
+        account.comments[bureau]=[{description:'Bankruptcy reported in Public Records'}];
+      }
+      return account;
+    }).filter(account=>BUREAUS.some(bureau=>account.isNegative[bureau]==='negative'));
   }
   function isEligibleOpenBureau(account,bureau){
     const condition=String(account.accountOpen?.[bureau]||account.accountCondition?.[bureau]||'').toUpperCase();
@@ -1359,7 +1387,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     function allAccounts(){
     const negative=report.finalAccountDetails?.negative||{};
     const positive=report.finalAccountDetails?.positive||{};
-    const neg=[...(negative.open||[]),...(negative.closed||[]),...(negative.mixed||[])];
+    const neg=[...(negative.open||[]),...(negative.closed||[]),...(negative.mixed||[]),...mfsnBankruptcyAccounts()];
     const hasBankruptcyNegative=account=>BUREAUS.some(b=>{
       if(String(account.isNegative?.[b]||'').toLowerCase()!=='negative')return false;
       return /^(?:Bankruptcy|Included in Bankruptcy)/i.test(classifyNegative(account,b));
@@ -1405,7 +1433,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     if(!report)return;
     const {neg,open}=allAccounts(),inquiries=Array.isArray(report.allInquiries)?report.allInquiries:[];
     const newHard=newHardInquiries(inquiries);
-    const itemRows=negativeBureauRows(neg),bankruptcyRows=itemRows.filter(row=>/^Bankruptcy|^Included in Bankruptcy/i.test(row.classification));
+    const itemRows=negativeBureauRows(neg),bankruptcyRows=itemRows.filter(row=>row.account.isPublicRecord===true&&/^Bankruptcy/i.test(row.classification));
     const entries={
       negatives:{items:neg.map((a,i)=>accountCard(a,i,'Negative account')),label:'Negative accounts'},
       'open-accounts':{items:open.map((a,i)=>accountCard(a,i,'Open account')),label:'Open accounts'},
@@ -1415,7 +1443,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       bankruptcy:{items:bankruptcyRows.map(negativeItemCard),label:'Bankruptcy'}
     };
     const selected=entries[activeTab]||entries.negatives,query=search.value.trim();
-    list.innerHTML=selected.items.join('')||'<div class="dpmax-empty">'+(activeTab==='bankruptcy'?'No bankruptcy-related records were found in the negative account data.':activeTab==='open-accounts'?'No open accounts were found in the report.':'No records found in this category.')+'</div>';
+    list.innerHTML=selected.items.join('')||'<div class="dpmax-empty">'+(activeTab==='bankruptcy'?'No bankruptcy records were found in the report Public Records section.':activeTab==='open-accounts'?'No open accounts were found in the report.':'No records found in this category.')+'</div>';
     const normalizeSearch=value=>String(value??'').toLocaleLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[^a-z0-9]+/g,' ').trim();
     // Keep original query tokens so punctuation and symbols can be searched literally.
     const searchTerms=query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
