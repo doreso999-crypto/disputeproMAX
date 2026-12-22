@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     2.0.6
+// @version     2.0.7
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1103,7 +1103,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.6</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.7</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -1266,11 +1266,10 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         return bankruptcyBureaus.map(bureau=>{
           const name=account.accountName?.[bureau]||'Unnamed account';
           const number=account.accountNumber?.[bureau]||'—';
-          const balance=primaryMoney(account.balanceAmount?.[bureau]);
-          const opened=date(account.dateOpened?.[bureau]);
+          const filed=date(account.dateOpened?.[bureau]);
           const classification=BUREAU_SHORT[bureau]+' - '+classifyNegative(account,bureau);
-          const searchText=[name,number,balance,opened,classification].join(' ').toLowerCase();
-          return '<article class="dpmax-card dpmax-account-card" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(number)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balance)+'</div><div class="dpmax-primary-line dpmax-opened">Date opened: '+esc(opened)+'</div><div class="dpmax-primary-line dpmax-account-status">'+esc(classification)+'</div></div></article>';
+          const searchText=[name,number,filed,classification].join(' ').toLowerCase();
+          return '<article class="dpmax-card dpmax-account-card" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(number)+'</div><div class="dpmax-primary-line dpmax-opened">Date filed: '+esc(filed)+'</div><div class="dpmax-primary-line dpmax-account-status">'+esc(classification)+'</div></div></article>';
         }).join('');
       }
     }
@@ -1459,11 +1458,10 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   function bankruptcyItemCard(row){
     const {account,bureau,name,classification}=row;
     const number=account.accountNumber?.[bureau]||'—';
-    const balance=primaryMoney(account.balanceAmount?.[bureau]);
-    const opened=date(account.dateOpened?.[bureau]);
+    const filed=date(account.dateOpened?.[bureau]);
     const bureauClassification=BUREAU_SHORT[bureau]+' - '+classification;
-    const text=[name,number,balance,opened,bureauClassification].join(' ');
-    return '<article class="dpmax-card dpmax-negative-item" data-search="'+esc(text.toLowerCase())+'"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line">'+esc(number)+'</div>'+(balance!=='—'?'<div class="dpmax-primary-line dpmax-account-balance">'+esc(balance)+'</div>':'')+'<div class="dpmax-card-sub">Date opened: '+esc(opened)+'</div><div class="dpmax-primary-line dpmax-account-status">'+esc(bureauClassification)+'</div></article>';
+    const text=[name,number,filed,bureauClassification].join(' ');
+    return '<article class="dpmax-card dpmax-negative-item" data-search="'+esc(text.toLowerCase())+'"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line">'+esc(number)+'</div><div class="dpmax-card-sub">Date filed: '+esc(filed)+'</div><div class="dpmax-primary-line dpmax-account-status">'+esc(bureauClassification)+'</div></article>';
   }
   function render(){
     if(!report)return;
