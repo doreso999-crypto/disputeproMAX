@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.162
+// @version      1.9.163
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -833,8 +833,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     /* Keep the date field, calendar, and help icon aligned as one left-anchored row */
     #dpmax-panel .dpmax-inquiry-tools{align-items:center!important}
     #dpmax-panel .dpmax-inquiry-tools .dpmax-date-wrap{display:flex!important;flex:0 0 auto!important;align-items:center!important;align-self:center!important;justify-content:flex-start!important;gap:7px!important;margin:0!important}
-    #dpmax-panel .dpmax-inquiry-tools #dpmax-inquiry-date{display:block!important;position:relative!important;flex:0 0 150px!important;box-sizing:border-box!important;width:150px!important;height:54px!important;min-height:54px!important;margin:0!important;padding:12px 15px!important;line-height:normal!important;text-align:center!important;vertical-align:middle!important}
-    #dpmax-panel .dpmax-inquiry-tools #dpmax-inquiry-calendar{display:inline-grid!important;place-items:center!important;flex:0 0 54px!important;width:54px!important;height:54px!important;min-height:54px!important;margin:0!important;padding:0!important}
+    #dpmax-panel .dpmax-inquiry-tools #dpmax-inquiry-date,#dpmax-panel .dpmax-inquiry-tools #dpmax-last-reported-date{display:block!important;position:relative!important;flex:0 0 150px!important;box-sizing:border-box!important;width:150px!important;height:54px!important;min-height:54px!important;margin:0!important;padding:12px 15px!important;line-height:normal!important;text-align:center!important;vertical-align:middle!important}
+    #dpmax-panel .dpmax-inquiry-tools #dpmax-inquiry-calendar,#dpmax-panel .dpmax-inquiry-tools #dpmax-last-reported-calendar{display:inline-grid!important;place-items:center!important;flex:0 0 54px!important;width:54px!important;height:54px!important;min-height:54px!important;margin:0!important;padding:0!important}
     #dpmax-panel .dpmax-inquiry-tools .dpmax-inquiry-help{align-self:center!important;margin:0!important}
     /* Hide the changing tab summary/status line across every tab */
     #dpmax-panel #dpmax-summary{display:none!important}
@@ -850,12 +850,12 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
 
 
     @media(max-width:650px){#dpmax-panel .dpmax-inquiry-tools{flex-wrap:wrap}#dpmax-panel .dpmax-inquiry-tools .dpmax-sort-wrap{margin-left:auto}}
-    #dpmax-panel .dpmax-inquiry-tools .dpmax-date-wrap{justify-content:center;align-items:center;margin-inline:auto}
+    #dpmax-panel .dpmax-inquiry-tools .dpmax-date-wrap{justify-content:flex-start!important;align-items:center!important;margin:0!important}
     #dpmax-panel .dpmax-inquiry-tools .dpmax-date-input{text-align:center}
     #dpmax-panel .dpmax-inquiry-tools .dpmax-date-hint{flex-basis:100%;text-align:center}
     #dpmax-panel .dpmax-inquiry-tools .dpmax-sort-wrap{display:flex;align-items:center;gap:8px;margin:0}
     #dpmax-panel .dpmax-inquiry-help{position:relative;display:inline-grid;place-items:center;flex:0 0 24px;width:24px;height:24px;border:1px solid #8b9bad;border-radius:50%;color:#dce6f1;font:700 15px/1 system-ui;cursor:help;user-select:none}
-    #dpmax-panel .dpmax-inquiry-help::after{content:attr(data-tooltip);position:absolute;z-index:30;left:50%;top:calc(100% + 9px);transform:translateX(-50%);width:min(330px,calc(100vw - 48px));padding:11px 13px;border:1px solid var(--ui-border-strong);border-radius:8px;background:#101720;color:#edf3fa;text-align:left;font:12px/1.5 Inter,ui-sans-serif,system-ui,sans-serif;white-space:normal;box-shadow:0 8px 22px #0006;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s}
+    #dpmax-panel .dpmax-inquiry-help::after{content:attr(data-tooltip);position:absolute;z-index:30;left:50%;top:calc(100% + 9px);transform:translateX(-50%);width:min(620px,calc(100vw - 48px));padding:18px 20px;border:1px solid var(--ui-border-strong);border-radius:8px;background:#101720;color:#edf3fa;text-align:left;font:30px/1.4 Inter,ui-sans-serif,system-ui,sans-serif;white-space:normal;box-shadow:0 8px 22px #0006;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s}
     #dpmax-panel .dpmax-inquiry-help:hover::after,#dpmax-panel .dpmax-inquiry-help:focus-visible::after{opacity:1;visibility:visible}
     #dpmax-panel .dpmax-inquiry-help:focus-visible{outline:2px solid var(--ui-focus);outline-offset:3px}
     /* Appearance swatches: force visible circular color fills above global button styles */
@@ -871,7 +871,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.158</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.163</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -1081,7 +1081,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const startText=new Date(startDate).toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'});
     const endText=new Date(endDate).toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'});
     const ageText=anchor===null?'Using automatic 35-day lookback.':'Using your manually entered previous report date.';
-    return '<div class="dpmax-inquiry-tools"><label for="dpmax-last-reported-date">Previous report date (optional)</label><div class="dpmax-date-wrap"><input id="dpmax-last-reported-date" class="dpmax-date-input'+(invalid?' dp-invalid':'')+'" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY" aria-label="Previous report date" value="'+esc(lastReportedDateText)+'" aria-invalid="'+invalid+'"><button class="dpmax-calendar-button" id="dpmax-last-reported-calendar" type="button" aria-label="Choose previous report date" title="Choose date">▦</button><input id="dpmax-last-reported-native" class="dpmax-native-date" type="date" tabindex="-1" aria-hidden="true"></div><span class="dpmax-date-hint">Window: '+startText+' – '+endText+' · '+ageText+'</span></div>';
+    return '<div class="dpmax-inquiry-tools"><label for="dpmax-last-reported-date">Previous report date (optional)</label><div class="dpmax-date-wrap"><input id="dpmax-last-reported-date" class="dpmax-date-input'+(invalid?' dp-invalid':'')+'" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY" aria-label="Previous report date" value="'+esc(lastReportedDateText)+'" aria-invalid="'+invalid+'"><button class="dpmax-calendar-button" id="dpmax-last-reported-calendar" type="button" aria-label="Choose previous report date" title="Choose date">▦</button><span class="dpmax-inquiry-help" tabindex="0" role="img" aria-label="New hard inquiry date details" data-tooltip="This date sets the start of the New Hard Inquiries lookback window. Inquiries after this date and on or before the current report date are included. Leave it blank to use the automatic 35-day lookback.">?</span><input id="dpmax-last-reported-native" class="dpmax-native-date" type="date" tabindex="-1" aria-hidden="true"></div><span class="dpmax-date-hint">Window: '+startText+' – '+endText+' · '+ageText+'</span></div>';
   }    let inquirySort='all',lastReportedDateText='';
   function inquiryCard(item,index,openAccounts){
     const accountName=item.contactInformation?.contactName||'Unknown account';
@@ -1255,9 +1255,52 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const settings=panel.querySelector('#dpmax-settings-button'),popover=panel.querySelector('#dpmax-settings-popover');
   settings.addEventListener('click',()=>{const visible=popover.classList.toggle('dp-visible');settings.setAttribute('aria-expanded',String(visible));});
   const colors={blue:'#2563eb',gray:'#64748b',violet:'#7c3aed',teal:'#0f766e',rose:'#be5670',amber:'#b7791f',emerald:'#27805e',indigo:'#5968bd',sky:'#287da5',orange:'#c46d3d'};
+  /* Permanent rule: every Settings selection must be persisted in this browser IndexedDB store. */
+  const SETTINGS_DB_NAME='disputepro-max-browser-settings',SETTINGS_STORE='settings';
+  function openBrowserSettingsDB(){
+    return new Promise((resolve,reject)=>{
+      if(!PAGE.indexedDB){reject(new Error('IndexedDB is unavailable'));return;}
+      const request=PAGE.indexedDB.open(SETTINGS_DB_NAME,1);
+      request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(SETTINGS_STORE))db.createObjectStore(SETTINGS_STORE,{keyPath:'key'});};
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error||new Error('Could not open browser settings database'));
+    });
+  }
+  async function readBrowserSetting(key){
+    const db=await openBrowserSettingsDB();
+    try{return await new Promise((resolve,reject)=>{
+      const request=db.transaction(SETTINGS_STORE,'readonly').objectStore(SETTINGS_STORE).get(key);
+      request.onsuccess=()=>resolve(request.result?.value);
+      request.onerror=()=>reject(request.error||new Error('Could not read browser setting'));
+    });}finally{db.close();}
+  }
+  async function writeBrowserSetting(key,value){
+    const db=await openBrowserSettingsDB();
+    try{return await new Promise((resolve,reject)=>{
+      const transaction=db.transaction(SETTINGS_STORE,'readwrite');
+      transaction.objectStore(SETTINGS_STORE).put({key,value,updatedAt:Date.now()});
+      transaction.oncomplete=()=>resolve(true);
+      transaction.onerror=()=>reject(transaction.error||new Error('Could not save browser setting'));
+      transaction.onabort=()=>reject(transaction.error||new Error('Browser setting save was aborted'));
+    });}finally{db.close();}
+  }
+  let buttonColorChanged=false;
+  function applyButtonColor(colorKey){
+    const color=colors[colorKey]||colors.blue;
+    launcher.style.background=color;
+    panel.querySelector('#dpmax-copy-table').style.background=color;
+    panel.querySelector('#dpmax-api-table').style.background=color;
+    popover.querySelectorAll('[data-button-color-choice]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.buttonColorChoice===colorKey)));
+  }
+  readBrowserSetting('appearance.buttonColor').then(saved=>{
+    if(!buttonColorChanged&&typeof saved==='string'&&Object.prototype.hasOwnProperty.call(colors,saved))applyButtonColor(saved);
+  }).catch(()=>{});
+
   popover.querySelectorAll('[data-button-color-choice]').forEach(button=>button.addEventListener('click',()=>{
-    const color=colors[button.dataset.buttonColorChoice]||colors.blue;launcher.style.background=color;panel.querySelector('#dpmax-copy-table').style.background=color;panel.querySelector('#dpmax-api-table').style.background=color;
-    popover.querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    const selected=button.dataset.buttonColorChoice;
+    buttonColorChanged=true;
+    applyButtonColor(selected);
+    writeBrowserSetting('appearance.buttonColor',selected).catch(()=>{});
   }));
   document.addEventListener('pointerdown',event=>{if(popover.classList.contains('dp-visible')&&!popover.contains(event.target)&&!settings.contains(event.target)){popover.classList.remove('dp-visible');settings.setAttribute('aria-expanded','false');}});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(modal.classList.contains('dp-visible'))modal.classList.remove('dp-visible');else if(panel.classList.contains('dp-open'))setOpen(false);}});
