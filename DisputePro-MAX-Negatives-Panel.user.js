@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.156
+// @version      1.9.157
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -835,6 +835,12 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel .dpmax-inquiry-tools #dpmax-inquiry-date{display:block!important;position:relative!important;flex:0 0 150px!important;box-sizing:border-box!important;width:150px!important;height:54px!important;min-height:54px!important;margin:0!important;padding:12px 15px!important;line-height:normal!important;text-align:center!important;vertical-align:middle!important}
     #dpmax-panel .dpmax-inquiry-tools #dpmax-inquiry-calendar{display:inline-grid!important;place-items:center!important;flex:0 0 54px!important;width:54px!important;height:54px!important;min-height:54px!important;margin:0!important;padding:0!important}
     #dpmax-panel .dpmax-inquiry-tools .dpmax-inquiry-help{align-self:center!important;margin:0!important}
+    /* Hide the changing tab summary/status line across every tab */
+    #dpmax-panel #dpmax-summary{display:none!important}
+    /* Increase spacing between cutoff date, calendar, and help icon while keeping the group left-aligned */
+    #dpmax-panel .dpmax-inquiry-tools .dpmax-date-wrap{gap:18px!important}
+    #dpmax-panel .dpmax-inquiry-tools .dpmax-inquiry-help{flex:0 0 48px!important;width:48px!important;height:48px!important;font-size:30px!important;border-width:2px!important}
+
 
     @media(max-width:650px){#dpmax-panel .dpmax-inquiry-tools{flex-wrap:wrap}#dpmax-panel .dpmax-inquiry-tools .dpmax-sort-wrap{margin-left:auto}}
     #dpmax-panel .dpmax-inquiry-tools .dpmax-date-wrap{justify-content:center;align-items:center;margin-inline:auto}
