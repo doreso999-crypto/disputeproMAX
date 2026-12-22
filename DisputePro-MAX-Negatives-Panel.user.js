@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.170
+// @version     1.9.171
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -598,16 +598,10 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     return Number.isFinite(n)?new Intl.NumberFormat('en-US',{style:'currency',currency,maximumFractionDigits:0}).format(n):String(amount);
   };
   const css=`
-    #dpmax-launcher{position:fixed;isolation:isolate;right:22px;bottom:22px;z-index:2147483646;min-height:48px;padding:12px 23px;border:1px solid #ffb84d;border-radius:999px;background:linear-gradient(180deg,#24201d 0%,#111315 100%);color:#fff8ed;font:800 13px system-ui;letter-spacing:.025em;cursor:pointer;text-shadow:0 1px 3px #000;box-shadow:0 0 13px #ff6a0044,0 0 30px #ff3c0055,0 5px 18px #0009;transition:box-shadow .2s,border-color .2s}
-    #dpmax-launcher .dpmax-launcher-label{position:relative;z-index:2;pointer-events:none}
-    #dpmax-launcher .dpmax-flame{position:absolute;z-index:-1;bottom:-5px;left:var(--flame-x);width:var(--flame-w);height:var(--flame-h);border-radius:50% 50% 38% 38% / 68% 68% 32% 32%;background:linear-gradient(to top,#ff3d0b 0%,#ff7918 38%,#ffc044 73%,#fff0a3 100%);box-shadow:0 0 8px #ff6a19,0 0 15px #ff3d0b;transform-origin:50% 100%;pointer-events:none;animation:dpmax-flame-rise var(--flame-speed) ease-in-out infinite alternate;animation-delay:var(--flame-delay)}
-    #dpmax-launcher .dpmax-flame:nth-of-type(2n){background:linear-gradient(to top,#f52d08 0%,#ff6812 52%,#ffcf55 100%)}
-    #dpmax-launcher .dpmax-flame:nth-of-type(3n){background:linear-gradient(to top,#ff4b0b 0%,#ff9b1d 55%,#fff0a0 100%)}
-    #dpmax-launcher::after{content:"";position:absolute;z-index:-2;inset:-12px -15px;border-radius:999px;pointer-events:none;background:radial-gradient(ellipse at 50% 100%,#ff6a00 0%,#ff3b00 34%,transparent 72%);filter:blur(16px);opacity:.5;animation:dpmax-fire-glow .55s ease-in-out infinite alternate}
-    #dpmax-launcher:hover{border-color:#ffe29a;box-shadow:0 0 18px #ff9b28aa,0 0 38px #ff3c0088,0 5px 18px #0009}
-    @keyframes dpmax-flame-rise{0%{transform:translateY(2px) scaleX(.88) scaleY(.82) rotate(-3deg);opacity:.78}45%{transform:translateY(-5px) scaleX(1.08) scaleY(1.08) rotate(2deg);opacity:1}100%{transform:translateY(-10px) scaleX(.82) scaleY(1.18) rotate(-2deg);opacity:.88}}
-    @keyframes dpmax-fire-glow{from{opacity:.32;transform:scale(.94)}to{opacity:.62;transform:scale(1.06)}}
-    @media(prefers-reduced-motion:reduce){#dpmax-launcher .dpmax-flame,#dpmax-launcher::after{animation:none}}
+    #dpmax-launcher{position:fixed;right:22px;bottom:22px;z-index:2147483646;width:64px;height:64px;min-height:64px;padding:0;display:grid;place-items:center;overflow:hidden;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer;box-shadow:none;text-shadow:none;transition:transform .18s ease}
+    #dpmax-launcher img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+    #dpmax-launcher:hover{transform:scale(1.08)}
+    @media(prefers-reduced-motion:reduce){#dpmax-launcher{transition:none}}
     #dpmax-backdrop{position:fixed;inset:0;z-index:2147483645;background:#080c1299;backdrop-filter:blur(5px);opacity:0;visibility:hidden;transition:.18s}
     #dpmax-backdrop.dp-visible{opacity:1;visibility:visible}
     #dpmax-panel{position:fixed;z-index:2147483647;left:50%;top:50%;transform:translate(-50%,-50%);display:none;grid-template-columns:190px minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);width:min(1040px,calc(100vw - 32px));height:min(760px,90vh);overflow:hidden;background:#171d25;color:#e7edf4;border:1px solid #394653;border-radius:14px;box-shadow:0 12px 38px #0006;font:13px/1.5 system-ui}
@@ -758,7 +752,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      #dpmax-panel .dpmax-calendar-button{width:40px;height:40px;min-height:40px;padding:0;background:#303338;border-color:var(--ui-border-strong);color:#e5edf6;font-size:17px}
      #dpmax-panel .dpmax-calendar-button:hover{background:#3a4654;border-color:#71839a}
      #dpmax-panel #dpmax-inquiry-sort{min-height:40px;padding:9px 11px}
-     #dpmax-launcher{min-height:48px;padding:12px 23px;border:1px solid #ffb84d;border-radius:999px;background:linear-gradient(180deg,#24201d 0%,#111315 100%);color:#fff8ed;font-weight:800}
+     #dpmax-launcher{background:transparent;border:0;color:inherit;box-shadow:none}
      #dpmax-close,#dpmax-settings-button,#dpmax-api-close{min-height:34px;padding:4px 8px;border:0;background:transparent;color:var(--ui-text)}
      #dpmax-close:hover,#dpmax-settings-button:hover,#dpmax-api-close:hover{background:#303943}
      .dpmax-date-wrap{display:flex;align-items:center;gap:7px}.dpmax-date-hint{flex-basis:100%;color:var(--ui-muted);font-size:11px}
@@ -875,7 +869,10 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
   const backdrop=document.createElement('div');backdrop.id='dpmax-backdrop';
-  const launcher=document.createElement('button');launcher.id='dpmax-launcher';launcher.type='button';launcher.setAttribute('aria-label','Open DisputeProMAX');launcher.innerHTML='<span class="dpmax-launcher-label">Click me guys</span>'+Array.from({length:9},(_,i)=>'<span class="dpmax-flame" style="--flame-x:'+([5,15,25,36,47,58,69,80,90][i])+'%;--flame-w:'+([13,17,11,19,14,18,12,17,13][i])+'px;--flame-h:'+([30,42,34,49,37,45,32,43,35][i])+'px;--flame-speed:'+([.42,.51,.38,.47,.55,.4,.49,.44,.52][i])+'s;--flame-delay:'+(-i*.09)+'s" aria-hidden="true"></span>').join('');
+  const DP_CAT_HAPPY='https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/cat-happy.png.crdownload';
+  const DP_CAT_CRYING='https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/cat-crying.png.crdownload';
+  const launcher=document.createElement('button');launcher.id='dpmax-launcher';launcher.type='button';launcher.setAttribute('aria-label','Open DisputeProMAX');
+  const launcherImage=document.createElement('img');launcherImage.alt='';launcherImage.draggable=false;launcherImage.src=DP_CAT_HAPPY;launcher.append(launcherImage);
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
@@ -921,6 +918,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const tabs=[...panel.querySelectorAll('.dpmax-tab')];
   let report=null,activeSnapshotAt=0,activeReportDate=0,activeTab='negatives',pageOverflow='',inertState=[],inquiryDateText='';
   function setOpen(open){
+    launcherImage.src=open?DP_CAT_CRYING:DP_CAT_HAPPY;
+    launcher.setAttribute('aria-label',open?'Close DisputeProMAX':'Open DisputeProMAX');
     panel.classList.toggle('dp-open',open);backdrop.classList.toggle('dp-visible',open);
     if(open){
       pageOverflow=document.body.style.overflow;
