@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.155
+// @version      1.9.156
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -829,6 +829,13 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel .dpmax-inquiry-tools{justify-content:space-between;text-align:left;flex-wrap:nowrap;gap:12px}
     #dpmax-panel .dpmax-inquiry-tools .dpmax-date-wrap{justify-content:flex-start;align-items:center;margin:0}
     #dpmax-panel .dpmax-inquiry-tools .dpmax-sort-wrap{margin-left:auto;justify-content:flex-end}
+    /* Keep the date field, calendar, and help icon aligned as one left-anchored row */
+    #dpmax-panel .dpmax-inquiry-tools{align-items:center!important}
+    #dpmax-panel .dpmax-inquiry-tools .dpmax-date-wrap{display:flex!important;flex:0 0 auto!important;align-items:center!important;align-self:center!important;justify-content:flex-start!important;gap:7px!important;margin:0!important}
+    #dpmax-panel .dpmax-inquiry-tools #dpmax-inquiry-date{display:block!important;position:relative!important;flex:0 0 150px!important;box-sizing:border-box!important;width:150px!important;height:54px!important;min-height:54px!important;margin:0!important;padding:12px 15px!important;line-height:normal!important;text-align:center!important;vertical-align:middle!important}
+    #dpmax-panel .dpmax-inquiry-tools #dpmax-inquiry-calendar{display:inline-grid!important;place-items:center!important;flex:0 0 54px!important;width:54px!important;height:54px!important;min-height:54px!important;margin:0!important;padding:0!important}
+    #dpmax-panel .dpmax-inquiry-tools .dpmax-inquiry-help{align-self:center!important;margin:0!important}
+
     @media(max-width:650px){#dpmax-panel .dpmax-inquiry-tools{flex-wrap:wrap}#dpmax-panel .dpmax-inquiry-tools .dpmax-sort-wrap{margin-left:auto}}
     #dpmax-panel .dpmax-inquiry-tools .dpmax-date-wrap{justify-content:center;align-items:center;margin-inline:auto}
     #dpmax-panel .dpmax-inquiry-tools .dpmax-date-input{text-align:center}
