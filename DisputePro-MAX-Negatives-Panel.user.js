@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.168
+// @version     1.9.169
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -598,7 +598,13 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     return Number.isFinite(n)?new Intl.NumberFormat('en-US',{style:'currency',currency,maximumFractionDigits:0}).format(n):String(amount);
   };
   const css=`
-    #dpmax-launcher{position:fixed;right:22px;bottom:22px;z-index:2147483646;padding:12px 19px;border:1px solid #7897bd;border-radius:999px;background:#2563eb;color:white;font:700 13px system-ui;cursor:pointer}
+    #dpmax-launcher{position:fixed;isolation:isolate;right:22px;bottom:22px;z-index:2147483646;min-height:46px;padding:12px 21px;border:1px solid #ffb347;border-radius:999px;background:linear-gradient(180deg,#24201d 0%,#111315 100%);color:#fff7ed;font:800 13px system-ui;letter-spacing:.025em;cursor:pointer;text-shadow:0 1px 3px #000;box-shadow:0 0 12px #ff6a003d,0 0 28px #ff3c0061,0 5px 18px #0009;transition:box-shadow .2s,border-color .2s}
+    #dpmax-launcher::before{content:"";position:absolute;z-index:-1;left:-9px;right:-9px;bottom:-7px;height:61px;pointer-events:none;transform-origin:50% 100%;clip-path:polygon(0 100%,0 65%,4% 76%,9% 29%,14% 63%,20% 8%,26% 58%,33% 20%,39% 64%,47% 0,53% 59%,60% 17%,67% 62%,74% 5%,81% 58%,88% 22%,94% 68%,100% 43%,100% 100%);background:radial-gradient(ellipse at 50% 92%,#fff5a6 0 13%,#ffb52e 25%,transparent 54%),linear-gradient(90deg,#ff3b16 0%,#ff8a18 18%,#ffe36a 29%,#ff5a13 43%,#ffd34b 55%,#ff6a12 72%,#ffb52e 86%,#f33a13 100%);filter:drop-shadow(0 0 5px #ff4b0b) drop-shadow(0 0 12px #ff6a00);animation:dpmax-fire-dance .22s ease-in-out infinite alternate}
+    #dpmax-launcher::after{content:"";position:absolute;z-index:-2;inset:-10px -13px;border-radius:999px;pointer-events:none;background:#ff4b08;filter:blur(19px);opacity:.35;animation:dpmax-fire-glow .7s ease-in-out infinite alternate}
+    #dpmax-launcher:hover{border-color:#ffe08a;box-shadow:0 0 16px #ff9b28a8,0 0 36px #ff3c0099,0 5px 18px #0009}
+    @keyframes dpmax-fire-dance{from{transform:scaleY(.88) skewX(-1.5deg);filter:drop-shadow(0 0 4px #ff4b0b) drop-shadow(0 0 9px #ff6a00)}to{transform:scaleY(1.08) skewX(1.5deg);filter:drop-shadow(0 0 7px #ffb52e) drop-shadow(0 0 15px #ff4b00)}}
+    @keyframes dpmax-fire-glow{from{opacity:.24;transform:scale(.96)}to{opacity:.48;transform:scale(1.06)}}
+    @media(prefers-reduced-motion:reduce){#dpmax-launcher::before,#dpmax-launcher::after{animation:none}}
     #dpmax-backdrop{position:fixed;inset:0;z-index:2147483645;background:#080c1299;backdrop-filter:blur(5px);opacity:0;visibility:hidden;transition:.18s}
     #dpmax-backdrop.dp-visible{opacity:1;visibility:visible}
     #dpmax-panel{position:fixed;z-index:2147483647;left:50%;top:50%;transform:translate(-50%,-50%);display:none;grid-template-columns:190px minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);width:min(1040px,calc(100vw - 32px));height:min(760px,90vh);overflow:hidden;background:#171d25;color:#e7edf4;border:1px solid #394653;border-radius:14px;box-shadow:0 12px 38px #0006;font:13px/1.5 system-ui}
@@ -749,8 +755,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      #dpmax-panel .dpmax-calendar-button{width:40px;height:40px;min-height:40px;padding:0;background:#303338;border-color:var(--ui-border-strong);color:#e5edf6;font-size:17px}
      #dpmax-panel .dpmax-calendar-button:hover{background:#3a4654;border-color:#71839a}
      #dpmax-panel #dpmax-inquiry-sort{min-height:40px;padding:9px 11px}
-     #dpmax-launcher{min-height:42px;padding:11px 18px;border:1px solid #536477;border-radius:999px;background:#353638;color:#f2f6fb;font-weight:650}
-     #dpmax-launcher:hover{background:#3b4654;border-color:#71839a}
+     #dpmax-launcher{min-height:46px;padding:12px 21px;border:1px solid #ffb347;border-radius:999px;background:linear-gradient(180deg,#24201d 0%,#111315 100%);color:#fff7ed;font-weight:800}
      #dpmax-close,#dpmax-settings-button,#dpmax-api-close{min-height:34px;padding:4px 8px;border:0;background:transparent;color:var(--ui-text)}
      #dpmax-close:hover,#dpmax-settings-button:hover,#dpmax-api-close:hover{background:#303943}
      .dpmax-date-wrap{display:flex;align-items:center;gap:7px}.dpmax-date-hint{flex-basis:100%;color:var(--ui-muted);font-size:11px}
@@ -1300,7 +1305,6 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   let buttonColorChanged=false;
   function applyButtonColor(colorKey){
     const color=colors[colorKey]||colors.blue;
-    launcher.style.setProperty('background-color',color,'important');
     panel.querySelector('#dpmax-copy-table').style.setProperty('background-color',color,'important');
     panel.querySelector('#dpmax-api-table').style.setProperty('background-color',color,'important');
     popover.querySelectorAll('[data-button-color-choice]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.buttonColorChoice===colorKey)));
