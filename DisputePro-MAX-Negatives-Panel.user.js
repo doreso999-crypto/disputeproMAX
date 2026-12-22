@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.179
+// @version     1.9.180
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -351,7 +351,34 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const install=cb=>{
     if(!HOST||typeof cb!=='function'||PAGE.__SANA_MYSCOREIQ_CAPTURE_INSTALLED__)return;
     PAGE.__SANA_MYSCOREIQ_CAPTURE_INSTALLED__=true;
-    const receive=payload=>{try{const n=normalize(payload);if(n)cb(n);}catch(e){PAGE.__SANA_MYSCOREIQ_LAST_ERROR__=String(e?.message||e);}};
+    let capturedCount=0,callbackWrapped=false,lastCaptureAt=null;
+    const receive=payload=>{try{const n=normalize(payload);if(n){capturedCount++;lastCaptureAt=Date.now();PAGE.__SANA_MYSCOREIQ_LAST_CAPTURE_AT__=lastCaptureAt;cb(n);return true;}}catch(e){PAGE.__SANA_MYSCOREIQ_LAST_ERROR__=String(e?.message||e);}return false;};
+    const wrapFunction=fn=>{
+      if(typeof fn!=='function'||fn.__sanaMyScoreIQWrapped)return fn;
+      const wrapper=function(payload){receive(payload);return fn.apply(this,arguments);};
+      try{Object.defineProperty(wrapper,'__sanaMyScoreIQWrapped',{value:true});}catch(_){}
+      return wrapper;
+    };
+    const wrapKnownCallback=()=>{
+      const integration=PAGE.IMC?.TUI?.Integration;
+      if(!integration)return false;
+      const current=integration._callback;
+      if(typeof current==='function'){
+        if(current.__sanaMyScoreIQWrapped){callbackWrapped=true;return true;}
+        try{integration._callback=wrapFunction(current);callbackWrapped=integration._callback?.__sanaMyScoreIQWrapped===true;return callbackWrapped;}catch(_){}
+      }
+      try{
+        const descriptor=Object.getOwnPropertyDescriptor(integration,'_callback');
+        if(!descriptor||descriptor.configurable){
+          let value=current;
+          Object.defineProperty(integration,'_callback',{configurable:true,enumerable:descriptor?.enumerable??true,get(){return value;},set(next){value=wrapFunction(next);callbackWrapped=!!value?.__sanaMyScoreIQWrapped;}});
+          callbackWrapped=true;return true;
+        }
+      }catch(_){}
+      return false;
+    };
+    const callbackRetry=PAGE.setInterval(()=>{if(wrapKnownCallback())PAGE.clearInterval(callbackRetry);},25);
+    PAGE.addEventListener('load',wrapKnownCallback,{once:true});
     const wrap=node=>{
       const src=String(node?.src||node?.getAttribute?.('src')||'');
       let callback='';try{callback=new URL(src,PAGE.location.href).searchParams.get('callback')||'';}catch(_){}
@@ -411,6 +438,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       observer.observe(PAGE.document.documentElement,{childList:true,subtree:true});
     }catch(_){}
   };
+  PAGE.__SANA_MYSCOREIQ_ADAPTER_STATUS__=()=>({callbackWrapped,capturedCount,lastCaptureAt,lastError:PAGE.__SANA_MYSCOREIQ_LAST_ERROR__||null});
   PAGE.SanaAccurateMyScoreIQAdapter={install,normalize};
 })();
 /* Sana Accurate — IdentityIQ adapter
@@ -1030,7 +1058,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.179</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.180</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
