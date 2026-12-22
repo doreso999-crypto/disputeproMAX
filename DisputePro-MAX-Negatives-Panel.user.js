@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.167
+// @version     1.9.168
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1170,22 +1170,27 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const selected=entries[activeTab]||entries.negatives,query=search.value.trim();
     list.innerHTML=selected.items.join('')||'<div class="dpmax-empty">'+(activeTab==='bankruptcy'?'No bankruptcy-related records were found in the negative account data.':activeTab==='open-accounts'?'No open accounts were found in the report.':'No records found in this category.')+'</div>';
     const normalizeSearch=value=>String(value??'').toLocaleLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[^a-z0-9]+/g,' ').trim();
-    const searchTerms=normalizeSearch(query).split(' ').filter(Boolean);
+    // Keep original query tokens so punctuation and symbols can be searched literally.
+    const searchTerms=query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
     const editDistanceAtMostOne=(a,b)=>{
       if(Math.abs(a.length-b.length)>1)return false;
       let i=0,j=0,edits=0;
       while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue;}if(++edits>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++;}}
       return edits+(i<a.length||j<b.length?1:0)<=1;
     };
-    const termMatches=(term,haystack)=>{
-      if(haystack.includes(term))return true;
+    const termMatches=(term,haystack,rawHaystack)=>{
+      const normalizedTerm=normalizeSearch(term);
+      // Match symbols and punctuation exactly against the unmodified card text.
+      if(/[^a-z0-9]/i.test(term)&&rawHaystack.includes(term))return true;
+      if(!normalizedTerm)return rawHaystack.includes(term);
+      if(haystack.includes(normalizedTerm))return true;
       // Numeric searches ignore formatting characters such as spaces, hyphens, and commas.
-      if(/^\d+$/.test(term)){
-        const digits=haystack.replace(/\D/g,'');
-        if(digits.includes(term))return true;
+      if(/^\d+$/.test(normalizedTerm)){
+        const digits=rawHaystack.replace(/\D/g,'');
+        if(digits.includes(normalizedTerm))return true;
       }
       const words=haystack.split(/\s+/);
-      return words.some(word=>(word.startsWith(term)&&term.length>=2)||(term.length>=5&&editDistanceAtMostOne(term,word)));
+      return words.some(word=>(word.startsWith(normalizedTerm)&&normalizedTerm.length>=2)||(normalizedTerm.length>=5&&editDistanceAtMostOne(normalizedTerm,word)));
     };
     const highlightCard=(card,terms)=>{
       if(!terms.length)return;
@@ -1203,8 +1208,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       });
     };
     if(searchTerms.length)list.querySelectorAll('.dpmax-card').forEach(card=>{
-      const haystack=normalizeSearch(card.dataset.search+' '+card.innerText);
-      card.hidden=!searchTerms.every(term=>termMatches(term,haystack));
+      const rawHaystack=(card.dataset.search+' '+card.innerText).toLocaleLowerCase();
+      const haystack=normalizeSearch(rawHaystack);
+      card.hidden=!searchTerms.every(term=>termMatches(term,haystack,rawHaystack));
       if(!card.hidden)highlightCard(card,searchTerms);
     });
     const shown=[...list.querySelectorAll('.dpmax-card')].filter(card=>!card.hidden).length;
