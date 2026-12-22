@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.187
+// @version     1.9.188
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -144,7 +144,8 @@ const normalize=payload=>{
    const remarks=arr(t.Remark).map(x=>field(x?.RemarkCode)||field(x)).filter(Boolean);
    comments.push(...remarks);
    const statusText=[status,condition,...remarks].join(' ').toUpperCase();
-   const late=/LATE|PAST DUE|DELINQUEN|WAS .* DAYS PAST DUE/.test(statusText)||historyItems.some(x=>Number(x.code)>=1&&Number(x.code)<=8)||lateCounts.some(n=>Number.isFinite(n)&&n>0);
+   const hasLastDelinquencyComment=comments.some(value=>/LAST REPORTED DELINQUENCIES/i.test(value));
+   const late=hasLastDelinquencyComment||/LATE|PAST DUE|DELINQUEN|WAS .* DAYS PAST DUE/.test(statusText)||historyItems.some(x=>Number(x.code)>=1&&Number(x.code)<=8)||lateCounts.some(n=>Number.isFinite(n)&&n>0);
    const derogatory=/COLLECTION|CHARGE.?OFF|CHARGED OFF|REPOSSESSION|BANKRUPTCY|BANKRUPT|FORECLOSURE/.test(statusText)||historyItems.some(x=>x.code==='9');
    const negative=late||derogatory;
    a.accountName[bureau]=row.name;
