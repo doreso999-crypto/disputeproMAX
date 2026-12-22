@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.144
+// @version      1.9.145
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -789,6 +789,38 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      #dpmax-settings-popover.dp-visible{display:block!important}
      #dpmax-panel{background:#17191c!important;color:#eee9df!important;color-scheme:dark}
 
+     /* Larger, readable interface and smart-search highlighting */
+     #dpmax-panel{width:min(1200px,calc(100vw - 24px))!important;height:min(900px,94vh)!important;grid-template-columns:230px minmax(0,1fr)!important;font-size:19.5px!important}
+     #dpmax-panel #dpmax-head{padding:24px 30px!important}
+     #dpmax-panel #dpmax-head strong{font-size:22.5px!important;gap:13px!important}
+     #dpmax-panel #dpmax-report-meta,#dpmax-panel .dpmax-version{font-size:16.5px!important;line-height:1.5!important}
+     #dpmax-panel #dpmax-tools{gap:13px!important;padding:21px 30px 15px!important}
+     #dpmax-panel #dpmax-search{min-height:60px!important;padding:15px 18px!important;font-size:19.5px!important;border-radius:12px!important}
+     #dpmax-panel #dpmax-copy-table,#dpmax-panel #dpmax-api-table{min-height:60px!important;padding:15px 20px!important;font-size:18px!important;border-radius:11px!important}
+     #dpmax-panel #dpmax-counts{gap:13px!important;padding:9px 30px 21px!important}
+     #dpmax-panel .dpmax-count-card{padding:18px 21px!important;border-radius:13px!important}
+     #dpmax-panel .dpmax-count-value{font-size:37px!important}
+     #dpmax-panel .dpmax-count-label{font-size:15px!important}
+     #dpmax-panel #dpmax-tabs{gap:10px!important;padding:22px 15px!important}
+     #dpmax-panel .dpmax-tab{min-height:69px!important;padding:18px!important;font-size:18px!important;border-radius:12px!important}
+     #dpmax-panel .dpmax-tab::before{width:10px!important;height:10px!important}
+     #dpmax-panel #dpmax-summary{padding:0 30px 15px!important;font-size:16.5px!important}
+     #dpmax-panel #dpmax-list{padding:0 30px 30px!important}
+     #dpmax-panel .dpmax-card{margin-bottom:16px!important;padding:19px 21px!important;border-radius:14px!important}
+     #dpmax-panel .dpmax-card-title{font-size:21px!important}
+     #dpmax-panel .dpmax-card-sub,#dpmax-panel .dpmax-primary-line{font-size:18px!important;line-height:1.6!important}
+     #dpmax-panel .dpmax-inquiry-status{font-size:14px!important;padding:8px 12px!important}
+     #dpmax-panel .dpmax-section-heading{font-size:15px!important;padding:12px 16px!important}
+     #dpmax-panel .dpmax-empty{font-size:18px!important;padding:38px!important;min-height:220px!important}
+     #dpmax-panel #dpmax-head button#dpmax-settings-button,#dpmax-panel #dpmax-head button#dpmax-close{width:54px!important;height:54px!important}
+     #dpmax-panel #dpmax-head button#dpmax-settings-button{font-size:32px!important}
+     #dpmax-panel #dpmax-head button#dpmax-close{font-size:44px!important}
+     #dpmax-panel .dpmax-inquiry-tools label,#dpmax-panel .dpmax-sort-label,#dpmax-panel .dpmax-date-hint{font-size:15px!important}
+     #dpmax-panel .dpmax-date-input,#dpmax-panel #dpmax-inquiry-sort,#dpmax-panel .dpmax-calendar-button{min-height:54px!important;font-size:16.5px!important;padding:12px 15px!important}
+     #dpmax-panel .dpmax-calendar-button{width:54px!important}
+     #dpmax-panel .dpmax-search-hit{background:#f2c66d!important;color:#211b12!important;border-radius:3px;padding:0 2px;box-shadow:0 0 0 1px #f2c66d}
+     @media(max-width:650px){#dpmax-panel{grid-template-columns:150px minmax(0,1fr)!important}#dpmax-panel #dpmax-tools{flex-wrap:wrap}#dpmax-panel #dpmax-search{flex-basis:100%}#dpmax-panel #dpmax-tabs{padding:14px 8px!important}#dpmax-panel .dpmax-tab{font-size:15px!important;padding:13px!important}}
+
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
   const backdrop=document.createElement('div');backdrop.id='dpmax-backdrop';
@@ -796,7 +828,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.144</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.145</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -810,7 +842,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         </div>
       </div>
     </header>
-    <div id="dpmax-tools"><input id="dpmax-search" type="search" placeholder="Search names, accounts, bureaus…" aria-label="Search current view"><button id="dpmax-copy-table" type="button">Copy</button><button id="dpmax-api-table" type="button">Full Table View</button></div>
+    <div id="dpmax-tools"><input id="dpmax-search" type="search" placeholder="Search" aria-label="Search"><button id="dpmax-copy-table" type="button">Copy</button><button id="dpmax-api-table" type="button">Full Table View</button></div>
     <div id="dpmax-counts">
       <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-negative-count">—</span><span class="dpmax-count-label">Negative Accounts</span></div>
       <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-negative-item-count">—</span><span class="dpmax-count-label">Negative Items</span></div>
@@ -1091,9 +1123,41 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       'new-hard':{items:[lastReportedControls()+(newHard.length?inquirySections(newHard,open,false):'<div class="dpmax-empty">No hard inquiries were found in the selected lookback window.</div>')],label:'New hard inquiries'},
       bankruptcy:{items:bankruptcyRows.map(negativeItemCard),label:'Bankruptcy'}
     };
-    const selected=entries[activeTab]||entries.negatives,query=search.value.trim().toLowerCase();
+    const selected=entries[activeTab]||entries.negatives,query=search.value.trim();
     list.innerHTML=selected.items.join('')||'<div class="dpmax-empty">'+(activeTab==='bankruptcy'?'No bankruptcy-related records were found in the negative account data.':activeTab==='open-accounts'?'No open accounts were found in the report.':'No records found in this category.')+'</div>';
-    if(query)list.querySelectorAll('.dpmax-card').forEach(card=>{card.hidden=!card.dataset.search.includes(query);});
+    const searchTerms=query.toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').match(/[a-z0-9]+/g)||[];
+    const normalizeSearch=value=>String(value||'').toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+    const editDistanceAtMostOne=(a,b)=>{
+      if(Math.abs(a.length-b.length)>1)return false;
+      let i=0,j=0,edits=0;
+      while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue;}if(++edits>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++;}}
+      return edits+(i<a.length||j<b.length?1:0)<=1;
+    };
+    const termMatches=(term,haystack)=>{
+      if(haystack.includes(term))return true;
+      const words=haystack.split(/\\s+/);
+      return words.some(word=>(word.startsWith(term)&&term.length>=2)||(term.length>=5&&editDistanceAtMostOne(term,word)));
+    };
+    const highlightCard=(card,terms)=>{
+      if(!terms.length)return;
+      const walker=document.createTreeWalker(card,NodeFilter.SHOW_TEXT);
+      const nodes=[];while(walker.nextNode())if(walker.currentNode.parentElement&&!walker.currentNode.parentElement.closest('mark'))nodes.push(walker.currentNode);
+      nodes.forEach(node=>{
+        const value=node.nodeValue,lower=value.toLocaleLowerCase(),ranges=[];
+        terms.forEach(term=>{let from=0,at;while((at=lower.indexOf(term,from))!==-1){ranges.push([at,at+term.length]);from=at+term.length;}});
+        if(!ranges.length)return;
+        ranges.sort((a,b)=>a[0]-b[0]);const merged=[];
+        ranges.forEach(range=>{const last=merged[merged.length-1];if(last&&range[0]<=last[1])last[1]=Math.max(last[1],range[1]);else merged.push(range.slice());});
+        const fragment=document.createDocumentFragment();let cursor=0;
+        merged.forEach(([start,end])=>{if(start>cursor)fragment.append(document.createTextNode(value.slice(cursor,start)));const mark=document.createElement('mark');mark.className='dpmax-search-hit';mark.textContent=value.slice(start,end);fragment.append(mark);cursor=end;});
+        if(cursor<value.length)fragment.append(document.createTextNode(value.slice(cursor)));node.replaceWith(fragment);
+      });
+    };
+    if(searchTerms.length)list.querySelectorAll('.dpmax-card').forEach(card=>{
+      const haystack=normalizeSearch(card.dataset.search+' '+card.innerText);
+      card.hidden=!searchTerms.every(term=>termMatches(term,haystack));
+      if(!card.hidden)highlightCard(card,searchTerms);
+    });
     const shown=[...list.querySelectorAll('.dpmax-card')].filter(card=>!card.hidden).length;
     const invalidDate=!!inquiryDateText&&parseInquiryCutoff(inquiryDateText)===null&&activeTab==='inquiries';
     summary.textContent=selected.label+' · '+shown+' shown'+(query?' · search filtered':'')+(inquiryDateText&&!invalidDate?' · cutoff '+inquiryDateText:'')+(invalidDate?' · enter a valid MM/DD/YYYY date':'')+' · Report '+date(report.ReportDate);
