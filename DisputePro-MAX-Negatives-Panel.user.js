@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.190
+// @version     1.9.191
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -714,6 +714,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         const details=data.finalAccountDetails;
         const groups=[
           ...(details.positive?.open||[]),
+          ...(details.positive?.closed||[]),
+          ...(details.positive?.mixed||[]),
           ...(details.negative?.open||[]),
           ...(details.negative?.closed||[]),
           ...(details.negative?.mixed||[])
@@ -740,7 +742,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
           closed:negative.filter(account=>open(account).includes('CLOSED')&&!open(account).includes('OPEN')),
           mixed:negative.filter(account=>open(account).includes('OPEN')&&open(account).includes('CLOSED'))
         };
-        details.positive={...(details.positive||{}),open:positive.filter(account=>open(account).includes('OPEN'))};
+        details.positive={...(details.positive||{}),open:positive.filter(account=>open(account).includes('OPEN')&&!open(account).includes('CLOSED')),closed:positive.filter(account=>open(account).includes('CLOSED')&&!open(account).includes('OPEN')),mixed:positive.filter(account=>open(account).includes('OPEN')&&open(account).includes('CLOSED'))};
       }
       const snapshot={source,data,capturedAt:Date.now()};
       window.__SANA_ACCURATE_LATEST_REPORTS__=window.__SANA_ACCURATE_LATEST_REPORTS__||{};
@@ -1094,7 +1096,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.190</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.191</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
