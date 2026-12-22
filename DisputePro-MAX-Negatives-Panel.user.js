@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.153
+// @version      1.9.154
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -826,7 +826,10 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel{width:min(1200px,calc(100vw - 24px))!important;height:min(900px,94vh)!important}
 
     /* Inquiry controls: centered cutoff date, inline sort control, and explanatory help tooltip */
-    #dpmax-panel .dpmax-inquiry-tools{justify-content:center;text-align:center}
+    #dpmax-panel .dpmax-inquiry-tools{justify-content:space-between;text-align:left;flex-wrap:nowrap;gap:12px}
+    #dpmax-panel .dpmax-inquiry-tools .dpmax-date-wrap{justify-content:flex-start;align-items:center;margin:0}
+    #dpmax-panel .dpmax-inquiry-tools .dpmax-sort-wrap{margin-left:auto;justify-content:flex-end}
+    @media(max-width:650px){#dpmax-panel .dpmax-inquiry-tools{flex-wrap:wrap}#dpmax-panel .dpmax-inquiry-tools .dpmax-sort-wrap{margin-left:auto}}
     #dpmax-panel .dpmax-inquiry-tools .dpmax-date-wrap{justify-content:center;align-items:center;margin-inline:auto}
     #dpmax-panel .dpmax-inquiry-tools .dpmax-date-input{text-align:center}
     #dpmax-panel .dpmax-inquiry-tools .dpmax-date-hint{flex-basis:100%;text-align:center}
