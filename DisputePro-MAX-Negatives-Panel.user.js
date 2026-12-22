@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.164
+// @version      1.9.165
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1003,7 +1003,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       ? [...typeGroups.entries()].map(([type,bs])=>(bs.length===3?'3BR':bureauList(bs))+' - '+type).join('\n')
       : '';
     const comments=BUREAUS.flatMap(b=>(Array.isArray(account.comments?.[b])?account.comments[b]:[]).map(item=>item.description||item.code||'')).filter(Boolean);
-    const searchText=[name,numberLine,balanceLine,openedLine,bureauCount,typeLine,...allBureaus.map(b=>BUREAU_LABEL[b]),...comments].join(' ').toLowerCase();
+    const rawAccountSearch=allBureaus.flatMap(b=>[account.accountNumber?.[b],account.balanceAmount?.[b]?.amount,account.balanceAmount?.[b],account.highBalance?.[b],account.monthlyPayment?.[b],account.creditLimit?.[b],account.accountStatus?.[b],account.accountCondition?.[b],account.accountOpen?.[b]]);
+    const searchText=[name,numberLine,balanceLine,openedLine,bureauCount,typeLine,...rawAccountSearch,...allBureaus.map(b=>BUREAU_LABEL[b]),...comments].join(' ').toLowerCase();
     const classification=category==='Negative account'?typeLine:'';
     const openState=category==='Open account'?(relevantBureaus.some(b=>negativeBureaus.includes(b))?' dpmax-open-negative':' dpmax-open-positive'):'';
     return '<article class="dpmax-card dpmax-account-card'+openState+'" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened" style="white-space:pre-line">'+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status" style="white-space:pre-line">'+esc(classification)+'</div>':'')+'</div></article>';
@@ -1087,7 +1088,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const accountName=item.contactInformation?.contactName||'Unknown account';
     const reported=inquiryDateMDY(item.reportedDate);
     const connected=inquiryConnected(item,openAccounts);
-    const searchText=[accountName,reported,item.provider,connected?'connected':'not connected'].join(' ').toLowerCase();
+    const searchText=[accountName,reported,item.provider,item.contactInformation?.accountNumber,item.accountNumber,item.accountName,item.balance,item.balanceAmount,connected?'connected':'not connected'].join(' ').toLowerCase();
     return '<article class="dpmax-card '+(connected?'dpmax-connected':'dpmax-unconnected')+'" data-connected="'+connected+'" data-copy-name="'+esc(accountName)+'" data-copy-date="'+esc(reported)+'" data-copy-bureau="'+esc(String(item.provider||'').toUpperCase())+'" data-search="'+esc(searchText)+'"><div class="dpmax-card-title">'+esc(accountName)+'</div><div class="dpmax-card-sub">'+esc(reported)+'</div><div class="dpmax-inquiry-status">'+(connected?'CONNECTED TO OPEN ACCOUNT':'NOT CONNECTED · DISPUTE REVIEW')+'</div></article>';
   }
   function inquirySections(items,openAccounts,showControls=true){
@@ -1150,7 +1151,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   function negativeItemCard(row){
     const {account,bureau,name,classification}=row;
     const number=account.accountNumber?.[bureau]||'—',balance=primaryMoney(account.balanceAmount?.[bureau]),opened=date(account.dateOpened?.[bureau]);
-    const text=[name,BUREAU_LABEL[bureau],number,balance,opened,classification].join(' ');
+    const text=[name,BUREAU_LABEL[bureau],number,balance,account.accountNumber?.[bureau],account.balanceAmount?.[bureau]?.amount,account.highBalance?.[bureau],account.monthlyPayment?.[bureau],account.creditLimit?.[bureau],opened,classification].join(' ');
     return '<article class="dpmax-card dpmax-negative-item" data-search="'+esc(text.toLowerCase())+'"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-card-sub">'+esc(BUREAU_LABEL[bureau])+' · '+esc(BUREAU_SHORT[bureau])+'</div><div class="dpmax-primary-line">'+esc(number)+' · '+esc(balance)+'</div><div class="dpmax-primary-line">'+esc(classification)+'</div><div class="dpmax-card-sub">Date opened: '+esc(opened)+'</div></article>';
   }
   function render(){
@@ -1168,8 +1169,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     };
     const selected=entries[activeTab]||entries.negatives,query=search.value.trim();
     list.innerHTML=selected.items.join('')||'<div class="dpmax-empty">'+(activeTab==='bankruptcy'?'No bankruptcy-related records were found in the negative account data.':activeTab==='open-accounts'?'No open accounts were found in the report.':'No records found in this category.')+'</div>';
-    const searchTerms=query.toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').match(/[a-z0-9]+/g)||[];
-    const normalizeSearch=value=>String(value||'').toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+    const normalizeSearch=value=>String(value??'').toLocaleLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[^a-z0-9]+/g,' ').trim();
+    const searchTerms=normalizeSearch(query).split(' ').filter(Boolean);
     const editDistanceAtMostOne=(a,b)=>{
       if(Math.abs(a.length-b.length)>1)return false;
       let i=0,j=0,edits=0;
@@ -1178,7 +1179,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     };
     const termMatches=(term,haystack)=>{
       if(haystack.includes(term))return true;
-      const words=haystack.split(/\\s+/);
+      const words=haystack.split(/\s+/);
       return words.some(word=>(word.startsWith(term)&&term.length>=2)||(term.length>=5&&editDistanceAtMostOne(term,word)));
     };
     const highlightCard=(card,terms)=>{
