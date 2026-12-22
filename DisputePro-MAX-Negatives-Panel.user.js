@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.163
+// @version      1.9.164
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -855,7 +855,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel .dpmax-inquiry-tools .dpmax-date-hint{flex-basis:100%;text-align:center}
     #dpmax-panel .dpmax-inquiry-tools .dpmax-sort-wrap{display:flex;align-items:center;gap:8px;margin:0}
     #dpmax-panel .dpmax-inquiry-help{position:relative;display:inline-grid;place-items:center;flex:0 0 24px;width:24px;height:24px;border:1px solid #8b9bad;border-radius:50%;color:#dce6f1;font:700 15px/1 system-ui;cursor:help;user-select:none}
-    #dpmax-panel .dpmax-inquiry-help::after{content:attr(data-tooltip);position:absolute;z-index:30;left:50%;top:calc(100% + 9px);transform:translateX(-50%);width:min(620px,calc(100vw - 48px));padding:18px 20px;border:1px solid var(--ui-border-strong);border-radius:8px;background:#101720;color:#edf3fa;text-align:left;font:30px/1.4 Inter,ui-sans-serif,system-ui,sans-serif;white-space:normal;box-shadow:0 8px 22px #0006;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s}
+    #dpmax-panel .dpmax-inquiry-help::after{content:attr(data-tooltip);position:absolute;z-index:30;left:auto;right:-32px;top:calc(100% + 9px);transform:none;width:min(480px,calc(100vw - 48px));padding:14px 16px;border:1px solid var(--ui-border-strong);border-radius:8px;background:#101720;color:#edf3fa;text-align:left;font:18px/1.45 Inter,ui-sans-serif,system-ui,sans-serif;white-space:normal;box-shadow:0 8px 22px #0006;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s}
     #dpmax-panel .dpmax-inquiry-help:hover::after,#dpmax-panel .dpmax-inquiry-help:focus-visible::after{opacity:1;visibility:visible}
     #dpmax-panel .dpmax-inquiry-help:focus-visible{outline:2px solid var(--ui-focus);outline-offset:3px}
     /* Appearance swatches: force visible circular color fills above global button styles */
@@ -1259,8 +1259,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const SETTINGS_DB_NAME='disputepro-max-browser-settings',SETTINGS_STORE='settings';
   function openBrowserSettingsDB(){
     return new Promise((resolve,reject)=>{
-      if(!PAGE.indexedDB){reject(new Error('IndexedDB is unavailable'));return;}
-      const request=PAGE.indexedDB.open(SETTINGS_DB_NAME,1);
+      const indexedDBRef=window.indexedDB||PAGE.indexedDB;
+      if(!indexedDBRef){reject(new Error('IndexedDB is unavailable'));return;}
+      const request=indexedDBRef.open(SETTINGS_DB_NAME,1);
       request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(SETTINGS_STORE))db.createObjectStore(SETTINGS_STORE,{keyPath:'key'});};
       request.onsuccess=()=>resolve(request.result);
       request.onerror=()=>reject(request.error||new Error('Could not open browser settings database'));
@@ -1287,9 +1288,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   let buttonColorChanged=false;
   function applyButtonColor(colorKey){
     const color=colors[colorKey]||colors.blue;
-    launcher.style.background=color;
-    panel.querySelector('#dpmax-copy-table').style.background=color;
-    panel.querySelector('#dpmax-api-table').style.background=color;
+    launcher.style.setProperty('background-color',color,'important');
+    panel.querySelector('#dpmax-copy-table').style.setProperty('background-color',color,'important');
+    panel.querySelector('#dpmax-api-table').style.setProperty('background-color',color,'important');
     popover.querySelectorAll('[data-button-color-choice]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.buttonColorChoice===colorKey)));
   }
   readBrowserSetting('appearance.buttonColor').then(saved=>{
@@ -1300,7 +1301,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const selected=button.dataset.buttonColorChoice;
     buttonColorChanged=true;
     applyButtonColor(selected);
-    writeBrowserSetting('appearance.buttonColor',selected).catch(()=>{});
+    writeBrowserSetting('appearance.buttonColor',selected).catch(error=>{console.error('[DisputeProMAX] Could not save appearance setting:',error);});
   }));
   document.addEventListener('pointerdown',event=>{if(popover.classList.contains('dp-visible')&&!popover.contains(event.target)&&!settings.contains(event.target)){popover.classList.remove('dp-visible');settings.setAttribute('aria-expanded','false');}});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(modal.classList.contains('dp-visible'))modal.classList.remove('dp-visible');else if(panel.classList.contains('dp-open'))setOpen(false);}});
