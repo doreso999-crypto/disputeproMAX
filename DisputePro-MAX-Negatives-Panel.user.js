@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     2.0.13
+// @version     2.0.14
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1117,7 +1117,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.13</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.14</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -1212,7 +1212,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     return /\b(ALLIED INTERSTATE|ARROW FINANCIAL|ASSET ACCEPTANCE|ATLAS CREDIT|BAYVIEW|CAVALRY SPV|CENTRAL PORTFOLIO CONTROL|CREDIT CORP SOLUTIONS|CREDIT COLLECTION SERVICES|CROWN ASSET MANAGEMENT|DIVERSIFIED CONSULTANTS|ENCORE CAPITAL|FAMILY CREDIT MANAGEMENT|FIRSTSOURCE ADVANTAGE|FREEDOM DEBT RELIEF|FRONTLINE ASSET|GATEWAY|GC SERVICES|GREAT LAKES COLLECTION|IC SYSTEM|JEFFERSON CAPITAL|LVNV FUNDING|MIDLAND CREDIT MANAGEMENT|MCM|NATIONAL CREDIT SYSTEMS|NATIONWIDE CREDIT|PORTFOLIO RECOVERY|PRA GROUP|RECEIVABLES PERFORMANCE MANAGEMENT|RESURGENT CAPITAL|RADIUS GLOBAL SOLUTIONS|SENTRY CREDIT|SOUTHWEST CREDIT SYSTEMS|TRANSWORLD SYSTEMS|TRIDENT ASSET|UNIVERSAL CREDIT SERVICES|WEST ASSET MANAGEMENT|WELLS FARGO RECOVERY)\b/.test(value)||/\b(COLLECTIONS?|RECOVERY|DEBT BUYERS?)\b/.test(value);
   }
   function hasOriginalCreditorOrSaleTrail(source){
-    return /\bORIGINAL CREDITOR\b|\bSOLD TO\b|\bSOLD BY\b|\bPURCHASED FROM\b|\bPURCHASED BY\b|\bTRANSFERRED TO\b|\bTRANSFER OF OWNERSHIP\b|\bASSIGNED TO\b|\bACCOUNT ASSIGNED\b|\bPLACED WITH\b|\bNOW OWNED BY\b|\bCURRENT CREDITOR\b/.test(source);
+    return /\bORIGINAL CREDITOR\b|\bSOLD TO\b|\bSOLD BY\b|\bSOLD OR TRANSFERRED\b|\bACCOUNT SOLD\b|\bPURCHASED FROM\b|\bPURCHASED BY\b|\bTRANSFERRED TO\b|\bTRANSFER OF OWNERSHIP\b|\bASSIGNED TO\b|\bACCOUNT ASSIGNED\b|\bPLACED WITH\b|\bNOW OWNED BY\b|\bCURRENT CREDITOR\b/.test(source);
   }
   function classifyNegative(account,bureau){
     const status=String(account.accountStatus?.[bureau]||'').toUpperCase().replaceAll('_',' ');
