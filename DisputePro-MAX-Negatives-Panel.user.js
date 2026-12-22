@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     2.0.15
+// @version     2.0.16
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1120,7 +1120,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.15</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.16</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Settings">
         <div class="dpmax-settings-section"><strong>Display format</strong><span class="dpmax-settings-label">Choose how negative accounts are displayed.</span>
@@ -1245,7 +1245,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const originalCreditorCollection=/ORIGINAL CREDITOR/.test(source)&&collectionEvidence;
     if(/TRANSFERRED|TRANSFER OF ACCOUNT|SOLD OR TRANSFERRED/.test(source)&&!collectionEvidence)return 'Transferred';
     if(combinedChargeOffCollection||chargeOffEvidence&&collectionEvidence)return isKnownCollectionAgency(name)||originalCreditorCollection?'Collection':'Charge Off';
-    if(chargeOffEvidence)return 'Charge Off';
+    if(chargeOffEvidence)return isKnownCollectionAgency(name)?'Collection':'Charge Off';
     if(collectionEvidence)return isKnownCollectionAgency(name)||originalCreditorCollection?'Collection':'Charge Off';
     if(hasOriginalCreditorOrSaleTrail(source)&&/TRANSFERRED|TRANSFER OF ACCOUNT|SOLD OR TRANSFERRED/.test(source))return 'Transferred';
     return condition==='CLOSED'?'Late Payment Closed':'Late Payment Open';
