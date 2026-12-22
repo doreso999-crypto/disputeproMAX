@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.184
+// @version     1.9.185
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1210,12 +1210,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const rawAccountSearch=allBureaus.flatMap(b=>[account.accountNumber?.[b],account.balanceAmount?.[b]?.amount,account.balanceAmount?.[b],account.highBalance?.[b],account.monthlyPayment?.[b],account.creditLimit?.[b],account.accountStatus?.[b],account.accountCondition?.[b],account.accountOpen?.[b]]);
     const searchText=[name,numberLine,balanceLine,openedLine,bureauCount,typeLine,...rawAccountSearch,...allBureaus.map(b=>BUREAU_LABEL[b]),...comments].join(' ').toLowerCase();
     const classification=category==='Negative account'?typeLine:'';
-    const historicalNotes=historicalDelinquencyNotes(account);
-    const relevantHistoricalNotes=historicalNotes;
-    const historicalMarkup=relevantHistoricalNotes.map(note=>'<div class="dpmax-card-sub" style="margin-top:8px;padding:9px 11px;border-left:3px solid #c58a2b;background:rgba(197,138,43,.10);white-space:normal"><strong>Historical delinquency · Review notice · '+esc(BUREAU_LABEL[note.bureau])+'</strong><br>'+esc(note.details)+'<br>Not classified as positive or negative.</div>').join('');
-    const hasHistoricalForCard=relevantHistoricalNotes.length>0;
-    const openState=category==='Open account'?(relevantBureaus.some(b=>negativeBureaus.includes(b))?' dpmax-open-negative':hasHistoricalForCard?' dpmax-open-neutral':' dpmax-open-positive'):'';
-    return '<article class="dpmax-card dpmax-account-card'+openState+'" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened" style="white-space:pre-line">'+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status" style="white-space:pre-line">'+esc(classification)+'</div>':'')+historicalMarkup+'</div></article>';
+    const openState=category==='Open account'?(relevantBureaus.some(b=>negativeBureaus.includes(b))?' dpmax-open-negative':' dpmax-open-positive'):'';
+    return '<article class="dpmax-card dpmax-account-card'+openState+'" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened" style="white-space:pre-line">'+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status" style="white-space:pre-line">'+esc(classification)+'</div>':'')+'</div></article>';
   }
   function inquiryTimestamp(value){
     if(value===null||value===undefined||value==='')return NaN;
@@ -1529,29 +1525,26 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     if(!data?.finalAccountDetails)return;
     const negative=data.finalAccountDetails.negative||(data.finalAccountDetails.negative={});
     const positive=data.finalAccountDetails.positive||(data.finalAccountDetails.positive={});
-    for(const account of [...(positive.open||[]),...(positive.closed||[]),...(positive.mixed||[])]){
+    const allGroups=['open','closed','mixed'];
+    const allAccounts=[...new Set([
+      ...allGroups.flatMap(key=>negative[key]||[]),
+      ...allGroups.flatMap(key=>positive[key]||[])
+    ])];
+    for(const account of allAccounts){
       for(const bureau of BUREAUS){
         const comments=(Array.isArray(account.comments?.[bureau])?account.comments[bureau]:[])
           .map(item=>String(item.description||item.code||'')).filter(Boolean);
-        const hasHistoricalDelinquency=comments.some(value=>/LAST REPORTED DELINQUENCIES|WAS\s+\d+\s+DAYS? PAST DUE|ACCOUNT DELINQUENT\s+\d+\s+DAYS? PAST DUE/i.test(value));
-        if(hasHistoricalDelinquency&&String(account.isNegative?.[bureau]||'').toLowerCase()!=='negative'){
+        const hasHistoricalDelinquency=comments.some(value=>/LAST REPORTED DELINQUENCIES|WAS\\s+\\d+\\s+DAYS? PAST DUE|ACCOUNT DELINQUENT\\s+\\d+\\s+DAYS? PAST DUE/i.test(value));
+        if(hasHistoricalDelinquency){
           account.isNegative=account.isNegative||{};
           account.isNegative[bureau]='negative';
         }
       }
     }
-    const promoted=[...(positive.open||[]),...(positive.closed||[]),...(positive.mixed||[])]
-      .filter(account=>BUREAUS.some(b=>String(account.isNegative?.[b]||'').toLowerCase()==='negative'));
-    for(const key of ['open','closed','mixed']){
-      const source=positive[key]||[];
-      positive[key]=source.filter(account=>!promoted.includes(account));
-    }
-    for(const account of promoted){
-      const states=BUREAUS.map(b=>String(account.accountOpen?.[b]||account.accountCondition?.[b]||'').toUpperCase());
-      const hasOpen=states.includes('OPEN'),hasClosed=states.includes('CLOSED');
-      const target=hasOpen&&hasClosed?'mixed':hasOpen?'open':'closed';
-      negative[target]=negative[target]||[];
-      if(!negative[target].includes(account))negative[target].push(account);
+    for(const key of allGroups){
+      const combined=[...new Set([...(negative[key]||[]),...(positive[key]||[])])];
+      negative[key]=combined.filter(account=>BUREAUS.some(b=>String(account.isNegative?.[b]||'').toLowerCase()==='negative'));
+      positive[key]=(positive[key]||[]).filter(account=>!negative[key].includes(account));
     }
   }
   function applySnapshot(snapshot){
