@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     2.0.16
+// @version     2.0.17
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1120,7 +1120,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.16</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.17</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Settings">
         <div class="dpmax-settings-section"><strong>Display format</strong><span class="dpmax-settings-label">Choose how negative accounts are displayed.</span>
@@ -1343,9 +1343,15 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const openedGroups=groupedLines(relevantBureaus.map(b=>[b,date(account.dateOpened?.[b])]).filter(([,v])=>v!=='—'));
     const openedLine=openedGroups.length===1?'Date opened: '+openedGroups[0].value:openedGroups.map(g=>'Date opened: '+g.value+' ('+bureauList(g.bureaus)+')').join('\n')||'Date opened: —';
     const typeGroups=new Map();
+    const bureauTypes=new Map();
     for(const bureau of relevantBureaus){
       if(category==='Negative account'&&!negativeBureaus.includes(bureau))continue;
-      const type=category==='Negative account'?classifyNegative(account,bureau):'';
+      bureauTypes.set(bureau,category==='Negative account'?classifyNegative(account,bureau):'');
+    }
+    // A verified charge-off on any bureau takes precedence over late-payment labels for this tradeline.
+    const hasVerifiedChargeOff=category==='Negative account'&&[...bureauTypes.values()].includes('Charge Off');
+    for(const [bureau,classifiedType] of bureauTypes){
+      const type=hasVerifiedChargeOff&&/^Late Payment(?: Open| Closed)?$/i.test(classifiedType)?'Charge Off':classifiedType;
       if(!typeGroups.has(type))typeGroups.set(type,[]);
       typeGroups.get(type).push(bureau);
     }
