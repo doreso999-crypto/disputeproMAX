@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.177
+// @version     1.9.178
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -359,11 +359,29 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       for(const part of parts.slice(0,-1))owner=owner?.[part];
       const key=parts[parts.length-1];
       if(!owner||!key)return false;
-      if(typeof owner[key]==='function'&&owner[key].__sanaMyScoreIQWrapped)return true;
-      if(typeof owner[key]==='function'){
-        const original=owner[key],wrapper=function(payload){receive(payload);return original.apply(this,arguments);};
-        try{Object.defineProperty(wrapper,'__sanaMyScoreIQWrapped',{value:true});owner[key]=wrapper;return owner[key]===wrapper;}catch(_){}
+      const wrapFunction=fn=>{
+        if(typeof fn!=='function'||fn.__sanaMyScoreIQWrapped)return fn;
+        const wrapper=function(payload){receive(payload);return fn.apply(this,arguments);};
+        try{Object.defineProperty(wrapper,'__sanaMyScoreIQWrapped',{value:true});}catch(_){}
+        return wrapper;
+      };
+      const current=owner[key];
+      if(typeof current==='function'){
+        if(current.__sanaMyScoreIQWrapped)return true;
+        try{owner[key]=wrapFunction(current);return owner[key]?.__sanaMyScoreIQWrapped===true;}catch(_){}
       }
+      try{
+        const descriptor=Object.getOwnPropertyDescriptor(owner,key);
+        if(!descriptor||descriptor.configurable){
+          let value=current;
+          Object.defineProperty(owner,key,{
+            configurable:true,enumerable:descriptor?.enumerable??true,
+            get(){return value;},
+            set(next){value=wrapFunction(next);}
+          });
+          return true;
+        }
+      }catch(_){}
       return false;
     };
     const watchScript=node=>{
