@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.175
+// @version     1.9.176
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -353,9 +353,14 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const wrap=node=>{
       const src=String(node?.src||node?.getAttribute?.('src')||'');
       let callback='';try{callback=new URL(src,PAGE.location.href).searchParams.get('callback')||'';}catch(_){}
-      if(!callback||typeof PAGE[callback]!=='function'||PAGE[callback].__sanaMyScoreIQWrapped)return;
-      const original=PAGE[callback],wrapper=function(payload){receive(payload);return original.apply(this,arguments);};
-      try{Object.defineProperty(wrapper,'__sanaMyScoreIQWrapped',{value:true});PAGE[callback]=wrapper;}catch(_){}
+      if(!callback)return;
+      const parts=callback.split('.').filter(Boolean);
+      let owner=PAGE;
+      for(const part of parts.slice(0,-1))owner=owner?.[part];
+      const key=parts[parts.length-1];
+      if(!owner||!key||typeof owner[key]!=='function'||owner[key].__sanaMyScoreIQWrapped)return;
+      const original=owner[key],wrapper=function(payload){receive(payload);return original.apply(this,arguments);};
+      try{Object.defineProperty(wrapper,'__sanaMyScoreIQWrapped',{value:true});owner[key]=wrapper;}catch(_){}
     };
     for(const method of ['appendChild','insertBefore','replaceChild']){
       const original=PAGE.Node.prototype[method];
