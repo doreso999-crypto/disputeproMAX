@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.195
+// @version     1.9.196
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1096,7 +1096,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.195</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.196</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -1129,7 +1129,25 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     
   `;
   const modal=document.createElement('section');modal.id='dpmax-api-modal';
-  modal.innerHTML='<header><strong>Full Table View · Preview</strong><button id="dpmax-api-close" type="button" aria-label="Close">×</button></header><div id="dpmax-api-status">Preview table for now. Full table view is under development.</div><div style="max-height:58vh;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:12px;background:#fff!important;background-color:#fff!important;border-radius:10px"><img src="https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/Screenshot%202026-12-22%20231707.png" alt="Full table view preview" style="display:block;width:75%!important;height:auto;max-width:75%!important;max-height:54vh;object-fit:contain;background:#fff!important;background-color:#fff!important;border-radius:4px"></div>';
+  modal.innerHTML='<header><strong>Full Table View · Preview</strong><button id="dpmax-api-close" type="button" aria-label="Close">×</button></header><div id="dpmax-api-status">Preview table for now. Full table view is under development.</div><div style="max-height:58vh;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:12px;background:#fff!important;background-color:#fff!important;border-radius:10px"><img crossorigin="anonymous" src="https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/Screenshot%202026-12-22%20231707.png" alt="Full table view preview" style="display:block;width:75%!important;height:auto;max-width:75%!important;max-height:54vh;object-fit:contain;background:#fff!important;background-color:#fff!important;border-radius:4px"></div>';
+  const previewImage=modal.querySelector('img');
+  const flattenPreview=()=>{
+    if(!previewImage.naturalWidth||previewImage.dataset.flattened)return;
+    try{
+      const canvas=document.createElement('canvas');
+      canvas.width=previewImage.naturalWidth;canvas.height=previewImage.naturalHeight;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(previewImage,0,0);
+      previewImage.src=canvas.toDataURL('image/png');
+      previewImage.dataset.flattened='true';
+    }catch(error){
+      const status=modal.querySelector('#dpmax-api-status');
+      status.textContent='Preview could not be flattened in this browser. '+(error&&error.message?error.message:'');
+    }
+  };
+  previewImage.addEventListener('load',flattenPreview,{once:true});
+  if(previewImage.complete)flattenPreview();
   document.body.append(backdrop,panel,launcher,modal);
 
   const list=panel.querySelector('#dpmax-list');
