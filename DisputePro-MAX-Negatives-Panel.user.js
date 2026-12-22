@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.142
+// @version      1.9.143
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -760,6 +760,26 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      #dpmax-api-modal header{border-color:var(--ui-border)}
      @media(hover:none){.dpmax-card:hover{border-color:var(--ui-border)}}
 
+     /* Inquiry cards and navigation refinement */
+     .dpmax-connected{border-color:#8e454b!important;background:#352326!important}
+     .dpmax-connected .dpmax-inquiry-status{background:#592a31!important;color:#ffb5ba!important}
+     .dpmax-unconnected{border-color:#55504a!important;background:#292725!important}
+     .dpmax-unconnected .dpmax-inquiry-status{background:#3a3531!important;color:#d8c7b8!important}
+     .dpmax-inquiry-section{margin:0 0 18px}
+     .dpmax-section-heading{margin:12px 0 9px;padding:8px 11px;border:0;border-bottom:1px solid var(--ui-border);color:var(--ui-muted);font-size:10px;letter-spacing:.12em}
+     .dpmax-card.dpmax-connected,.dpmax-card.dpmax-unconnected{padding:15px 16px;border-radius:9px}
+     .dpmax-inquiry-status{margin-top:10px;padding:5px 8px;font-size:9px;letter-spacing:.045em}
+     .dpmax-tab{background:transparent!important;border-color:transparent!important;color:var(--ui-muted)!important;transition:background .15s ease,color .15s ease}
+     .dpmax-tab:hover{background:transparent!important;color:var(--ui-text)!important}
+     .dpmax-tab.dp-active{background:#30343a!important;border-color:#555b63!important;color:#fff!important}
+     .dpmax-tab.dp-active::before{opacity:1}
+     #dpmax-head>div:last-of-type{display:flex;align-items:center;gap:8px}
+     #dpmax-head button#dpmax-settings-button,#dpmax-head button#dpmax-close{display:inline-grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid var(--ui-border);border-radius:9px;background:transparent;color:var(--ui-text);line-height:1;cursor:pointer}
+     #dpmax-head button#dpmax-settings-button{font-size:25px}
+     #dpmax-head button#dpmax-close{font-size:34px;font-weight:300}
+     #dpmax-head button#dpmax-settings-button:hover,#dpmax-head button#dpmax-close:hover{background:#30343a;border-color:var(--ui-border-strong)}
+     #dpmax-head button#dpmax-settings-button:focus-visible,#dpmax-head button#dpmax-close:focus-visible{outline:2px solid var(--ui-focus);outline-offset:2px}
+
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
   const backdrop=document.createElement('div');backdrop.id='dpmax-backdrop';
@@ -767,7 +787,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.138</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.143</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
