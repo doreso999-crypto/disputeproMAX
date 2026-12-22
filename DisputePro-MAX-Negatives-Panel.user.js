@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     2.0.8
+// @version     2.0.9
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -727,7 +727,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         const seen=new Set();
         const isExplicitNegativeComment=value=>{
           const comment=String(value?.description||value?.comment_text||value?.code||value||'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
-          return /\\bINCLUDED IN (?:OR )?DISCHARGED THROUGH BANKRUPTCY\\b|\\bDEBT INCLUDED IN (?:OR )?DISCHARGED THROUGH BANKRUPTCY\\b|\\bINCLUDED IN BANKRUPTCY\\b|\\bDISCHARGED THROUGH BANKRUPTCY\\b|\\bCHAPTER\\s*[7-9]\\s+BANKRUPTCY\\b/.test(comment);
+          return /\bINCLUDED IN (?:OR )?DISCHARGED THROUGH BANKRUPTCY\b|\bDEBT INCLUDED IN (?:OR )?DISCHARGED THROUGH BANKRUPTCY\b|\bINCLUDED IN BANKRUPTCY\b|\bDISCHARGED THROUGH BANKRUPTCY\b|\bCHAPTER\s*[7-9]\s+BANKRUPTCY\b/.test(comment);
         };
         for(const account of groups){
           if(!account||seen.has(account))continue;
@@ -1107,7 +1107,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.8</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.9</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
