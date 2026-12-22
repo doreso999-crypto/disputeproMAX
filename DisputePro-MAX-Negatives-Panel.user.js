@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.185
+// @version     1.9.186
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -830,7 +830,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     .dpmax-account-number{font-family:ui-monospace,Consolas,monospace;color:#cbd8e5}
     .dpmax-account-balance{font-size:13px;font-weight:700;color:#f3f6fa}
     .dpmax-opened span{color:#9eacb9}
-    .dpmax-account-status{margin-top:2px;color:#a9c3dd;font-size:11px;font-weight:700}
+    .dpmax-account-status{margin-top:2px;color:#a9c3dd;font-size:11px;font-weight:700}\n    .dpmax-historical-notice{margin-top:7px;padding:8px 10px;border-left:3px solid #9b8350;border-radius:5px;background:#2b2a25;color:#d9c99e;font-size:11px;line-height:1.5}
     .dpmax-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
     .dpmax-card-title{font-size:14px;font-weight:750;color:#f3f6fa;overflow-wrap:anywhere}
     .dpmax-card-sub{margin-top:3px;color:#9eacb9;font:11px/1.5 ui-monospace,Consolas,monospace}
@@ -1175,7 +1175,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   function historicalDelinquencyNotes(account){
     if(reportSource!=='mfsn')return [];
     return BUREAUS.flatMap(bureau=>{
-      if(String(account.isNegative?.[bureau]||'').toLowerCase()==='negative')return [];
+      if(!account.historicalDelinquencyNotice?.[bureau])return [];
       const comments=(Array.isArray(account.comments?.[bureau])?account.comments[bureau]:[])
         .map(item=>String(item.description||item.code||'')).filter(Boolean);
       const historical=comments.filter(value=>/LAST REPORTED DELINQUENCIES|WAS\s+\d+\s+DAYS? PAST DUE|ACCOUNT DELINQUENT\s+\d+\s+DAYS? PAST DUE/i.test(value));
@@ -1210,8 +1210,12 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const rawAccountSearch=allBureaus.flatMap(b=>[account.accountNumber?.[b],account.balanceAmount?.[b]?.amount,account.balanceAmount?.[b],account.highBalance?.[b],account.monthlyPayment?.[b],account.creditLimit?.[b],account.accountStatus?.[b],account.accountCondition?.[b],account.accountOpen?.[b]]);
     const searchText=[name,numberLine,balanceLine,openedLine,bureauCount,typeLine,...rawAccountSearch,...allBureaus.map(b=>BUREAU_LABEL[b]),...comments].join(' ').toLowerCase();
     const classification=category==='Negative account'?typeLine:'';
+    const historicalNotice=historicalDelinquencyNotes(account).map(note=>{
+      const bureauName=BUREAU_LABEL[note.bureau]||note.bureau;
+      return '<div class="dpmax-historical-notice" data-no-copy="true">'+esc(bureauName)+' is not classifying this account as negative, but its comments contain historical delinquency information: '+esc(note.details)+'</div>';
+    }).join('');
     const openState=category==='Open account'?(relevantBureaus.some(b=>negativeBureaus.includes(b))?' dpmax-open-negative':' dpmax-open-positive'):'';
-    return '<article class="dpmax-card dpmax-account-card'+openState+'" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened" style="white-space:pre-line">'+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status" style="white-space:pre-line">'+esc(classification)+'</div>':'')+'</div></article>';
+    return '<article class="dpmax-card dpmax-account-card'+openState+'" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened" style="white-space:pre-line">'+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status" style="white-space:pre-line">'+esc(classification)+'</div>':'')+historicalNotice+'</div></article>';
   }
   function inquiryTimestamp(value){
     if(value===null||value===undefined||value==='')return NaN;
@@ -1464,7 +1468,11 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         if(matches.length)sections.push(labels[bureau]+':\n'+matches.map(card=>String(card.dataset.copyName||'').toUpperCase()+'  - '+card.dataset.copyDate).join('\n'));
       }
       text=sections.join('\n\n');
-    }else text=cards.map(card=>card.innerText).join('\n\n');
+    }else text=cards.map(card=>{
+      const copy=card.cloneNode(true);
+      copy.querySelectorAll('[data-no-copy="true"]').forEach(node=>node.remove());
+      return copy.innerText;
+    }).join('\n\n');
     if(!text){summary.textContent='No visible records to copy.';return;}
     try{await navigator.clipboard.writeText(text);summary.textContent='Copied '+cards.length+(inquiryMode?' unconnected inquiries.':' visible records.');}
     catch{summary.textContent='Clipboard access was blocked by the browser.';}
@@ -1536,6 +1544,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
           .map(item=>String(item.description||item.code||'')).filter(Boolean);
         const hasHistoricalDelinquency=comments.some(value=>/LAST REPORTED DELINQUENCIES|WAS\\s+\\d+\\s+DAYS? PAST DUE|ACCOUNT DELINQUENT\\s+\\d+\\s+DAYS? PAST DUE/i.test(value));
         if(hasHistoricalDelinquency){
+          account.historicalDelinquencyNotice=account.historicalDelinquencyNotice||{};
+          account.historicalDelinquencyNotice[bureau]=true;
           account.isNegative=account.isNegative||{};
           account.isNegative[bureau]='negative';
         }
