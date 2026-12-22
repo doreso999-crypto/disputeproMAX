@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     2.0.12
+// @version     2.0.13
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1117,7 +1117,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.12</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.13</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -1207,11 +1207,19 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     visit(history);
     return values.join(' ').toUpperCase().replace(/[_-]+/g,' ');
   }
+  function isKnownCollectionAgency(name){
+    const value=String(name||'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
+    return /\b(ALLIED INTERSTATE|ARROW FINANCIAL|ASSET ACCEPTANCE|ATLAS CREDIT|BAYVIEW|CAVALRY SPV|CENTRAL PORTFOLIO CONTROL|CREDIT CORP SOLUTIONS|CREDIT COLLECTION SERVICES|CROWN ASSET MANAGEMENT|DIVERSIFIED CONSULTANTS|ENCORE CAPITAL|FAMILY CREDIT MANAGEMENT|FIRSTSOURCE ADVANTAGE|FREEDOM DEBT RELIEF|FRONTLINE ASSET|GATEWAY|GC SERVICES|GREAT LAKES COLLECTION|IC SYSTEM|JEFFERSON CAPITAL|LVNV FUNDING|MIDLAND CREDIT MANAGEMENT|MCM|NATIONAL CREDIT SYSTEMS|NATIONWIDE CREDIT|PORTFOLIO RECOVERY|PRA GROUP|RECEIVABLES PERFORMANCE MANAGEMENT|RESURGENT CAPITAL|RADIUS GLOBAL SOLUTIONS|SENTRY CREDIT|SOUTHWEST CREDIT SYSTEMS|TRANSWORLD SYSTEMS|TRIDENT ASSET|UNIVERSAL CREDIT SERVICES|WEST ASSET MANAGEMENT|WELLS FARGO RECOVERY)\b/.test(value)||/\b(COLLECTIONS?|RECOVERY|DEBT BUYERS?)\b/.test(value);
+  }
+  function hasOriginalCreditorOrSaleTrail(source){
+    return /\bORIGINAL CREDITOR\b|\bSOLD TO\b|\bSOLD BY\b|\bPURCHASED FROM\b|\bPURCHASED BY\b|\bTRANSFERRED TO\b|\bTRANSFER OF OWNERSHIP\b|\bASSIGNED TO\b|\bACCOUNT ASSIGNED\b|\bPLACED WITH\b|\bNOW OWNED BY\b|\bCURRENT CREDITOR\b/.test(source);
+  }
   function classifyNegative(account,bureau){
     const status=String(account.accountStatus?.[bureau]||'').toUpperCase().replaceAll('_',' ');
     const condition=String(account.accountOpen?.[bureau]||account.accountCondition?.[bureau]||'').toUpperCase();
     const comments=(account.comments?.[bureau]||[]).map(item=>String(item.description||item.code||'')).join(' ').toUpperCase();
     const history=paymentHistoryEvidence(account,bureau);
+    const name=String(account.accountName?.[bureau]||'').toUpperCase();
     const publicRecordType=String(account.publicRecordType||'').toUpperCase();
     const source=[status,comments,history,publicRecordType].join(' ').toUpperCase();
     const isPublicRecord=account.isPublicRecord===true;
@@ -1226,11 +1234,20 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const combinedChargeOffCollection=/COLLECTION\s+CHARGEOFF|CHARGEOFF\s+COLLECTION|COLLECTION\s+CHARGE\s+OFF|CHARGE\s+OFF\s+COLLECTION/.test(source);
     const chargeOffEvidence=/CHARGE.?OFF|CHARGED OFF|CHARGEOFF|UNPAID BALANCE REPORTED AS A LOSS BY CREDIT GRANTOR|REPORTED AS A LOSS BY CREDIT GRANTOR/.test(source);
     const collectionEvidence=/COLLECTION|PLACED FOR COLLECTION/.test(source);
-    if(combinedChargeOffCollection||(chargeOffEvidence&&collectionEvidence))return 'Charge Off / Collection';
+    if(combinedChargeOffCollection)return isKnownCollectionAgency(name)?'Collection':'Charge Off';
+    if(chargeOffEvidence&&collectionEvidence)return isKnownCollectionAgency(name)?'Collection':'Charge Off';
     if(chargeOffEvidence)return 'Charge Off';
     if(collectionEvidence)return 'Collection';
+    if(hasOriginalCreditorOrSaleTrail(source))return 'Collection';
     if(/TRANSFERRED|TRANSFER OF ACCOUNT|SOLD OR TRANSFERRED/.test(source))return 'Transferred';
     return condition==='CLOSED'?'Late Payment Closed':'Late Payment Open';
+  }
+  function needsCollectionReview(account,bureau){
+    const comments=(account.comments?.[bureau]||[]).map(item=>String(item.description||item.code||'')).join(' ').toUpperCase();
+    const history=paymentHistoryEvidence(account,bureau);
+    const source=[comments,history].join(' ').replace(/[_-]+/g,' ');
+    const name=account.accountName?.[bureau]||'';
+    return !isKnownCollectionAgency(name)&&hasOriginalCreditorOrSaleTrail(source);
   }
   function mfsnBankruptcyAccounts(){
     if(reportSource!=='mfsn'||!Array.isArray(report?.bankruptcies))return [];
@@ -1332,8 +1349,12 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       const bureauName=BUREAU_LABEL[note.bureau]||note.bureau;
       return '<div class="dpmax-historical-notice" data-no-copy="true">'+esc(bureauName)+' is not classifying this account as negative, but its comments contain historical delinquency information: '+esc(note.details)+'</div>';
     }).join('');
+    const collectionReviewNotice=category==='Negative account'?negativeBureaus.filter(b=>needsCollectionReview(account,b)).map(b=>{
+      const bureauName=BUREAU_LABEL[b]||b;
+      return '<div class="dpmax-historical-notice" data-no-copy="true">'+esc(bureauName)+': Check whether this is a collection account. The report mentions an original creditor, sale, assignment, or transfer, but the creditor name is not recognized as a collection agency.</div>';
+    }).join(''):'';
     const openState=category==='Open account'?(relevantBureaus.some(b=>negativeBureaus.includes(b))?' dpmax-open-negative':' dpmax-open-positive'):'';
-    return '<article class="dpmax-card dpmax-account-card'+openState+'" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened" style="white-space:pre-line">'+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status" style="white-space:pre-line">'+esc(classification)+'</div>':'')+historicalNotice+'</div></article>';
+    return '<article class="dpmax-card dpmax-account-card'+openState+'" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened" style="white-space:pre-line">'+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status" style="white-space:pre-line">'+esc(classification)+'</div>':'')+historicalNotice+collectionReviewNotice+'</div></article>';
   }
   function inquiryTimestamp(value){
     if(value===null||value===undefined||value==='')return NaN;
