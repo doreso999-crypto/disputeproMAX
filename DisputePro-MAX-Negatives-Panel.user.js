@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.171
+// @version     1.9.172
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -598,9 +598,10 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     return Number.isFinite(n)?new Intl.NumberFormat('en-US',{style:'currency',currency,maximumFractionDigits:0}).format(n):String(amount);
   };
   const css=`
-    #dpmax-launcher{position:fixed;right:22px;bottom:22px;z-index:2147483646;width:64px;height:64px;min-height:64px;padding:0;display:grid;place-items:center;overflow:hidden;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer;box-shadow:none;text-shadow:none;transition:transform .18s ease}
-    #dpmax-launcher img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
-    #dpmax-launcher:hover{transform:scale(1.08)}
+    #dpmax-launcher{position:fixed;right:22px;bottom:22px;z-index:2147483646;width:96px;height:120px;min-height:120px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:0;overflow:visible;border:0;border-radius:0;background:transparent;color:inherit;cursor:pointer;box-shadow:none;text-shadow:none;transform:none;transition:none}
+    #dpmax-launcher .dpmax-pet-label{display:block;width:96px;height:24px;flex:0 0 24px;text-align:center;font:700 12px/24px system-ui,sans-serif;color:var(--ui-text,#fff);white-space:nowrap;pointer-events:none}
+    #dpmax-launcher img{display:block;flex:0 0 96px;width:96px;height:96px;object-fit:contain;pointer-events:none}
+    #dpmax-launcher:hover{transform:none}
     @media(prefers-reduced-motion:reduce){#dpmax-launcher{transition:none}}
     #dpmax-backdrop{position:fixed;inset:0;z-index:2147483645;background:#080c1299;backdrop-filter:blur(5px);opacity:0;visibility:hidden;transition:.18s}
     #dpmax-backdrop.dp-visible{opacity:1;visibility:visible}
@@ -872,7 +873,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const DP_CAT_HAPPY='https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/cat-happy.png.crdownload';
   const DP_CAT_CRYING='https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/cat-crying.png.crdownload';
   const launcher=document.createElement('button');launcher.id='dpmax-launcher';launcher.type='button';launcher.setAttribute('aria-label','Open DisputeProMAX');
-  const launcherImage=document.createElement('img');launcherImage.alt='';launcherImage.draggable=false;launcherImage.src=DP_CAT_HAPPY;launcher.append(launcherImage);
+  const launcherLabel=document.createElement('span');launcherLabel.className='dpmax-pet-label';launcherLabel.textContent='pet the cat';
+  const launcherImage=document.createElement('img');launcherImage.alt='';launcherImage.draggable=false;launcherImage.src=DP_CAT_HAPPY;launcher.append(launcherLabel,launcherImage);
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
