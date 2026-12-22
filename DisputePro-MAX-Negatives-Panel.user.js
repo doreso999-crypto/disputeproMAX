@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.191
+// @version     1.9.192
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1096,7 +1096,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.191</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.192</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -1503,13 +1503,26 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         if(matches.length)sections.push(labels[bureau]+':\n'+matches.map(card=>String(card.dataset.copyName||'').toUpperCase()+'  - '+card.dataset.copyDate).join('\n'));
       }
       text=sections.join('\n\n');
-    }else text=cards.map(card=>{
-      const copy=card.cloneNode(true);
-      copy.querySelectorAll('[data-no-copy="true"]').forEach(node=>node.remove());
-      return copy.innerText;
-    }).join('\n\n');
+    }else{
+      const blocks=cards.map(card=>{
+        const title=card.querySelector('.dpmax-card-title')?.textContent?.trim()||'';
+        const fields=card.classList.contains('dpmax-account-card')
+          ? ['.dpmax-account-number','.dpmax-account-balance','.dpmax-opened','.dpmax-account-status']
+              .map(selector=>card.querySelector(selector)?.textContent?.trim()||'').filter(Boolean)
+          : [...card.children].filter(node=>!node.matches('[data-no-copy="true"]')).slice(1).map(node=>node.textContent.trim()).filter(Boolean);
+        const lines=[title,...fields].filter(Boolean);
+        return {plain:lines.join('\n'),html:'<div><strong>'+esc(title)+'</strong>'+fields.map(value=>'<div style="white-space:pre-wrap">'+esc(value)+'</div>').join('')+'</div>'};
+      });
+      text=blocks.map(block=>block.plain).join('\n\n');
+      var copyHtml=blocks.map(block=>block.html).join('<br>');
+    }
     if(!text){summary.textContent='No visible records to copy.';return;}
-    try{await navigator.clipboard.writeText(text);summary.textContent='Copied '+cards.length+(inquiryMode?' unconnected inquiries.':' visible records.');}
+    try{
+      if(!inquiryMode&&typeof ClipboardItem!=='undefined'&&navigator.clipboard?.write){
+        await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([copyHtml],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);
+      }else await navigator.clipboard.writeText(text);
+      summary.textContent='Copied '+cards.length+(inquiryMode?' unconnected inquiries.':' visible records.');
+    }
     catch{summary.textContent='Clipboard access was blocked by the browser.';}
   });
   const settings=panel.querySelector('#dpmax-settings-button'),popover=panel.querySelector('#dpmax-settings-popover');
