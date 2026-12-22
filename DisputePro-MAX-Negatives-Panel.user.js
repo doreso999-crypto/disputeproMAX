@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.148
+// @version      1.9.149
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -821,6 +821,12 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      #dpmax-panel .dpmax-search-hit{background:#f2c66d!important;color:#211b12!important;border-radius:3px;padding:0 2px;box-shadow:0 0 0 1px #f2c66d}
      @media(max-width:650px){#dpmax-panel{grid-template-columns:150px minmax(0,1fr)!important}#dpmax-panel #dpmax-tools{flex-wrap:wrap}#dpmax-panel #dpmax-search{flex-basis:100%}#dpmax-panel #dpmax-tabs{padding:14px 8px!important}#dpmax-panel .dpmax-tab{font-size:15px!important;padding:13px!important}}
 
+    /* Appearance swatches: force visible circular color fills above global button styles */
+    #dpmax-panel .dpmax-button-color-choice{display:flex!important;align-items:center!important;gap:9px!important;flex-wrap:wrap!important;max-width:210px!important}
+    #dpmax-panel .dpmax-button-color-choice button{display:grid!important;place-items:center!important;flex:0 0 28px!important;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;padding:3px!important;overflow:hidden!important;border:1px solid #8491a0!important;border-radius:50%!important;background:#151a20!important;box-shadow:none!important;cursor:pointer!important}
+    #dpmax-panel .dpmax-button-color-choice button i{display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;border:0!important;border-radius:50%!important;background:var(--swatch)!important;opacity:1!important;visibility:visible!important}
+    #dpmax-panel .dpmax-button-color-choice button[aria-pressed="true"]{outline:2px solid #e5eaf0!important;outline-offset:2px!important;border-color:#e5eaf0!important}
+    #dpmax-panel .dpmax-button-color-choice button:focus-visible{outline:2px solid var(--ui-focus)!important;outline-offset:3px!important}
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
   const backdrop=document.createElement('div');backdrop.id='dpmax-backdrop';
@@ -828,7 +834,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.146</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.149</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
