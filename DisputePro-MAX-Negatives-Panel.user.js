@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.140
+// @version      1.9.141
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -704,6 +704,60 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-api-modal.dp-visible{display:block}#dpmax-api-modal header{display:flex;justify-content:space-between;align-items:center}
     #dpmax-api-close{border:0;background:transparent;color:inherit;font-size:22px;cursor:pointer}#dpmax-api-status{padding:15px 0;color:#aebbc8}
     @media(max-width:650px){#dpmax-panel{grid-template-columns:125px minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);width:calc(100vw - 16px);height:94vh}#dpmax-tools{flex-wrap:wrap}#dpmax-counts{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:6px 10px 10px}.dpmax-count-card{padding:9px}.dpmax-count-value{font-size:22px}.dpmax-count-label{font-size:8px}.dpmax-fields{grid-template-columns:1fr}.dpmax-bureau-row{grid-template-columns:75px minmax(0,1fr)}}
+     /* Warm, restrained production UI polish */
+     #dpmax-panel{background:#1c211f;color:#e9e8df;border-color:#414943;border-radius:16px;box-shadow:0 10px 30px #0005;font-family:Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.005em}
+     #dpmax-head{background:#252c28;border-color:#3a443d;padding:17px 21px}
+     #dpmax-head strong{font-size:16px;letter-spacing:.015em}
+     #dpmax-report-meta{color:#b0b9ae}
+     #dpmax-tools{gap:9px;padding:15px 20px 11px}
+     #dpmax-search,#dpmax-inquiry-sort,.dpmax-date-input{min-height:40px;background:#151b18;color:#ecece4;border:1px solid #465249;border-radius:9px;transition:border-color .16s ease,background .16s ease}
+     #dpmax-search{padding:10px 13px}
+     #dpmax-search::placeholder,.dpmax-date-input::placeholder{color:#879187}
+     #dpmax-copy-table,#dpmax-api-table,#dpmax-launcher{min-height:40px;padding:10px 15px;border:1px solid #617d68;border-radius:9px;background:#496b53;color:#f5f4eb;font-weight:650;cursor:pointer;transition:background .16s ease,border-color .16s ease,transform .16s ease}
+     #dpmax-api-table{background:#42685d;border-color:#5d8174}
+     #dpmax-launcher{border-radius:999px;padding:12px 19px}
+     #dpmax-copy-table:hover,#dpmax-api-table:hover,#dpmax-launcher:hover{background:#587b61;border-color:#83a18a}
+     #dpmax-copy-table:active,#dpmax-api-table:active,#dpmax-launcher:active{transform:translateY(1px)}
+     #dpmax-counts{gap:9px}
+     .dpmax-count-card{background:#252d28;border-color:#3d4940;border-radius:11px;padding:12px 14px}
+     .dpmax-count-value{font-size:25px;color:#f0efe6}
+     .dpmax-count-label{color:#aeb9ac;letter-spacing:.07em}
+     #dpmax-tabs{background:#171d19;border-color:#354139;padding:17px 11px;gap:8px}
+     .dpmax-tab{min-height:50px;padding:13px 14px;border-radius:10px;color:#b3bdb1;font-size:12px;transition:background .16s ease,color .16s ease,border-color .16s ease}
+     .dpmax-tab::before{width:6px;height:6px;opacity:.75}
+     .dpmax-tab:hover{background:#28332b;color:#f0efe6}
+     .dpmax-tab.dp-active{background:#354b3b;border-color:#536e58;color:#fffdf3}
+     #dpmax-summary{color:#aeb9ad;padding-bottom:11px}
+     #dpmax-list{padding-bottom:22px;scrollbar-width:thin;scrollbar-color:#59675b #202722}
+     #dpmax-panel *{scrollbar-width:thin;scrollbar-color:#59675b #202722}
+     #dpmax-panel *::-webkit-scrollbar{width:10px;height:10px}
+     #dpmax-panel *::-webkit-scrollbar-track{background:#202722;border-radius:10px}
+     #dpmax-panel *::-webkit-scrollbar-thumb{background:#59675b;border:2px solid #202722;border-radius:10px}
+     #dpmax-panel *::-webkit-scrollbar-thumb:hover{background:#788779}
+     .dpmax-card{background:#252d28;border-color:#3e4941;border-radius:11px;padding:14px 15px;margin-bottom:10px;transition:border-color .15s ease,background .15s ease}
+     .dpmax-card:hover{border-color:#596b5d}
+     .dpmax-account-card.dpmax-open-negative{background:#302526;border-color:#795052}
+     .dpmax-account-card.dpmax-open-positive{background:#24352b;border-color:#496e55}
+     .dpmax-card-title{color:#f0efe7;font-size:14px}
+     .dpmax-card-sub{color:#aeb8ab}
+     .dpmax-bureau-row,.dpmax-comment{background:#1c241f;border-color:#37443a}
+     .dpmax-bureau-name,.dpmax-section-heading{color:#c2cfbd}
+     .dpmax-section-heading{border-color:#3e4b40;padding:9px 11px;border-radius:7px;background:#222a24}
+     .dpmax-field{border-color:#354137}
+     .dpmax-field-key{color:#a6b1a4}
+     .dpmax-field-value,.dpmax-primary-line{color:#e1e4d9}
+     .dpmax-inquiry-tools{background:#252d28;border-color:#3e4941;border-radius:11px;padding:14px 15px;gap:10px}
+     .dpmax-inquiry-tools label{color:#d2d8cc;font-size:12px}
+     .dpmax-date-input{width:150px;padding:9px 11px;font:600 12px ui-monospace,Consolas,monospace}
+     #dpmax-inquiry-sort{padding:9px 11px;font:12px system-ui}
+     .dpmax-calendar-button{width:40px;height:40px;border:1px solid #526253;border-radius:9px;background:#354238;color:#f0efe6;font-size:17px;cursor:pointer;transition:background .15s ease,border-color .15s ease}
+     .dpmax-calendar-button:hover{background:#46594a;border-color:#718773}
+     .dpmax-date-hint{color:#a8b4a6;font-size:11px}
+     #dpmax-panel input:focus-visible,#dpmax-panel select:focus-visible,#dpmax-panel button:focus-visible,#dpmax-panel summary:focus-visible{outline:2px solid #9bb99a;outline-offset:2px}
+     #dpmax-settings-popover{background:#252d28;border-color:#465347;border-radius:11px}
+     #dpmax-api-modal{background:#1c211f;color:#e9e8df;border-color:#465347;border-radius:14px}
+     #dpmax-panel button:disabled{opacity:.48;cursor:not-allowed}
+     @media(hover:none){.dpmax-card:hover{border-color:#3e4941}}
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
   const backdrop=document.createElement('div');backdrop.id='dpmax-backdrop';
@@ -930,10 +984,10 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const searchText=[accountName,reported,item.provider,connected?'connected':'not connected'].join(' ').toLowerCase();
     return '<article class="dpmax-card '+(connected?'dpmax-connected':'dpmax-unconnected')+'" data-connected="'+connected+'" data-copy-name="'+esc(accountName)+'" data-copy-date="'+esc(reported)+'" data-copy-bureau="'+esc(String(item.provider||'').toUpperCase())+'" data-search="'+esc(searchText)+'"><div class="dpmax-card-title">'+esc(accountName)+'</div><div class="dpmax-card-sub">'+esc(reported)+'</div><div class="dpmax-inquiry-status">'+(connected?'CONNECTED TO OPEN ACCOUNT':'NOT CONNECTED · DISPUTE REVIEW')+'</div></article>';
   }
-  function inquirySections(items,openAccounts){
+  function inquirySections(items,openAccounts,showControls=true){
     const labels={EFX:'EQUIFAX',EXP:'EXPERIAN',TU:'TRANSUNION'};
-    const visible=filteredInquiries(items);
-    return inquiryControls()+['EFX','EXP','TU'].map(provider=>{
+    const visible=showControls?filteredInquiries(items):items;
+    return (showControls?inquiryControls():'')+['EFX','EXP','TU'].map(provider=>{
       const cards=visible.filter(item=>String(item.provider||'').toUpperCase()===provider&&(inquirySort==='all'||(inquirySort==='connected'?inquiryConnected(item,openAccounts):!inquiryConnected(item,openAccounts))));
       if(!cards.length)return '';
       return '<section class="dpmax-inquiry-section"><div class="dpmax-section-heading">'+labels[provider]+'</div>'+cards.map((item,i)=>inquiryCard(item,i,openAccounts)).join('')+'</section>';
@@ -1003,21 +1057,19 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       'open-accounts':{items:open.map((a,i)=>accountCard(a,i,'Open account')),label:'Open accounts'},
       'negative-items':{items:itemRows.map(negativeItemCard),label:'Negative items'},
       inquiries:{items:inquiries.length?[inquirySections(inquiries,open)]:[report.idiqMetadata?'<div class="dpmax-empty">Individual inquiry records are not included in this IdentityIQ report response.</div>':'<div class="dpmax-empty">No inquiry records were found in this report.</div>'],label:'Inquiries'},
-      'new-hard':{items:[lastReportedControls()+(newHard.length?inquirySections(newHard,open):'<div class="dpmax-empty">No hard inquiries were found in the selected lookback window.</div>')],label:'New hard inquiries'},
+      'new-hard':{items:[lastReportedControls()+(newHard.length?inquirySections(newHard,open,false):'<div class="dpmax-empty">No hard inquiries were found in the selected lookback window.</div>')],label:'New hard inquiries'},
       bankruptcy:{items:bankruptcyRows.map(negativeItemCard),label:'Bankruptcy'}
     };
     const selected=entries[activeTab]||entries.negatives,query=search.value.trim().toLowerCase();
     list.innerHTML=selected.items.join('')||'<div class="dpmax-empty">'+(activeTab==='bankruptcy'?'No bankruptcy-related records were found in the negative account data.':activeTab==='open-accounts'?'No open accounts were found in the report.':'No records found in this category.')+'</div>';
     if(query)list.querySelectorAll('.dpmax-card').forEach(card=>{card.hidden=!card.dataset.search.includes(query);});
     const shown=[...list.querySelectorAll('.dpmax-card')].filter(card=>!card.hidden).length;
-    const invalidDate=!!inquiryDateText&&parseInquiryCutoff(inquiryDateText)===null&&(activeTab==='new-hard'||activeTab==='inquiries');
+    const invalidDate=!!inquiryDateText&&parseInquiryCutoff(inquiryDateText)===null&&activeTab==='inquiries';
     summary.textContent=selected.label+' · '+shown+' shown'+(query?' · search filtered':'')+(inquiryDateText&&!invalidDate?' · cutoff '+inquiryDateText:'')+(invalidDate?' · enter a valid MM/DD/YYYY date':'')+' · Report '+date(report.ReportDate);
     panel.querySelector('#dpmax-negative-count').textContent=neg.length;
     panel.querySelector('#dpmax-negative-item-count').textContent=itemRows.length;
     panel.querySelector('#dpmax-inquiry-count').textContent=inquiries.length;
     panel.querySelector('#dpmax-new-hard-count').textContent=newHard.length;
-    const newHardTab=panel.querySelector('[data-tab="new-hard"]');
-    if(newHardTab)newHardTab.textContent=newHard.length?'New Hard Inquiries('+newHard.length+')':'New Hard Inquiries';
     panel.querySelector('#dpmax-bankruptcy-count').textContent=bankruptcyRows.length;
   }
   tabs.forEach(tab=>tab.addEventListener('click',()=>{
