@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.165
+// @version     1.9.166
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -855,7 +855,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel .dpmax-inquiry-tools .dpmax-date-hint{flex-basis:100%;text-align:center}
     #dpmax-panel .dpmax-inquiry-tools .dpmax-sort-wrap{display:flex;align-items:center;gap:8px;margin:0}
     #dpmax-panel .dpmax-inquiry-help{position:relative;display:inline-grid;place-items:center;flex:0 0 24px;width:24px;height:24px;border:1px solid #8b9bad;border-radius:50%;color:#dce6f1;font:700 15px/1 system-ui;cursor:help;user-select:none}
-    #dpmax-panel .dpmax-inquiry-help::after{content:attr(data-tooltip);position:absolute;z-index:30;left:auto;right:-32px;top:calc(100% + 9px);transform:none;width:min(480px,calc(100vw - 48px));padding:14px 16px;border:1px solid var(--ui-border-strong);border-radius:8px;background:#101720;color:#edf3fa;text-align:left;font:18px/1.45 Inter,ui-sans-serif,system-ui,sans-serif;white-space:normal;box-shadow:0 8px 22px #0006;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s}
+    #dpmax-panel .dpmax-inquiry-help::after{content:attr(data-tooltip);position:absolute;z-index:30;left:0;right:auto;top:calc(100% + 9px);transform:none;width:min(480px,calc(100vw - 48px));padding:14px 16px;border:1px solid var(--ui-border-strong);border-radius:8px;background:#101720;color:#edf3fa;text-align:left;font:18px/1.45 Inter,ui-sans-serif,system-ui,sans-serif;white-space:normal;box-shadow:0 8px 22px #0006;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s}
     #dpmax-panel .dpmax-inquiry-help:hover::after,#dpmax-panel .dpmax-inquiry-help:focus-visible::after{opacity:1;visibility:visible}
     #dpmax-panel .dpmax-inquiry-help:focus-visible{outline:2px solid var(--ui-focus);outline-offset:3px}
     /* Appearance swatches: force visible circular color fills above global button styles */
