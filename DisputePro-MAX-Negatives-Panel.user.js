@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.180
+// @version     1.9.181
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1058,7 +1058,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.180</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.181</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -1098,7 +1098,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const summary=panel.querySelector('#dpmax-summary');
   const search=panel.querySelector('#dpmax-search');
   const tabs=[...panel.querySelectorAll('.dpmax-tab')];
-  let report=null,activeSnapshotAt=0,activeReportDate=0,activeTab='negatives',pageOverflow='',inertState=[],inquiryDateText='';
+  let report=null,reportSource='',activeSnapshotAt=0,activeReportDate=0,activeTab='negatives',pageOverflow='',inertState=[],inquiryDateText='';
   function setOpen(open){
     launcherImage.src=open?DP_CAT_CRYING:DP_CAT_HAPPY;
     launcher.setAttribute('aria-label',open?'Close DisputeProMAX':'Open DisputeProMAX');
@@ -1158,6 +1158,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   function isEligibleOpenBureau(account,bureau){
     const condition=String(account.accountOpen?.[bureau]||account.accountCondition?.[bureau]||'').toUpperCase();
     if(condition!=='OPEN')return false;
+    if(reportSource==='mfsn'&&historicalDelinquencyNotes(account).some(note=>note.bureau===bureau))return false;
     const status=String(account.accountStatus?.[bureau]||'').toUpperCase().replaceAll('_',' ');
     const comments=(account.comments?.[bureau]||[]).map(item=>String(item.description||item.code||'')).join(' ').toUpperCase();
     const source=status+' '+comments;
@@ -1168,6 +1169,17 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     }
     return true;
   }
+  function historicalDelinquencyNotes(account){
+    if(reportSource!=='mfsn')return [];
+    return BUREAUS.flatMap(bureau=>{
+      if(String(account.isNegative?.[bureau]||'').toLowerCase()==='negative')return [];
+      const comments=(Array.isArray(account.comments?.[bureau])?account.comments[bureau]:[])
+        .map(item=>String(item.description||item.code||'')).filter(Boolean);
+      const historical=comments.filter(value=>/LAST REPORTED DELINQUENCIES|WAS\\s+\\d+\\s+DAYS? PAST DUE/i.test(value));
+      return historical.length?[{bureau,details:[...new Set(historical)].join(' · ')}]:[];
+    });
+  }
+  function hasHistoricalDelinquency(account){return historicalDelinquencyNotes(account).length>0;}
   function accountCard(account,index,category){
     const name=BUREAUS.map(b=>account.accountName?.[b]).find(Boolean)||'Unnamed account';
     const allBureaus=BUREAUS.filter(b=>account.accountName?.[b]||account.accountNumber?.[b]||account.isNegative?.[b]);
@@ -1195,8 +1207,10 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const rawAccountSearch=allBureaus.flatMap(b=>[account.accountNumber?.[b],account.balanceAmount?.[b]?.amount,account.balanceAmount?.[b],account.highBalance?.[b],account.monthlyPayment?.[b],account.creditLimit?.[b],account.accountStatus?.[b],account.accountCondition?.[b],account.accountOpen?.[b]]);
     const searchText=[name,numberLine,balanceLine,openedLine,bureauCount,typeLine,...rawAccountSearch,...allBureaus.map(b=>BUREAU_LABEL[b]),...comments].join(' ').toLowerCase();
     const classification=category==='Negative account'?typeLine:'';
+    const historicalNotes=historicalDelinquencyNotes(account);
+    const historicalMarkup=historicalNotes.map(note=>'<div class="dpmax-card-sub" style="margin-top:8px;padding:9px 11px;border-left:3px solid #c58a2b;background:rgba(197,138,43,.10);white-space:normal"><strong>Historical delinquency notice · '+esc(BUREAU_LABEL[note.bureau])+'</strong><br>'+esc(note.details)+'<br>Not counted as a positive account.</div>').join('');
     const openState=category==='Open account'?(relevantBureaus.some(b=>negativeBureaus.includes(b))?' dpmax-open-negative':' dpmax-open-positive'):'';
-    return '<article class="dpmax-card dpmax-account-card'+openState+'" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened" style="white-space:pre-line">'+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status" style="white-space:pre-line">'+esc(classification)+'</div>':'')+'</div></article>';
+    return '<article class="dpmax-card dpmax-account-card'+openState+'" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened" style="white-space:pre-line">'+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status" style="white-space:pre-line">'+esc(classification)+'</div>':'')+historicalMarkup+'</div></article>';
   }
   function inquiryTimestamp(value){
     if(value===null||value===undefined||value==='')return NaN;
@@ -1308,7 +1322,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       return /^(?:Bankruptcy|Included in Bankruptcy)/i.test(classifyNegative(account,b));
     });
     neg.sort((a,b)=>Number(hasBankruptcyNegative(b))-Number(hasBankruptcyNegative(a)));
-    const open=[...(positive.open||[]),...(negative.open||[]),...(negative.mixed||[])];
+    const positiveOpen=(positive.open||[]).filter(account=>!hasHistoricalDelinquency(account));
+    const open=[...positiveOpen,...(negative.open||[]),...(negative.mixed||[])];
     const seen=new Set();
     const uniqueOpen=open.filter(a=>{
       const id=BUREAUS.map(b=>a.accountNumber?.[b]||'').join('|')+'|'+BUREAUS.map(b=>a.accountName?.[b]||'').join('|');
@@ -1515,6 +1530,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     activeSnapshotAt=Math.max(activeSnapshotAt,capturedAt);
     if(snapshot.source==='smartcredit'&&incomingReportDate)activeReportDate=Math.max(activeReportDate,incomingReportDate);
     report=data;
+    reportSource=snapshot.source||'';
     render();
     const source=snapshot.source==='idiq'?'IdentityIQ':snapshot.source==='smartcredit'?'SmartCredit':snapshot.source==='myscoreiq'?'MyScoreIQ':'MyFreeScoreNow';
     const meta=panel.querySelector('#dpmax-report-meta');
