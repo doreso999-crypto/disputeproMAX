@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     2.0.2
+// @version     2.0.3
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1442,11 +1442,11 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     if(!report)return;
     const {neg,open}=allAccounts(),inquiries=Array.isArray(report.allInquiries)?report.allInquiries:[];
     const newHard=newHardInquiries(inquiries);
-    const itemRows=negativeBureauRows(neg),bankruptcyRows=itemRows.filter(row=>row.account.isPublicRecord===true&&/^Bankruptcy/i.test(row.classification));
+    const itemRows=negativeBureauRows(neg).sort((a,b)=>Number(b.account.isPublicRecord===true&&/^Bankruptcy/i.test(b.classification))-Number(a.account.isPublicRecord===true&&/^Bankruptcy/i.test(a.classification))),bankruptcyRows=itemRows.filter(row=>row.account.isPublicRecord===true&&/^Bankruptcy/i.test(row.classification));
     const entries={
       negatives:{items:neg.map((a,i)=>accountCard(a,i,'Negative account')),label:'Negative accounts'},
       'open-accounts':{items:open.map((a,i)=>accountCard(a,i,'Open account')),label:'Open accounts'},
-      'negative-items':{items:itemRows.map(negativeItemCard),label:'Negative items'},
+      'negative-items':{items:itemRows.map(row=>row.account.isPublicRecord===true&&/^Bankruptcy/i.test(row.classification)?bankruptcyItemCard(row):negativeItemCard(row)),label:'Negative items'},
       inquiries:{items:inquiries.length?[inquirySections(inquiries,open)]:[report.idiqMetadata?'<div class="dpmax-empty">Individual inquiry records are not included in this IdentityIQ report response.</div>':'<div class="dpmax-empty">No inquiry records were found in this report.</div>'],label:'Inquiries'},
       'new-hard':{items:[lastReportedControls()+(newHard.length?inquirySections(newHard,open,false):'<div class="dpmax-empty">No hard inquiries were found in the selected lookback window.</div>')],label:'New hard inquiries'},
       bankruptcy:{items:bankruptcyRows.map(bankruptcyItemCard),label:'Bankruptcy'}
