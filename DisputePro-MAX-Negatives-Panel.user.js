@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     2.0.14
+// @version     2.0.15
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -932,6 +932,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-settings-popover{display:none;position:absolute;z-index:5;right:52px;top:54px;padding:14px;background:#202832;border:1px solid #465565;border-radius:10px}
     #dpmax-settings-popover.dp-visible{display:block}.dpmax-settings-section{display:grid;gap:10px}
     .dpmax-settings-label{font-size:11px;color:#aebbc8}.dpmax-button-color-choice{display:flex;gap:7px;flex-wrap:wrap;max-width:190px}
+    .dpmax-display-mode-choice{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+    .dpmax-display-mode-choice button{padding:8px 11px;border:1px solid #536171;border-radius:7px;background:#171d25;color:#dce5ee;font:inherit;font-size:12px;cursor:pointer}
+    .dpmax-display-mode-choice button[aria-pressed="true"]{background:#34465a;border-color:#8ba4bf;color:#fff;font-weight:750}
     .dpmax-button-color-choice button{width:23px;height:23px;padding:3px;border:1px solid #718096;border-radius:50%;cursor:pointer}
     .dpmax-button-color-choice i{display:block;width:100%;height:100%;border-radius:50%;background:var(--swatch)}
     [data-button-color-choice="blue"]{--swatch:#2563eb}[data-button-color-choice="gray"]{--swatch:#64748b}
@@ -1117,10 +1120,15 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.14</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.15</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
-      <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
-        <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
+      <div id="dpmax-settings-popover" role="group" aria-label="Settings">
+        <div class="dpmax-settings-section"><strong>Display format</strong><span class="dpmax-settings-label">Choose how negative accounts are displayed.</span>
+          <div class="dpmax-display-mode-choice">
+            <button type="button" data-display-mode="simple" aria-pressed="false">Simple mode</button>
+            <button type="button" data-display-mode="detailed" aria-pressed="true">Detailed mode</button>
+          </div>
+          <strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
           <div class="dpmax-button-color-choice">
             <button data-button-color-choice="blue" aria-label="Blue" aria-pressed="true"><i></i></button><button data-button-color-choice="gray" aria-label="Gray"><i></i></button>
             <button data-button-color-choice="violet" aria-label="Violet"><i></i></button><button data-button-color-choice="teal" aria-label="Teal"><i></i></button>
@@ -1234,12 +1242,12 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const combinedChargeOffCollection=/COLLECTION\s+CHARGEOFF|CHARGEOFF\s+COLLECTION|COLLECTION\s+CHARGE\s+OFF|CHARGE\s+OFF\s+COLLECTION/.test(source);
     const chargeOffEvidence=/CHARGE.?OFF|CHARGED OFF|CHARGEOFF|UNPAID BALANCE REPORTED AS A LOSS BY CREDIT GRANTOR|REPORTED AS A LOSS BY CREDIT GRANTOR/.test(source);
     const collectionEvidence=/COLLECTION|PLACED FOR COLLECTION/.test(source);
-    if(combinedChargeOffCollection)return isKnownCollectionAgency(name)?'Collection':'Charge Off';
-    if(chargeOffEvidence&&collectionEvidence)return isKnownCollectionAgency(name)?'Collection':'Charge Off';
+    const originalCreditorCollection=/ORIGINAL CREDITOR/.test(source)&&collectionEvidence;
+    if(/TRANSFERRED|TRANSFER OF ACCOUNT|SOLD OR TRANSFERRED/.test(source)&&!collectionEvidence)return 'Transferred';
+    if(combinedChargeOffCollection||chargeOffEvidence&&collectionEvidence)return isKnownCollectionAgency(name)||originalCreditorCollection?'Collection':'Charge Off';
     if(chargeOffEvidence)return 'Charge Off';
-    if(collectionEvidence)return 'Collection';
-    if(hasOriginalCreditorOrSaleTrail(source))return 'Collection';
-    if(/TRANSFERRED|TRANSFER OF ACCOUNT|SOLD OR TRANSFERRED/.test(source))return 'Transferred';
+    if(collectionEvidence)return isKnownCollectionAgency(name)||originalCreditorCollection?'Collection':'Charge Off';
+    if(hasOriginalCreditorOrSaleTrail(source)&&/TRANSFERRED|TRANSFER OF ACCOUNT|SOLD OR TRANSFERRED/.test(source))return 'Transferred';
     return condition==='CLOSED'?'Late Payment Closed':'Late Payment Open';
   }
   function needsCollectionReview(account,bureau){
@@ -1319,31 +1327,34 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         }).join('');
       }
     }
-    const name=BUREAUS.map(b=>account.accountName?.[b]).find(Boolean)||'Unnamed account';
     const allBureaus=BUREAUS.filter(b=>account.accountName?.[b]||account.accountNumber?.[b]||account.isNegative?.[b]);
     const negativeBureaus=allBureaus.filter(b=>String(account.isNegative?.[b]||'').toLowerCase()==='negative');
     const relevantBureaus=category==='Negative account'?negativeBureaus:category==='Open account'?allBureaus.filter(b=>isEligibleOpenBureau(account,b)):allBureaus;
-    const numberLine=groupedText(relevantBureaus.map(b=>[b,account.accountNumber?.[b]]));
-    const balanceLine=groupedText(relevantBureaus.map(b=>[b,primaryMoney(account.balanceAmount?.[b])]).filter(([,v])=>v!=='—'));
+    const priority=['EFX','EXP','TU'];
+    const name=(simpleMode&&category==='Negative account'
+      ?priority.map(b=>account.accountName?.[b]).find(Boolean)
+      :BUREAUS.map(b=>account.accountName?.[b]).find(Boolean))||'Unnamed account';
+    const numberLine=simpleMode&&category==='Negative account'
+      ?priority.map(b=>account.accountNumber?.[b]).find(Boolean)||'—'
+      :groupedText(relevantBureaus.map(b=>[b,account.accountNumber?.[b]]));
+    const balanceLine=simpleMode&&category==='Negative account'
+      ?priority.map(b=>account.balanceAmount?.[b]).map(primaryMoney).find(v=>v!=='—')||'—'
+      :groupedText(relevantBureaus.map(b=>[b,primaryMoney(account.balanceAmount?.[b])]).filter(([,v])=>v!=='—'));
     const openedGroups=groupedLines(relevantBureaus.map(b=>[b,date(account.dateOpened?.[b])]).filter(([,v])=>v!=='—'));
     const openedLine=openedGroups.length===1?'Date opened: '+openedGroups[0].value:openedGroups.map(g=>'Date opened: '+g.value+' ('+bureauList(g.bureaus)+')').join('\n')||'Date opened: —';
     const typeGroups=new Map();
     for(const bureau of relevantBureaus){
       if(category==='Negative account'&&!negativeBureaus.includes(bureau))continue;
       const type=category==='Negative account'?classifyNegative(account,bureau):'';
-      const key=type;
-      if(!typeGroups.has(key))typeGroups.set(key,[]);
-      typeGroups.get(key).push(bureau);
+      if(!typeGroups.has(type))typeGroups.set(type,[]);
+      typeGroups.get(type).push(bureau);
     }
-    const bureauCount=category==='Negative account'
-      ? bureauList(negativeBureaus)
-      : '';
     const typeLine=category==='Negative account'
       ? [...typeGroups.entries()].map(([type,bs])=>(bs.length===3?'3BR':bureauList(bs))+' - '+type).join('\n')
       : '';
     const comments=BUREAUS.flatMap(b=>(Array.isArray(account.comments?.[b])?account.comments[b]:[]).map(item=>item.description||item.code||'')).filter(Boolean);
     const rawAccountSearch=allBureaus.flatMap(b=>[account.accountNumber?.[b],account.balanceAmount?.[b]?.amount,account.balanceAmount?.[b],account.highBalance?.[b],account.monthlyPayment?.[b],account.creditLimit?.[b],account.accountStatus?.[b],account.accountCondition?.[b],account.accountOpen?.[b]]);
-    const searchText=[name,numberLine,balanceLine,openedLine,bureauCount,typeLine,...rawAccountSearch,...allBureaus.map(b=>BUREAU_LABEL[b]),...comments].join(' ').toLowerCase();
+    const searchText=[name,numberLine,balanceLine,openedLine,typeLine,...rawAccountSearch,...allBureaus.map(b=>BUREAU_LABEL[b]),...comments].join(' ').toLowerCase();
     const classification=category==='Negative account'?typeLine:'';
     const historicalNotice=historicalDelinquencyNotes(account).map(note=>{
       const bureauName=BUREAU_LABEL[note.bureau]||note.bureau;
@@ -1354,7 +1365,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       return '<div class="dpmax-historical-notice" data-no-copy="true">'+esc(bureauName)+': Check whether this is a collection account. The report mentions an original creditor, sale, assignment, or transfer, but the creditor name is not recognized as a collection agency.</div>';
     }).join(''):'';
     const openState=category==='Open account'?(relevantBureaus.some(b=>negativeBureaus.includes(b))?' dpmax-open-negative':' dpmax-open-positive'):'';
-    return '<article class="dpmax-card dpmax-account-card'+openState+'" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div><div class="dpmax-primary-line dpmax-opened" style="white-space:pre-line">'+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status" style="white-space:pre-line">'+esc(classification)+'</div>':'')+historicalNotice+collectionReviewNotice+'</div></article>';
+    const openedMarkup=simpleMode&&category==='Negative account'?'':'<div class="dpmax-primary-line dpmax-opened" style="white-space:pre-line">'+esc(openedLine)+'</div>';
+    return '<article class="dpmax-card dpmax-account-card'+openState+'" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div>'+openedMarkup+(classification?'<div class="dpmax-primary-line dpmax-account-status" style="white-space:pre-line">'+esc(classification)+'</div>':'')+historicalNotice+collectionReviewNotice+'</div></article>';
   }
   function inquiryTimestamp(value){
     if(value===null||value===undefined||value==='')return NaN;
@@ -1676,6 +1688,20 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     });}finally{db.close();}
   }
   let buttonColorChanged=false;
+  let simpleMode=false;
+  function applyDisplayMode(mode){
+    simpleMode=mode==='simple';
+    popover.querySelectorAll('[data-display-mode]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.displayMode===(simpleMode?'simple':'detailed'))));
+    if(report)render();
+  }
+  readBrowserSetting('display.mode').then(saved=>{
+    if(saved==='simple'||saved==='detailed')applyDisplayMode(saved);
+  }).catch(()=>{});
+  popover.querySelectorAll('[data-display-mode]').forEach(button=>button.addEventListener('click',()=>{
+    const selected=button.dataset.displayMode;
+    applyDisplayMode(selected);
+    writeBrowserSetting('display.mode',selected).catch(error=>{console.error('[DisputeProMAX] Could not save display mode:',error);});
+  }));
   function applyButtonColor(colorKey){
     const color=colors[colorKey]||colors.blue;
     panel.querySelector('#dpmax-copy-table').style.setProperty('background-color',color,'important');
