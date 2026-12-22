@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.157
+// @version      1.9.158
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -839,7 +839,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel #dpmax-summary{display:none!important}
     /* Increase spacing between cutoff date, calendar, and help icon while keeping the group left-aligned */
     #dpmax-panel .dpmax-inquiry-tools .dpmax-date-wrap{gap:18px!important}
-    #dpmax-panel .dpmax-inquiry-tools .dpmax-inquiry-help{flex:0 0 48px!important;width:48px!important;height:48px!important;font-size:30px!important;border-width:2px!important}
+    #dpmax-panel .dpmax-inquiry-tools .dpmax-inquiry-help{flex:0 0 24px!important;width:24px!important;height:24px!important;font-size:15px!important;border-width:1px!important}
+    /* Separate the live report-count strip from the navigation and records below it */
+    #dpmax-panel #dpmax-counts{border-bottom:1px solid #46515e!important;margin-bottom:12px!important;padding-bottom:21px!important}
 
 
     @media(max-width:650px){#dpmax-panel .dpmax-inquiry-tools{flex-wrap:wrap}#dpmax-panel .dpmax-inquiry-tools .dpmax-sort-wrap{margin-left:auto}}
@@ -864,7 +866,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.150</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.158</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
