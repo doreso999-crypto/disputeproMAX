@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.146
+// @version      1.9.147
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -820,6 +820,48 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      #dpmax-panel .dpmax-calendar-button{width:54px!important}
      #dpmax-panel .dpmax-search-hit{background:#f2c66d!important;color:#211b12!important;border-radius:3px;padding:0 2px;box-shadow:0 0 0 1px #f2c66d}
      @media(max-width:650px){#dpmax-panel{grid-template-columns:150px minmax(0,1fr)!important}#dpmax-panel #dpmax-tools{flex-wrap:wrap}#dpmax-panel #dpmax-search{flex-basis:100%}#dpmax-panel #dpmax-tabs{padding:14px 8px!important}#dpmax-panel .dpmax-tab{font-size:15px!important;padding:13px!important}}
+      /* Cool charcoal / slate dark theme — remove warm brown tones */
+      #dpmax-panel{--ui-bg:#0f141b!important;--ui-surface:#19222d!important;--ui-field:#101720!important;--ui-border:#2b3949!important;--ui-border-strong:#405267!important;--ui-text:#e6edf5!important;--ui-muted:#9aabbd!important;--ui-focus:#6ea8e8!important;background:#0f141b!important;color:#e6edf5!important;border-color:#2b3949!important;color-scheme:dark}
+      #dpmax-head{background:#1b2633!important;border-color:#2b3949!important;color:#e6edf5!important}
+      #dpmax-tabs{background:#111923!important;border-color:#2b3949!important}
+      #dpmax-summary{color:#9aabbd!important}
+      .dpmax-count-card,.dpmax-card,.dpmax-inquiry-tools{background:#19222d!important;border-color:#2b3949!important;color:#e6edf5!important}
+      .dpmax-tab{color:#a9b8c8!important}
+      .dpmax-tab:hover{background:#1c2a39!important;color:#f1f6fc!important}
+      .dpmax-tab.dp-active{background:#233b56!important;border-color:#41658c!important;color:#fff!important}
+      #dpmax-panel input:not([type=checkbox]):not([type=radio]):not([type=hidden]),#dpmax-panel select,#dpmax-panel textarea,#dpmax-search,#dpmax-inquiry-sort,.dpmax-date-input{background:#101923!important;border-color:#34465a!important;color:#e6edf5!important}
+      #dpmax-panel input::placeholder,#dpmax-panel textarea::placeholder{color:#8294a8!important}
+      #dpmax-panel input:focus,#dpmax-panel select:focus,#dpmax-panel textarea:focus,#dpmax-search:focus,.dpmax-date-input:focus{border-color:#6ea8e8!important;background:#121e2b!important}
+      #dpmax-panel button{background:#263548!important;border-color:#40546b!important;color:#e6edf5!important}
+      #dpmax-panel button:hover{background:#30445c!important;border-color:#5a7593!important}
+      #dpmax-panel #dpmax-copy-table,#dpmax-panel #dpmax-api-table{background:#29496b!important;border-color:#426b96!important;color:#f5f9ff!important}
+      #dpmax-panel #dpmax-copy-table:hover,#dpmax-panel #dpmax-api-table:hover{background:#345b84!important}
+      #dpmax-launcher{background:#233b56!important;border-color:#41658c!important;color:#f5f9ff!important}
+      #dpmax-launcher:hover{background:#2d4b6c!important}
+      #dpmax-panel .dpmax-calendar-button{background:#263548!important;border-color:#40546b!important;color:#e6edf5!important}
+      .dpmax-bureau-row,.dpmax-comment{background:#131c26!important;border-color:#2b3949!important}
+      .dpmax-bureau-name,.dpmax-section-heading{color:#b8c9da!important}
+      .dpmax-section-heading{background:transparent!important;border-color:#2b3949!important}
+      .dpmax-field{border-color:#2b3949!important}
+      .dpmax-field-key,.dpmax-card-sub,.dpmax-opened span{color:#9aabbd!important}
+      .dpmax-field-value,.dpmax-primary-line,.dpmax-bureau-values{color:#dce6f0!important}
+      .dpmax-account-card.dpmax-open-negative,.dpmax-connected{background:#352127!important;border-color:#87434d!important}
+      .dpmax-account-card.dpmax-open-negative .dpmax-card-title{color:#ffb4bd!important}
+      .dpmax-account-card.dpmax-open-positive,.dpmax-unconnected{background:#193329!important;border-color:#34765a!important}
+      .dpmax-account-card.dpmax-open-positive .dpmax-card-title,.dpmax-unconnected .dpmax-inquiry-status{color:#a8e5c2!important}
+      .dpmax-connected .dpmax-inquiry-status{background:#51252e!important;color:#ffb4bd!important}
+      .dpmax-unconnected .dpmax-inquiry-status{background:#174532!important;color:#a8e5c2!important}
+      .dpmax-negative{background:#51252e!important;color:#ffb4bd!important}
+      .dpmax-positive{background:#174532!important;color:#a8e5c2!important}
+      .dpmax-neutral{background:#263548!important;color:#c4d2e0!important}
+      #dpmax-settings-popover{background:#19222d!important;border-color:#405267!important;color:#e6edf5!important}
+      #dpmax-api-modal{background:#0f141b!important;border-color:#405267!important;color:#e6edf5!important}
+      #dpmax-panel *{scrollbar-color:#46596e #111923!important}
+      #dpmax-panel *::-webkit-scrollbar-track{background:#111923!important}
+      #dpmax-panel *::-webkit-scrollbar-thumb{background:#46596e!important;border-color:#111923!important}
+      #dpmax-panel *::-webkit-scrollbar-thumb:hover{background:#617b98!important}
+      #dpmax-panel .dpmax-search-hit{background:#f2c66d!important;color:#211b12!important}
+
 
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
