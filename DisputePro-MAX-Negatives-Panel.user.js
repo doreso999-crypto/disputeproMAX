@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     2.0.4
+// @version     2.0.5
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1103,7 +1103,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.4</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.5</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -1396,11 +1396,14 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const negative=report.finalAccountDetails?.negative||{};
     const positive=report.finalAccountDetails?.positive||{};
     const neg=[...(negative.open||[]),...(negative.closed||[]),...(negative.mixed||[]),...mfsnBankruptcyAccounts()];
-    const hasBankruptcyNegative=account=>BUREAUS.some(b=>{
+    const bankruptcyPriority=account=>BUREAUS.some(b=>{
       if(String(account.isNegative?.[b]||'').toLowerCase()!=='negative')return false;
-      return /^(?:Bankruptcy|Included in Bankruptcy)/i.test(classifyNegative(account,b));
-    });
-    neg.sort((a,b)=>Number(hasBankruptcyNegative(b))-Number(hasBankruptcyNegative(a)));
+      return account.isPublicRecord===true&&/^Bankruptcy/i.test(classifyNegative(account,b));
+    })?0:BUREAUS.some(b=>{
+      if(String(account.isNegative?.[b]||'').toLowerCase()!=='negative')return false;
+      return /^Included in Bankruptcy/i.test(classifyNegative(account,b));
+    })?1:2;
+    neg.sort((a,b)=>bankruptcyPriority(a)-bankruptcyPriority(b));
     const positiveOpen=(positive.open||[]);
     const open=[...positiveOpen,...(negative.open||[]),...(negative.mixed||[])];
     const seen=new Set();
@@ -1450,11 +1453,13 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     if(!report)return;
     const {neg,open}=allAccounts(),inquiries=Array.isArray(report.allInquiries)?report.allInquiries:[];
     const newHard=newHardInquiries(inquiries);
-    const itemRows=negativeBureauRows(neg).sort((a,b)=>Number(b.account.isPublicRecord===true&&/^Bankruptcy/i.test(b.classification))-Number(a.account.isPublicRecord===true&&/^Bankruptcy/i.test(a.classification))),bankruptcyRows=itemRows.filter(row=>row.account.isPublicRecord===true&&/^Bankruptcy/i.test(row.classification));
+    const itemRows=negativeBureauRows(neg);
+    const bankruptcyRows=itemRows.filter(row=>row.account.isPublicRecord===true&&/^Bankruptcy/i.test(row.classification));
+    const otherItemRows=itemRows.filter(row=>!(row.account.isPublicRecord===true&&/^Bankruptcy/i.test(row.classification)));
     const entries={
       negatives:{items:neg.map((a,i)=>accountCard(a,i,'Negative account')),label:'Negative accounts'},
       'open-accounts':{items:open.map((a,i)=>accountCard(a,i,'Open account')),label:'Open accounts'},
-      'negative-items':{items:itemRows.map(row=>row.account.isPublicRecord===true&&/^Bankruptcy/i.test(row.classification)?bankruptcyItemCard(row):negativeItemCard(row)),label:'Negative items'},
+      'negative-items':{items:[...bankruptcyRows.map(bankruptcyItemCard),...otherItemRows.map(negativeItemCard)],label:'Negative items'},
       inquiries:{items:inquiries.length?[inquirySections(inquiries,open)]:[report.idiqMetadata?'<div class="dpmax-empty">Individual inquiry records are not included in this IdentityIQ report response.</div>':'<div class="dpmax-empty">No inquiry records were found in this report.</div>'],label:'Inquiries'},
       'new-hard':{items:[lastReportedControls()+(newHard.length?inquirySections(newHard,open,false):'<div class="dpmax-empty">No hard inquiries were found in the selected lookback window.</div>')],label:'New hard inquiries'},
       bankruptcy:{items:bankruptcyRows.map(bankruptcyItemCard),label:'Bankruptcy'}
