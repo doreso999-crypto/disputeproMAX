@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.176
+// @version     1.9.177
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -358,17 +358,38 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       let owner=PAGE;
       for(const part of parts.slice(0,-1))owner=owner?.[part];
       const key=parts[parts.length-1];
-      if(!owner||!key||typeof owner[key]!=='function'||owner[key].__sanaMyScoreIQWrapped)return;
-      const original=owner[key],wrapper=function(payload){receive(payload);return original.apply(this,arguments);};
-      try{Object.defineProperty(wrapper,'__sanaMyScoreIQWrapped',{value:true});owner[key]=wrapper;}catch(_){}
+      if(!owner||!key)return false;
+      if(typeof owner[key]==='function'&&owner[key].__sanaMyScoreIQWrapped)return true;
+      if(typeof owner[key]==='function'){
+        const original=owner[key],wrapper=function(payload){receive(payload);return original.apply(this,arguments);};
+        try{Object.defineProperty(wrapper,'__sanaMyScoreIQWrapped',{value:true});owner[key]=wrapper;return owner[key]===wrapper;}catch(_){}
+      }
+      return false;
+    };
+    const watchScript=node=>{
+      if(!isReportScript(node)||node.__sanaMyScoreIQWatch)return;
+      try{Object.defineProperty(node,'__sanaMyScoreIQWatch',{value:true});}catch(_){}
+      let attempts=0;
+      const timer=PAGE.setInterval(()=>{
+        attempts++;
+        if(wrap(node)||attempts>=10000)PAGE.clearInterval(timer);
+      },1);
+      wrap(node);
     };
     for(const method of ['appendChild','insertBefore','replaceChild']){
       const original=PAGE.Node.prototype[method];
       if(typeof original!=='function'||original.__sanaMyScoreIQPatched)continue;
-      const patched=function(node,...args){if(isReportScript(node))wrap(node);return original.call(this,node,...args);};
+      const patched=function(node,...args){watchScript(node);return original.call(this,node,...args);};
       try{Object.defineProperty(patched,'__sanaMyScoreIQPatched',{value:true});}catch(_){}
       PAGE.Node.prototype[method]=patched;
     }
+    try{
+      const observer=new PAGE.MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
+        if(isReportScript(node))watchScript(node);
+        node.querySelectorAll?.('script').forEach(watchScript);
+      })));
+      observer.observe(PAGE.document.documentElement,{childList:true,subtree:true});
+    }catch(_){}
   };
   PAGE.SanaAccurateMyScoreIQAdapter={install,normalize};
 })();
