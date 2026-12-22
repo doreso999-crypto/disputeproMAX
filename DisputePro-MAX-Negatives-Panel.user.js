@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.188
+// @version     1.9.189
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -144,8 +144,7 @@ const normalize=payload=>{
    const remarks=arr(t.Remark).map(x=>field(x?.RemarkCode)||field(x)).filter(Boolean);
    comments.push(...remarks);
    const statusText=[status,condition,...remarks].join(' ').toUpperCase();
-   const hasLastDelinquencyComment=comments.some(value=>/LAST REPORTED DELINQUENCIES/i.test(value));
-   const late=hasLastDelinquencyComment||/LATE|PAST DUE|DELINQUEN|WAS .* DAYS PAST DUE/.test(statusText)||historyItems.some(x=>Number(x.code)>=1&&Number(x.code)<=8)||lateCounts.some(n=>Number.isFinite(n)&&n>0);
+   const late=/LATE|PAST DUE|DELINQUEN|WAS .* DAYS PAST DUE/.test(statusText)||historyItems.some(x=>Number(x.code)>=1&&Number(x.code)<=8)||lateCounts.some(n=>Number.isFinite(n)&&n>0);
    const derogatory=/COLLECTION|CHARGE.?OFF|CHARGED OFF|REPOSSESSION|BANKRUPTCY|BANKRUPT|FORECLOSURE/.test(statusText)||historyItems.some(x=>x.code==='9');
    const negative=late||derogatory;
    a.accountName[bureau]=row.name;
@@ -711,6 +710,38 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     try{
       const valid=!!data?.finalAccountDetails&&Array.isArray(data.allInquiries);
       if(!valid)return;
+      if(source==='mfsn'){
+        const details=data.finalAccountDetails;
+        const groups=[
+          ...(details.positive?.open||[]),
+          ...(details.negative?.open||[]),
+          ...(details.negative?.closed||[]),
+          ...(details.negative?.mixed||[])
+        ];
+        const seen=new Set();
+        for(const account of groups){
+          if(!account||seen.has(account))continue;
+          seen.add(account);
+          for(const bureau of ['EFX','EXP','TU']){
+            const comments=Array.isArray(account.comments?.[bureau])?account.comments[bureau]:[];
+            const hasLastDelinquency=comments.some(item=>/LAST\\s+REPORTED\\s+DELINQUENC(?:Y|IES)/i.test(String(item?.description||item?.code||item||'')));
+            if(hasLastDelinquency){
+              account.isNegative=account.isNegative||{};
+              account.isNegative[bureau]='negative';
+            }
+          }
+        }
+        const all=[...seen];
+        const negative=all.filter(account=>Object.values(account.isNegative||{}).some(value=>String(value).toLowerCase()==='negative'));
+        const positive=all.filter(account=>!Object.values(account.isNegative||{}).some(value=>String(value).toLowerCase()==='negative'));
+        const open=account=>Object.values(account.accountOpen||{}).map(value=>String(value).toUpperCase());
+        details.negative={
+          open:negative.filter(account=>open(account).includes('OPEN')&&!open(account).includes('CLOSED')),
+          closed:negative.filter(account=>open(account).includes('CLOSED')&&!open(account).includes('OPEN')),
+          mixed:negative.filter(account=>open(account).includes('OPEN')&&open(account).includes('CLOSED'))
+        };
+        details.positive={...(details.positive||{}),open:positive.filter(account=>open(account).includes('OPEN'))};
+      }
       const snapshot={source,data,capturedAt:Date.now()};
       window.__SANA_ACCURATE_LATEST_REPORTS__=window.__SANA_ACCURATE_LATEST_REPORTS__||{};
       window.__SANA_ACCURATE_LATEST_REPORTS__[source]=snapshot;
@@ -1063,7 +1094,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.188</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.189</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
