@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.147
+// @version      1.9.148
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -705,23 +705,23 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-api-close{border:0;background:transparent;color:inherit;font-size:22px;cursor:pointer}#dpmax-api-status{padding:15px 0;color:#aebbc8}
     @media(max-width:650px){#dpmax-panel{grid-template-columns:125px minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);width:calc(100vw - 16px);height:94vh}#dpmax-tools{flex-wrap:wrap}#dpmax-counts{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:6px 10px 10px}.dpmax-count-card{padding:9px}.dpmax-count-value{font-size:22px}.dpmax-count-label{font-size:8px}.dpmax-fields{grid-template-columns:1fr}.dpmax-bureau-row{grid-template-columns:75px minmax(0,1fr)}}
      /* Consistent warm-neutral interface system */
-     #dpmax-panel{--ui-bg:#1b1d20;--ui-surface:#24272b;--ui-field:#171a1d;--ui-border:#3c4147;--ui-border-strong:#50565d;--ui-text:#e9e6df;--ui-muted:#aaa79f;--ui-focus:#c5b39c;background:var(--ui-bg);color:var(--ui-text);border:1px solid var(--ui-border);border-radius:14px;box-shadow:0 10px 30px #0005;font-family:Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:0}
-     #dpmax-head{background:#25282c;border-color:var(--ui-border);padding:16px 20px}
+     #dpmax-panel{--ui-bg:#1b1f24;--ui-surface:#252a30;--ui-field:#151a20;--ui-border:#3a424c;--ui-border-strong:#56616e;--ui-text:#e5eaf0;--ui-muted:#a4afbc;--ui-focus:#78a9e6;background:var(--ui-bg);color:var(--ui-text);border:1px solid var(--ui-border);border-radius:14px;box-shadow:0 10px 30px #0005;font-family:Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:0}
+     #dpmax-head{background:#242b33;border-color:var(--ui-border);padding:16px 20px}
      #dpmax-head strong{font-size:15px;letter-spacing:.01em}#dpmax-report-meta{color:var(--ui-muted)}
      #dpmax-tools{gap:9px;padding:14px 20px 10px}#dpmax-counts{gap:9px}
      .dpmax-count-card{min-width:0;padding:12px 14px;background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:10px}
      .dpmax-count-value{font-size:25px;color:var(--ui-text)}.dpmax-count-label{color:var(--ui-muted);letter-spacing:.055em}
-     #dpmax-tabs{gap:7px;padding:15px 10px;background:#181a1d;border-color:var(--ui-border)}
-     .dpmax-tab{min-height:46px;padding:12px 13px;border:1px solid transparent;border-radius:9px;background:transparent;color:#bcb8b0;font-size:12px;transition:background .15s,border-color .15s,color .15s}
-     .dpmax-tab:hover{background:#2b2e32;color:var(--ui-text)}.dpmax-tab.dp-active{background:#34373b;border-color:#55585d;color:#f4f0e8}
+     #dpmax-tabs{gap:7px;padding:15px 10px;background:#151b22;border-color:var(--ui-border)}
+     .dpmax-tab{min-height:46px;padding:12px 13px;border:1px solid transparent;border-radius:9px;background:transparent;color:#b9c4d0;font-size:12px;transition:background .15s,border-color .15s,color .15s}
+     .dpmax-tab:hover{background:#2b333d;color:var(--ui-text)}.dpmax-tab.dp-active{background:#303943;border-color:#536171;color:#f4f7fb}
      .dpmax-tab::before{width:6px;height:6px;opacity:.7}
      #dpmax-summary{padding-bottom:10px;color:var(--ui-muted)}
-     #dpmax-list{padding-bottom:20px;scrollbar-width:thin;scrollbar-color:#65615b #202226}
-     #dpmax-panel *{scrollbar-width:thin;scrollbar-color:#65615b #202226}
+     #dpmax-list{padding-bottom:20px;scrollbar-width:thin;scrollbar-color:#526173 #151b22}
+     #dpmax-panel *{scrollbar-width:thin;scrollbar-color:#526173 #151b22}
      #dpmax-panel *::-webkit-scrollbar{width:10px;height:10px}
-     #dpmax-panel *::-webkit-scrollbar-track{background:#202226;border-radius:8px}
-     #dpmax-panel *::-webkit-scrollbar-thumb{background:#65615b;border:2px solid #202226;border-radius:8px}
-     #dpmax-panel *::-webkit-scrollbar-thumb:hover{background:#81796e}
+     #dpmax-panel *::-webkit-scrollbar-track{background:#151b22;border-radius:8px}
+     #dpmax-panel *::-webkit-scrollbar-thumb{background:#526173;border:2px solid #151b22;border-radius:8px}
+     #dpmax-panel *::-webkit-scrollbar-thumb:hover{background:#71839a}
      .dpmax-card{margin:0 0 10px;padding:13px 14px;background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:10px;transition:border-color .15s,background .15s}
      .dpmax-card:hover{border-color:var(--ui-border-strong)}
      .dpmax-account-card.dpmax-open-negative{background:#352326;border-color:#8e454b}
@@ -729,33 +729,33 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      .dpmax-account-card.dpmax-open-positive{background:#20342d;border-color:#39745b}
      .dpmax-account-card.dpmax-open-positive .dpmax-card-title{color:#a4e2c3}
      .dpmax-card-title{color:var(--ui-text);font-size:14px}.dpmax-card-sub{color:var(--ui-muted)}
-     .dpmax-bureau-row,.dpmax-comment{background:#1c1f22;border:1px solid #35393e;border-radius:8px}
-     .dpmax-bureau-name,.dpmax-section-heading{color:#d0c9be}
-     .dpmax-section-heading{margin:15px 0 8px;padding:9px 11px;background:#25282c;border:1px solid var(--ui-border);border-radius:8px;font-size:11px;letter-spacing:.055em}
-     .dpmax-field{border-color:#383c41}.dpmax-field-key{color:var(--ui-muted)}.dpmax-field-value,.dpmax-primary-line{color:#e1ded7}
+     .dpmax-bureau-row,.dpmax-comment{background:#1a2129;border:1px solid #343e49;border-radius:8px}
+     .dpmax-bureau-name,.dpmax-section-heading{color:#c4d0dd}
+     .dpmax-section-heading{margin:15px 0 8px;padding:9px 11px;background:#242b33;border:1px solid var(--ui-border);border-radius:8px;font-size:11px;letter-spacing:.055em}
+     .dpmax-field{border-color:#383c41}.dpmax-field-key{color:var(--ui-muted)}.dpmax-field-value,.dpmax-primary-line{color:#dce4ed}
      .dpmax-inquiry-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 13px;padding:13px 14px;background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:10px}
-     .dpmax-inquiry-tools label{color:#d8d2c8;font-size:12px;font-weight:650}
+     .dpmax-inquiry-tools label{color:#cbd5e1;font-size:12px;font-weight:650}
      #dpmax-panel input:not([type=checkbox]):not([type=radio]):not([type=hidden]),#dpmax-panel select,#dpmax-panel textarea{box-sizing:border-box;min-height:40px;padding:9px 11px;color:var(--ui-text);background:var(--ui-field);border:1px solid var(--ui-border-strong);border-radius:8px;font:12px/1.35 Inter,ui-sans-serif,system-ui,sans-serif;box-shadow:none;transition:border-color .15s,background .15s}
-     #dpmax-panel input::placeholder,#dpmax-panel textarea::placeholder{color:#85837d;opacity:1}
-     #dpmax-panel input:hover,#dpmax-panel select:hover,#dpmax-panel textarea:hover{border-color:#777168}
-     #dpmax-panel input:focus,#dpmax-panel select:focus,#dpmax-panel textarea:focus{outline:none;border-color:var(--ui-focus);background:#1c1e21}
+     #dpmax-panel input::placeholder,#dpmax-panel textarea::placeholder{color:#8291a2;opacity:1}
+     #dpmax-panel input:hover,#dpmax-panel select:hover,#dpmax-panel textarea:hover{border-color:#66788d}
+     #dpmax-panel input:focus,#dpmax-panel select:focus,#dpmax-panel textarea:focus{outline:none;border-color:var(--ui-focus);background:#19222c}
      #dpmax-panel .dpmax-date-input{width:150px;min-height:40px;padding:9px 11px;font:600 12px/1.35 ui-monospace,Consolas,monospace}
      .dpmax-date-input.dp-invalid{border-color:#d96b70!important;color:#ffb4b4!important}
      #dpmax-panel button{box-sizing:border-box;min-height:38px;padding:9px 12px;border:1px solid var(--ui-border-strong);border-radius:8px;background:#303338;color:var(--ui-text);font:600 12px/1.2 Inter,ui-sans-serif,system-ui,sans-serif;box-shadow:none;cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .12s}
      #dpmax-panel button:hover{background:#3a3e43;border-color:#6a6e72}#dpmax-panel button:active{transform:translateY(1px)}
      #dpmax-panel button:disabled{opacity:.45;cursor:not-allowed}
-     #dpmax-panel #dpmax-copy-table,#dpmax-panel #dpmax-api-table{min-height:40px;padding:10px 14px;background:#393a3b;border-color:#666158;color:#f2eee6}
-     #dpmax-panel #dpmax-copy-table:hover,#dpmax-panel #dpmax-api-table:hover{background:#494944;border-color:#8a8173}
-     #dpmax-panel .dpmax-calendar-button{width:40px;height:40px;min-height:40px;padding:0;background:#303338;border-color:var(--ui-border-strong);color:#e8e2d8;font-size:17px}
-     #dpmax-panel .dpmax-calendar-button:hover{background:#414449;border-color:#82796d}
+     #dpmax-panel #dpmax-copy-table,#dpmax-panel #dpmax-api-table{min-height:40px;padding:10px 14px;background:#303b49;border-color:#536477;color:#f2f6fb}
+     #dpmax-panel #dpmax-copy-table:hover,#dpmax-panel #dpmax-api-table:hover{background:#3b4a5c;border-color:#71849b}
+     #dpmax-panel .dpmax-calendar-button{width:40px;height:40px;min-height:40px;padding:0;background:#303338;border-color:var(--ui-border-strong);color:#e5edf6;font-size:17px}
+     #dpmax-panel .dpmax-calendar-button:hover{background:#3a4654;border-color:#71839a}
      #dpmax-panel #dpmax-inquiry-sort{min-height:40px;padding:9px 11px}
-     #dpmax-launcher{min-height:42px;padding:11px 18px;border:1px solid #777064;border-radius:999px;background:#353638;color:#f3eee5;font-weight:650}
-     #dpmax-launcher:hover{background:#454541;border-color:#a09686}
+     #dpmax-launcher{min-height:42px;padding:11px 18px;border:1px solid #536477;border-radius:999px;background:#353638;color:#f2f6fb;font-weight:650}
+     #dpmax-launcher:hover{background:#3b4654;border-color:#71839a}
      #dpmax-close,#dpmax-settings-button,#dpmax-api-close{min-height:34px;padding:4px 8px;border:0;background:transparent;color:var(--ui-text)}
-     #dpmax-close:hover,#dpmax-settings-button:hover,#dpmax-api-close:hover{background:#34373b}
+     #dpmax-close:hover,#dpmax-settings-button:hover,#dpmax-api-close:hover{background:#303943}
      .dpmax-date-wrap{display:flex;align-items:center;gap:7px}.dpmax-date-hint{flex-basis:100%;color:var(--ui-muted);font-size:11px}
      #dpmax-panel input:focus-visible,#dpmax-panel select:focus-visible,#dpmax-panel textarea:focus-visible,#dpmax-panel button:focus-visible,#dpmax-panel summary:focus-visible{outline:2px solid var(--ui-focus);outline-offset:2px}
-     #dpmax-settings-popover{background:#25282c;border:1px solid var(--ui-border-strong);border-radius:10px;box-shadow:0 8px 22px #0004}
+     #dpmax-settings-popover{background:#242b33;border:1px solid var(--ui-border-strong);border-radius:10px;box-shadow:0 8px 22px #0004}
      #dpmax-api-modal{background:var(--ui-bg);color:var(--ui-text);border:1px solid var(--ui-border-strong);border-radius:12px;box-shadow:0 10px 28px #0005}
      #dpmax-api-modal header{border-color:var(--ui-border)}
      @media(hover:none){.dpmax-card:hover{border-color:var(--ui-border)}}
@@ -764,7 +764,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      .dpmax-connected{border-color:#8e454b!important;background:#352326!important}
      .dpmax-connected .dpmax-inquiry-status{background:#592a31!important;color:#ffb5ba!important}
      .dpmax-unconnected{border-color:#55504a!important;background:#292725!important}
-     .dpmax-unconnected .dpmax-inquiry-status{background:#3a3531!important;color:#d8c7b8!important}
+     .dpmax-unconnected .dpmax-inquiry-status{background:#2b3642!important;color:#c6d2df!important}
      .dpmax-inquiry-section{margin:0 0 18px}
      .dpmax-section-heading{margin:12px 0 9px;padding:8px 11px;border:0;border-bottom:1px solid var(--ui-border);color:var(--ui-muted);font-size:10px;letter-spacing:.12em}
      .dpmax-card.dpmax-connected,.dpmax-card.dpmax-unconnected{padding:15px 16px;border-radius:9px}
@@ -785,9 +785,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      .dpmax-unconnected .dpmax-inquiry-status{background:#174b36!important;color:#a9e9c6!important}
      #dpmax-head button#dpmax-settings-button,#dpmax-head button#dpmax-close{border:0!important;border-color:transparent!important;background:transparent!important;box-shadow:none!important}
      #dpmax-head button#dpmax-settings-button:hover,#dpmax-head button#dpmax-close:hover{border:0!important;border-color:transparent!important;background:#30343a!important}
-     #dpmax-settings-popover{display:none!important;position:absolute!important;right:52px!important;top:54px!important;z-index:20!important;background:#25282c!important;color:#eee9df!important;border:1px solid #514d46!important}
+     #dpmax-settings-popover{display:none!important;position:absolute!important;right:52px!important;top:54px!important;z-index:20!important;background:#242b33!important;color:#e5eaf0!important;border:1px solid #465363!important}
      #dpmax-settings-popover.dp-visible{display:block!important}
-     #dpmax-panel{background:#17191c!important;color:#eee9df!important;color-scheme:dark}
+     #dpmax-panel{background:#17191c!important;color:#e5eaf0!important;color-scheme:dark}
 
      /* Larger, readable interface and smart-search highlighting */
      #dpmax-panel{width:min(1200px,calc(100vw - 24px))!important;height:min(900px,94vh)!important;grid-template-columns:230px minmax(0,1fr)!important;font-size:19.5px!important}
@@ -820,48 +820,6 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      #dpmax-panel .dpmax-calendar-button{width:54px!important}
      #dpmax-panel .dpmax-search-hit{background:#f2c66d!important;color:#211b12!important;border-radius:3px;padding:0 2px;box-shadow:0 0 0 1px #f2c66d}
      @media(max-width:650px){#dpmax-panel{grid-template-columns:150px minmax(0,1fr)!important}#dpmax-panel #dpmax-tools{flex-wrap:wrap}#dpmax-panel #dpmax-search{flex-basis:100%}#dpmax-panel #dpmax-tabs{padding:14px 8px!important}#dpmax-panel .dpmax-tab{font-size:15px!important;padding:13px!important}}
-      /* Cool charcoal / slate dark theme — remove warm brown tones */
-      #dpmax-panel{--ui-bg:#0f141b!important;--ui-surface:#19222d!important;--ui-field:#101720!important;--ui-border:#2b3949!important;--ui-border-strong:#405267!important;--ui-text:#e6edf5!important;--ui-muted:#9aabbd!important;--ui-focus:#6ea8e8!important;background:#0f141b!important;color:#e6edf5!important;border-color:#2b3949!important;color-scheme:dark}
-      #dpmax-head{background:#1b2633!important;border-color:#2b3949!important;color:#e6edf5!important}
-      #dpmax-tabs{background:#111923!important;border-color:#2b3949!important}
-      #dpmax-summary{color:#9aabbd!important}
-      .dpmax-count-card,.dpmax-card,.dpmax-inquiry-tools{background:#19222d!important;border-color:#2b3949!important;color:#e6edf5!important}
-      .dpmax-tab{color:#a9b8c8!important}
-      .dpmax-tab:hover{background:#1c2a39!important;color:#f1f6fc!important}
-      .dpmax-tab.dp-active{background:#233b56!important;border-color:#41658c!important;color:#fff!important}
-      #dpmax-panel input:not([type=checkbox]):not([type=radio]):not([type=hidden]),#dpmax-panel select,#dpmax-panel textarea,#dpmax-search,#dpmax-inquiry-sort,.dpmax-date-input{background:#101923!important;border-color:#34465a!important;color:#e6edf5!important}
-      #dpmax-panel input::placeholder,#dpmax-panel textarea::placeholder{color:#8294a8!important}
-      #dpmax-panel input:focus,#dpmax-panel select:focus,#dpmax-panel textarea:focus,#dpmax-search:focus,.dpmax-date-input:focus{border-color:#6ea8e8!important;background:#121e2b!important}
-      #dpmax-panel button{background:#263548!important;border-color:#40546b!important;color:#e6edf5!important}
-      #dpmax-panel button:hover{background:#30445c!important;border-color:#5a7593!important}
-      #dpmax-panel #dpmax-copy-table,#dpmax-panel #dpmax-api-table{background:#29496b!important;border-color:#426b96!important;color:#f5f9ff!important}
-      #dpmax-panel #dpmax-copy-table:hover,#dpmax-panel #dpmax-api-table:hover{background:#345b84!important}
-      #dpmax-launcher{background:#233b56!important;border-color:#41658c!important;color:#f5f9ff!important}
-      #dpmax-launcher:hover{background:#2d4b6c!important}
-      #dpmax-panel .dpmax-calendar-button{background:#263548!important;border-color:#40546b!important;color:#e6edf5!important}
-      .dpmax-bureau-row,.dpmax-comment{background:#131c26!important;border-color:#2b3949!important}
-      .dpmax-bureau-name,.dpmax-section-heading{color:#b8c9da!important}
-      .dpmax-section-heading{background:transparent!important;border-color:#2b3949!important}
-      .dpmax-field{border-color:#2b3949!important}
-      .dpmax-field-key,.dpmax-card-sub,.dpmax-opened span{color:#9aabbd!important}
-      .dpmax-field-value,.dpmax-primary-line,.dpmax-bureau-values{color:#dce6f0!important}
-      .dpmax-account-card.dpmax-open-negative,.dpmax-connected{background:#352127!important;border-color:#87434d!important}
-      .dpmax-account-card.dpmax-open-negative .dpmax-card-title{color:#ffb4bd!important}
-      .dpmax-account-card.dpmax-open-positive,.dpmax-unconnected{background:#193329!important;border-color:#34765a!important}
-      .dpmax-account-card.dpmax-open-positive .dpmax-card-title,.dpmax-unconnected .dpmax-inquiry-status{color:#a8e5c2!important}
-      .dpmax-connected .dpmax-inquiry-status{background:#51252e!important;color:#ffb4bd!important}
-      .dpmax-unconnected .dpmax-inquiry-status{background:#174532!important;color:#a8e5c2!important}
-      .dpmax-negative{background:#51252e!important;color:#ffb4bd!important}
-      .dpmax-positive{background:#174532!important;color:#a8e5c2!important}
-      .dpmax-neutral{background:#263548!important;color:#c4d2e0!important}
-      #dpmax-settings-popover{background:#19222d!important;border-color:#405267!important;color:#e6edf5!important}
-      #dpmax-api-modal{background:#0f141b!important;border-color:#405267!important;color:#e6edf5!important}
-      #dpmax-panel *{scrollbar-color:#46596e #111923!important}
-      #dpmax-panel *::-webkit-scrollbar-track{background:#111923!important}
-      #dpmax-panel *::-webkit-scrollbar-thumb{background:#46596e!important;border-color:#111923!important}
-      #dpmax-panel *::-webkit-scrollbar-thumb:hover{background:#617b98!important}
-      #dpmax-panel .dpmax-search-hit{background:#f2c66d!important;color:#211b12!important}
-
 
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
