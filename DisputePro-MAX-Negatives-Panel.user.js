@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.197
+// @version     1.9.198
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -976,8 +976,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      #dpmax-panel .dpmax-calendar-button:hover{background:#3a4654;border-color:#71839a}
      #dpmax-panel #dpmax-inquiry-sort{min-height:40px;padding:9px 11px}
      #dpmax-launcher{background:transparent;border:0;color:inherit;box-shadow:none}
-     #dpmax-close,#dpmax-settings-button,#dpmax-api-close{min-height:34px;padding:4px 8px;border:0;background:transparent;color:var(--ui-text)}
-     #dpmax-close:hover,#dpmax-settings-button:hover,#dpmax-api-close:hover{background:#303943}
+     #dpmax-close,#dpmax-settings-button{min-height:34px;padding:4px 8px;border:0;background:transparent;color:var(--ui-text)}
+     #dpmax-close:hover,#dpmax-settings-button:hover{background:#303943}
      .dpmax-date-wrap{display:flex;align-items:center;gap:7px}.dpmax-date-hint{flex-basis:100%;color:var(--ui-muted);font-size:11px}
      #dpmax-panel input:focus-visible,#dpmax-panel select:focus-visible,#dpmax-panel textarea:focus-visible,#dpmax-panel button:focus-visible,#dpmax-panel summary:focus-visible{outline:2px solid var(--ui-focus);outline-offset:2px}
      #dpmax-settings-popover{background:#242b33;border:1px solid var(--ui-border-strong);border-radius:10px;box-shadow:0 8px 22px #0004}
@@ -1099,7 +1099,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.197</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.198</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
