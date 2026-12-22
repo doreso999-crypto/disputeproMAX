@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.159
+// @version      1.9.160
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -841,8 +841,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel .dpmax-inquiry-tools .dpmax-date-wrap{gap:18px!important}
     #dpmax-panel .dpmax-inquiry-tools .dpmax-inquiry-help{flex:0 0 24px!important;width:24px!important;height:24px!important;font-size:15px!important;border-width:1px!important}
     /* Separate the live report-count strip from the navigation and records below it */
-    #dpmax-panel #dpmax-counts{box-sizing:border-box!important;background:#263442!important;border:1px solid #3d5062!important;border-radius:0 0 12px 12px!important;margin:0 18px 14px!important;padding:14px 30px!important;gap:13px!important}
-    #dpmax-panel #dpmax-counts .dpmax-count-card{background:#1c2732!important;border-color:#45586a!important}
+    #dpmax-panel #dpmax-counts{box-sizing:border-box!important;background:transparent!important;border:0!important;border-radius:0!important;margin:0 18px 14px!important;padding:14px 30px!important;gap:13px!important}
+     #dpmax-panel #dpmax-counts .dpmax-count-card{background:#1c2732!important;border-color:#45586a!important}
+     #dpmax-panel #dpmax-copy-table,#dpmax-panel #dpmax-api-table,#dpmax-panel #dpmax-copy-table:hover,#dpmax-panel #dpmax-api-table:hover{border-color:transparent!important}
     #dpmax-panel #dpmax-tabs{background:#151b22!important;border-top:1px solid #303b47!important}
     #dpmax-panel #dpmax-list{background:#1b1f24!important;border-top:1px solid #303b47!important;padding-top:18px!important}
 
