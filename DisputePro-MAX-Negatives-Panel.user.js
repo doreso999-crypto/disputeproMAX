@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.151
+// @version      1.9.152
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -823,7 +823,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
 
     /* Enlarge panel contents by 50% without changing the floating panel frame */
     #dpmax-panel > *{zoom:.75}
-    #dpmax-panel{width:min(1500px,calc(100vw - 24px))!important;height:min(1125px,98vh)!important}
+    #dpmax-panel{width:min(1200px,calc(100vw - 24px))!important;height:min(900px,94vh)!important}
     /* Appearance swatches: force visible circular color fills above global button styles */
     #dpmax-panel .dpmax-button-color-choice{display:flex!important;align-items:center!important;gap:9px!important;flex-wrap:wrap!important;max-width:210px!important}
     #dpmax-panel .dpmax-button-color-choice button{display:grid!important;place-items:center!important;flex:0 0 28px!important;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;padding:3px!important;overflow:hidden!important;border:1px solid #8491a0!important;border-radius:50%!important;background:#151a20!important;box-shadow:none!important;cursor:pointer!important}
