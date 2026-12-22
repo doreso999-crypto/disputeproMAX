@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     2.0.7
+// @version     2.0.8
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -714,7 +714,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     try{
       const valid=!!data?.finalAccountDetails&&Array.isArray(data.allInquiries);
       if(!valid)return;
-      if(source==='mfsn'){
+      {
         const details=data.finalAccountDetails;
         const groups=[
           ...(details.positive?.open||[]),
@@ -725,13 +725,17 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
           ...(details.negative?.mixed||[])
         ];
         const seen=new Set();
+        const isExplicitNegativeComment=value=>{
+          const comment=String(value?.description||value?.comment_text||value?.code||value||'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
+          return /\\bINCLUDED IN (?:OR )?DISCHARGED THROUGH BANKRUPTCY\\b|\\bDEBT INCLUDED IN (?:OR )?DISCHARGED THROUGH BANKRUPTCY\\b|\\bINCLUDED IN BANKRUPTCY\\b|\\bDISCHARGED THROUGH BANKRUPTCY\\b|\\bCHAPTER\\s*[7-9]\\s+BANKRUPTCY\\b/.test(comment);
+        };
         for(const account of groups){
           if(!account||seen.has(account))continue;
           seen.add(account);
           for(const bureau of ['EFX','EXP','TU']){
             const comments=Array.isArray(account.comments?.[bureau])?account.comments[bureau]:[];
-            const hasLastDelinquency=comments.some(item=>/LAST\s+REPORTED\s+DELINQUENC(?:Y|IES)/i.test(String(item?.description||item?.code||item||'')));
-            if(hasLastDelinquency){
+            const hasLastDelinquency=source==='mfsn'&&comments.some(item=>/LAST\\s+REPORTED\\s+DELINQUENC(?:Y|IES)/i.test(String(item?.description||item?.code||item||'')));
+            if(hasLastDelinquency||comments.some(isExplicitNegativeComment)){
               account.isNegative=account.isNegative||{};
               account.isNegative[bureau]='negative';
             }
@@ -1103,7 +1107,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.7</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.8</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
