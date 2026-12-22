@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.143
+// @version      1.9.144
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -780,6 +780,15 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      #dpmax-head button#dpmax-settings-button:hover,#dpmax-head button#dpmax-close:hover{background:#30343a;border-color:var(--ui-border-strong)}
      #dpmax-head button#dpmax-settings-button:focus-visible,#dpmax-head button#dpmax-close:focus-visible{outline:2px solid var(--ui-focus);outline-offset:2px}
 
+     /* Final dark-mode control and inquiry state corrections */
+     .dpmax-unconnected{border-color:#39745b!important;background:#20342d!important}
+     .dpmax-unconnected .dpmax-inquiry-status{background:#174b36!important;color:#a9e9c6!important}
+     #dpmax-head button#dpmax-settings-button,#dpmax-head button#dpmax-close{border:0!important;border-color:transparent!important;background:transparent!important;box-shadow:none!important}
+     #dpmax-head button#dpmax-settings-button:hover,#dpmax-head button#dpmax-close:hover{border:0!important;border-color:transparent!important;background:#30343a!important}
+     #dpmax-settings-popover{display:none!important;position:absolute!important;right:52px!important;top:54px!important;z-index:20!important;background:#25282c!important;color:#eee9df!important;border:1px solid #514d46!important}
+     #dpmax-settings-popover.dp-visible{display:block!important}
+     #dpmax-panel{background:#17191c!important;color:#eee9df!important;color-scheme:dark}
+
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
   const backdrop=document.createElement('div');backdrop.id='dpmax-backdrop';
@@ -787,7 +796,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.143</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.144</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
