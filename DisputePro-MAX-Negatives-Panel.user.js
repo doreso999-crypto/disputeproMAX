@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     2.0.3
+// @version     2.0.4
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1103,7 +1103,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.1</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.4</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -1205,16 +1205,24 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   }
   function mfsnBankruptcyAccounts(){
     if(reportSource!=='mfsn'||!Array.isArray(report?.bankruptcies))return [];
-    const bureauKeys={efx:'EFX',exp:'EXP',tu:'TU'};
+    const bureauFields=[
+      ['efx','EFX'],['EFX','EFX'],['equifax','EFX'],['Equifax','EFX'],['EQU','EFX'],
+      ['exp','EXP'],['EXP','EXP'],['experian','EXP'],['Experian','EXP'],
+      ['tu','TU'],['TU','TU'],['transunion','TU'],['transUnion','TU'],['TransUnion','TU']
+    ];
     return report.bankruptcies.map(record=>{
       const account={accountName:{},accountNumber:{},balanceAmount:{},dateOpened:{},dateClosed:{},accountOpen:{},accountCondition:{},accountStatus:{},isNegative:{},comments:{},isPublicRecord:true,publicRecordType:'Bankruptcy'};
-      for(const [key,bureau] of Object.entries(bureauKeys)){
+      for(const [key,bureau] of bureauFields){
         const item=record?.[key];
-        if(!item||typeof item!=='object')continue;
-        account.accountName[bureau]=String(item.name||'Bankruptcy');
-        account.accountNumber[bureau]=String(item.referenceNumber||record.key||'');
-        if(item.liability!==null&&item.liability!==undefined&&item.liability!=='')account.balanceAmount[bureau]={amount:item.liability,currency:'USD'};
-        account.dateOpened[bureau]=item.dateFiled??'';
+        if(!item||typeof item!=='object'||account.isNegative[bureau]==='negative')continue;
+        const name=item.name||item.court||item.courtName||item.recordName;
+        const number=item.referenceNumber??item.reference_number??item.number??record.key??'';
+        const liability=item.liability??item.liabilityAmount??item.balance??item.amount;
+        const filed=item.dateFiled??item.date_filed??item.filedDate??item.filed_date??'';
+        account.accountName[bureau]=String(name||'Bankruptcy');
+        account.accountNumber[bureau]=String(number);
+        if(liability!==null&&liability!==undefined&&liability!=='')account.balanceAmount[bureau]={amount:liability,currency:'USD'};
+        account.dateOpened[bureau]=filed;
         account.accountOpen[bureau]='CLOSED';
         account.accountCondition[bureau]='CLOSED';
         account.accountStatus[bureau]='Bankruptcy public record';
