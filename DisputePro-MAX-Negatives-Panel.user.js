@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.138
+// @version      1.9.139
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -569,7 +569,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const name=candidates.find(value=>typeof value==='string'&&value.trim());
     return name?name.trim():'Name unavailable';
   };
-  const reportDateValue=data=>data?.ReportDate||data?.reportDate||data?.creditReportDate||data?.pullHistroy?.[0]?.report_generate_date||'';
+  const sortedReportHistory=data=>(Array.isArray(data?.pullHistroy)?data.pullHistroy:[]).map(item=>({item,stamp:inquiryTimestamp(item?.report_generate_date)})).filter(entry=>Number.isFinite(entry.stamp)).sort((a,b)=>b.stamp-a.stamp).map(entry=>entry.item);
+  const reportDateValue=data=>data?.ReportDate||data?.reportDate||data?.creditReportDate||sortedReportHistory(data)[0]?.report_generate_date||'';
   const date=value=>{
     if(value===null||value===undefined||value===''||value===0)return '—';
     const n=Number(value);
@@ -937,13 +938,23 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     }).join('');
   }
   function newHardInquiries(inquiries){
-    const history=Array.isArray(report.pullHistroy)?report.pullHistroy:[];
+    const history=sortedReportHistory(report);
     const currentDate=inquiryTimestamp(history[0]?.report_generate_date);
     const previousDate=inquiryTimestamp(history[1]?.report_generate_date);
     let startDate,endDate;
-    if(Number.isFinite(currentDate)&&Number.isFinite(previousDate)&&currentDate>previousDate){startDate=previousDate;endDate=currentDate;}
-    else{const anchor=parseLastReportedDate(lastReportedDateText);if(anchor===null)return [];endDate=anchor+86400000-1;startDate=endDate-35*86400000;}
-    return inquiries.filter(item=>{const reported=inquiryTimestamp(item.reportedDate);return String(item.type||'').toUpperCase()==='HARD'&&Number.isFinite(reported)&&reported>startDate&&reported<=endDate;}).sort((a,b)=>inquiryTimestamp(b.reportedDate)-inquiryTimestamp(a.reportedDate));
+    if(Number.isFinite(currentDate)&&Number.isFinite(previousDate)&&currentDate>previousDate){
+      startDate=previousDate;
+      endDate=currentDate;
+    }else{
+      const anchor=parseLastReportedDate(lastReportedDateText);
+      if(anchor===null)return [];
+      endDate=anchor+86400000-1;
+      startDate=endDate-35*86400000;
+    }
+    return inquiries.filter(item=>{
+      const reported=inquiryTimestamp(item.reportedDate);
+      return String(item.type||'').toUpperCase()==='HARD'&&Number.isFinite(reported)&&reported>startDate&&reported<=endDate;
+    }).sort((a,b)=>inquiryTimestamp(b.reportedDate)-inquiryTimestamp(a.reportedDate));
   }
     function allAccounts(){
     const negative=report.finalAccountDetails?.negative||{};
@@ -1077,9 +1088,10 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     activeSnapshotAt=Math.max(activeSnapshotAt,capturedAt);
     if(snapshot.source==='smartcredit'&&incomingReportDate)activeReportDate=Math.max(activeReportDate,incomingReportDate);
     report=data;
+    const orderedHistory=sortedReportHistory(data);
     const previousReportDate=snapshot.source==='smartcredit'
       ?smartCreditPreviousReportDate()
-      :formatMDY(data.pullHistroy?.[1]?.report_generate_date);
+      :formatMDY(orderedHistory[1]?.report_generate_date);
     if(previousReportDate)lastReportedDateText=previousReportDate;
     else if(!lastReportedDateText&&snapshot.source==='smartcredit'){
       const dateText=formatMDY(reportDateValue(data));
