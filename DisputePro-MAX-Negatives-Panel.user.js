@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.196
+// @version     1.9.197
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -921,9 +921,12 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     [data-button-color-choice="rose"]{--swatch:#be5670}[data-button-color-choice="amber"]{--swatch:#b7791f}
     [data-button-color-choice="emerald"]{--swatch:#27805e}[data-button-color-choice="indigo"]{--swatch:#5968bd}
     [data-button-color-choice="sky"]{--swatch:#287da5}[data-button-color-choice="orange"]{--swatch:#c46d3d}
-    #dpmax-api-modal{display:none;position:fixed;z-index:2147483647;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1100px,calc(100vw - 32px));max-height:92vh;overflow:hidden;padding:18px;background:#171d25;color:#e7edf4;border:1px solid #465565;border-radius:12px}
-    #dpmax-api-modal.dp-visible{display:block}#dpmax-api-modal header{display:flex;justify-content:space-between;align-items:center;gap:16px}
-    #dpmax-api-close{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:1px solid #718096;border-radius:9px;background:#35465a;color:#fff;font-size:28px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 2px 6px #0006}#dpmax-api-close:hover{background:#4b6078;border-color:#a9bbcf}#dpmax-api-close:focus-visible{outline:3px solid #8fc5ff;outline-offset:3px}#dpmax-api-status{padding:15px 0;color:#aebbc8}
+    #dpmax-api-modal{display:none;position:fixed;z-index:2147483648;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;max-width:calc(100vw - 32px);max-height:100vh;overflow:visible;padding:0;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:inherit}
+    #dpmax-api-modal.dp-visible{display:block}
+    #dpmax-api-modal img{display:block;width:auto!important;height:auto!important;max-width:calc(100vw - 48px)!important;max-height:calc(100vh - 48px)!important;object-fit:contain;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+    #dpmax-api-close{position:fixed;top:-18px;right:-18px;z-index:1;display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:#111;color:#fff;font-size:30px;font-weight:500;line-height:1;cursor:pointer;box-shadow:0 2px 10px #0009}
+    #dpmax-api-close:hover{background:#333}#dpmax-api-close:focus-visible{outline:3px solid #fff;outline-offset:3px}
+    #dpmax-backdrop.dp-modal-dim{z-index:2147483647;opacity:1;visibility:visible;background:#000b;backdrop-filter:blur(3px)}
     @media(max-width:650px){#dpmax-panel{grid-template-columns:125px minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);width:calc(100vw - 16px);height:94vh}#dpmax-tools{flex-wrap:wrap}#dpmax-counts{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:6px 10px 10px}.dpmax-count-card{padding:9px}.dpmax-count-value{font-size:22px}.dpmax-count-label{font-size:8px}.dpmax-fields{grid-template-columns:1fr}.dpmax-bureau-row{grid-template-columns:75px minmax(0,1fr)}}
      /* Consistent warm-neutral interface system */
      #dpmax-panel{--ui-bg:#1b1f24;--ui-surface:#252a30;--ui-field:#151a20;--ui-border:#3a424c;--ui-border-strong:#56616e;--ui-text:#e5eaf0;--ui-muted:#a4afbc;--ui-focus:#78a9e6;background:var(--ui-bg);color:var(--ui-text);border:1px solid var(--ui-border);border-radius:14px;box-shadow:0 10px 30px #0005;font-family:Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:0}
@@ -1096,7 +1099,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.196</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.197</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -1129,25 +1132,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     
   `;
   const modal=document.createElement('section');modal.id='dpmax-api-modal';
-  modal.innerHTML='<header><strong>Full Table View · Preview</strong><button id="dpmax-api-close" type="button" aria-label="Close">×</button></header><div id="dpmax-api-status">Preview table for now. Full table view is under development.</div><div style="max-height:58vh;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:12px;background:#fff!important;background-color:#fff!important;border-radius:10px"><img crossorigin="anonymous" src="https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/Screenshot%202026-12-22%20231707.png" alt="Full table view preview" style="display:block;width:75%!important;height:auto;max-width:75%!important;max-height:54vh;object-fit:contain;background:#fff!important;background-color:#fff!important;border-radius:4px"></div>';
-  const previewImage=modal.querySelector('img');
-  const flattenPreview=()=>{
-    if(!previewImage.naturalWidth||previewImage.dataset.flattened)return;
-    try{
-      const canvas=document.createElement('canvas');
-      canvas.width=previewImage.naturalWidth;canvas.height=previewImage.naturalHeight;
-      const ctx=canvas.getContext('2d');
-      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
-      ctx.drawImage(previewImage,0,0);
-      previewImage.src=canvas.toDataURL('image/png');
-      previewImage.dataset.flattened='true';
-    }catch(error){
-      const status=modal.querySelector('#dpmax-api-status');
-      status.textContent='Preview could not be flattened in this browser. '+(error&&error.message?error.message:'');
-    }
-  };
-  previewImage.addEventListener('load',flattenPreview,{once:true});
-  if(previewImage.complete)flattenPreview();
+  modal.innerHTML='<button id="dpmax-api-close" type="button" aria-label="Close preview">×</button><img src="https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/Screenshot%202026-12-22%20231707.png" alt="Full table view preview">';
   document.body.append(backdrop,panel,launcher,modal);
 
   const list=panel.querySelector('#dpmax-list');
@@ -1171,9 +1156,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   }
   launcher.addEventListener('click',()=>setOpen(!panel.classList.contains('dp-open')));
   panel.querySelector('#dpmax-close').addEventListener('click',()=>setOpen(false));
-  backdrop.addEventListener('click',()=>modal.classList.contains('dp-visible')?modal.classList.remove('dp-visible'):setOpen(false));
-  panel.querySelector('#dpmax-api-table').addEventListener('click',()=>{modal.classList.add('dp-visible');});
-  modal.querySelector('#dpmax-api-close').addEventListener('click',()=>modal.classList.remove('dp-visible'));
+  backdrop.addEventListener('click',()=>{if(modal.classList.contains('dp-visible')){modal.classList.remove('dp-visible');backdrop.classList.remove('dp-modal-dim');}else setOpen(false);});
+  panel.querySelector('#dpmax-api-table').addEventListener('click',()=>{modal.classList.add('dp-visible');backdrop.classList.add('dp-modal-dim');});
+  modal.querySelector('#dpmax-api-close').addEventListener('click',()=>{modal.classList.remove('dp-visible');backdrop.classList.remove('dp-modal-dim');});
 
   const BUREAU_SHORT={EFX:'EQU',EXP:'EXP',TU:'TU'};
   const bureauList=bs=>['EXP','TU','EFX'].filter(b=>bs.includes(b)).map(b=>BUREAU_SHORT[b]).join(' - ');
