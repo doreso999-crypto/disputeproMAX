@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.173
+// @version     1.9.174
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -869,8 +869,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
   const backdrop=document.createElement('div');backdrop.id='dpmax-backdrop';
-  const DP_CAT_HAPPY='https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/cat-happy.png.crdownload';
-  const DP_CAT_CRYING='https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/cat-crying.png.crdownload';
+  const DP_CAT_HAPPY='https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/cat-happy%20(1).png.crdownload';
+  const DP_CAT_CRYING='https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/cat-crying%20(1).png.crdownload';
   const launcher=document.createElement('button');launcher.id='dpmax-launcher';launcher.type='button';launcher.setAttribute('aria-label','Open DisputeProMAX');
   const launcherImage=document.createElement('img');launcherImage.alt='';launcherImage.draggable=false;launcherImage.src=DP_CAT_HAPPY;launcher.append(launcherImage);
   const panel=document.createElement('section');panel.id='dpmax-panel';
