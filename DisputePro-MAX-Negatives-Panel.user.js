@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.192
+// @version     1.9.193
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1096,7 +1096,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.192</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.193</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -1129,7 +1129,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     
   `;
   const modal=document.createElement('section');modal.id='dpmax-api-modal';
-  modal.innerHTML='<header><strong>Negative Accounts · Full Table</strong><button id="dpmax-api-close" type="button" aria-label="Close">×</button></header><div id="dpmax-api-status">All negative account records, separated by bureau.</div><div id="dpmax-full-table-wrap"><table id="dpmax-full-table"><thead><tr><th>Account</th><th>Bureau</th><th>Account number</th><th>Balance</th><th>Date opened</th><th>Classification</th><th>Account status</th></tr></thead><tbody id="dpmax-full-table-body"></tbody></table></div>';
+  modal.innerHTML='<header><strong>Full Table View · Preview</strong><button id="dpmax-api-close" type="button" aria-label="Close">×</button></header><div id="dpmax-api-status">Preview table for now. Full table view is under development.</div><div style="max-height:78vh;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding-top:12px"><img src="https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/table.png" alt="Full table view preview" style="display:block;width:100%;height:auto;max-width:100%;object-fit:contain;border-radius:8px"></div>';
   document.body.append(backdrop,panel,launcher,modal);
 
   const list=panel.querySelector('#dpmax-list');
@@ -1154,7 +1154,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   launcher.addEventListener('click',()=>setOpen(!panel.classList.contains('dp-open')));
   panel.querySelector('#dpmax-close').addEventListener('click',()=>setOpen(false));
   backdrop.addEventListener('click',()=>modal.classList.contains('dp-visible')?modal.classList.remove('dp-visible'):setOpen(false));
-  panel.querySelector('#dpmax-api-table').addEventListener('click',()=>{renderFullNegativeTable();modal.classList.add('dp-visible');});
+  panel.querySelector('#dpmax-api-table').addEventListener('click',()=>{modal.classList.add('dp-visible');});
   modal.querySelector('#dpmax-api-close').addEventListener('click',()=>modal.classList.remove('dp-visible'));
 
   const BUREAU_SHORT={EFX:'EQU',EXP:'EXP',TU:'TU'};
