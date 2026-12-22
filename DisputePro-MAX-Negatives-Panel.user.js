@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.139
+// @version      1.9.140
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -914,13 +914,15 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   }
   function lastReportedControls(){
     const invalid=!!lastReportedDateText&&parseLastReportedDate(lastReportedDateText)===null;
-    const anchor=parseLastReportedDate(lastReportedDateText),start=anchor===null?null:anchor-35*86400000;
-    const startText=start===null?'—':new Date(start).toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'});
-    const days=anchor===null?null:Math.floor((Date.now()-anchor)/86400000);
-    const ageText=days===null?'Enter the last report date.':days<0?'Date is in the future.':'Last report: '+days+' day'+(days===1?'':'s')+' ago.';
-    return '<div class="dpmax-inquiry-tools"><label for="dpmax-last-reported-date">Date last reported</label><div class="dpmax-date-wrap"><input id="dpmax-last-reported-date" class="dpmax-date-input'+(invalid?' dp-invalid':'')+'" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY" aria-label="Date last reported" value="'+esc(lastReportedDateText)+'" aria-invalid="'+invalid+'"><button class="dpmax-calendar-button" id="dpmax-last-reported-calendar" type="button" aria-label="Choose last report date" title="Choose date">▦</button><input id="dpmax-last-reported-native" class="dpmax-native-date" type="date" tabindex="-1" aria-hidden="true"></div><span class="dpmax-date-hint">35-day lookback starts: '+startText+' · '+ageText+'</span></div>';
-  }
-    let inquirySort='all',lastReportedDateText='';
+    const anchor=parseLastReportedDate(lastReportedDateText);
+    const current=inquiryTimestamp(reportDateValue(report));
+    const endDate=Number.isFinite(current)?current+86400000-1:Date.now();
+    const startDate=anchor===null?endDate-35*86400000:anchor;
+    const startText=new Date(startDate).toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'});
+    const endText=new Date(endDate).toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'});
+    const ageText=anchor===null?'Using automatic 35-day lookback.':'Using your manually entered previous report date.';
+    return '<div class="dpmax-inquiry-tools"><label for="dpmax-last-reported-date">Previous report date (optional)</label><div class="dpmax-date-wrap"><input id="dpmax-last-reported-date" class="dpmax-date-input'+(invalid?' dp-invalid':'')+'" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY" aria-label="Previous report date" value="'+esc(lastReportedDateText)+'" aria-invalid="'+invalid+'"><button class="dpmax-calendar-button" id="dpmax-last-reported-calendar" type="button" aria-label="Choose previous report date" title="Choose date">▦</button><input id="dpmax-last-reported-native" class="dpmax-native-date" type="date" tabindex="-1" aria-hidden="true"></div><span class="dpmax-date-hint">Window: '+startText+' – '+endText+' · '+ageText+'</span></div>';
+  }    let inquirySort='all',lastReportedDateText='';
   function inquiryCard(item,index,openAccounts){
     const accountName=item.contactInformation?.contactName||'Unknown account';
     const reported=inquiryDateMDY(item.reportedDate);
@@ -938,19 +940,10 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     }).join('');
   }
   function newHardInquiries(inquiries){
-    const history=sortedReportHistory(report);
-    const currentDate=inquiryTimestamp(history[0]?.report_generate_date);
-    const previousDate=inquiryTimestamp(history[1]?.report_generate_date);
-    let startDate,endDate;
-    if(Number.isFinite(currentDate)&&Number.isFinite(previousDate)&&currentDate>previousDate){
-      startDate=previousDate;
-      endDate=currentDate;
-    }else{
-      const anchor=parseLastReportedDate(lastReportedDateText);
-      if(anchor===null)return [];
-      endDate=anchor+86400000-1;
-      startDate=endDate-35*86400000;
-    }
+    const current=inquiryTimestamp(reportDateValue(report));
+    const endDate=Number.isFinite(current)?current+86400000-1:Date.now();
+    const previousDate=parseLastReportedDate(lastReportedDateText);
+    const startDate=previousDate===null?endDate-35*86400000:previousDate;
     return inquiries.filter(item=>{
       const reported=inquiryTimestamp(item.reportedDate);
       return String(item.type||'').toUpperCase()==='HARD'&&Number.isFinite(reported)&&reported>startDate&&reported<=endDate;
@@ -1088,15 +1081,6 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     activeSnapshotAt=Math.max(activeSnapshotAt,capturedAt);
     if(snapshot.source==='smartcredit'&&incomingReportDate)activeReportDate=Math.max(activeReportDate,incomingReportDate);
     report=data;
-    const orderedHistory=sortedReportHistory(data);
-    const previousReportDate=snapshot.source==='smartcredit'
-      ?smartCreditPreviousReportDate()
-      :formatMDY(orderedHistory[1]?.report_generate_date);
-    if(previousReportDate)lastReportedDateText=previousReportDate;
-    else if(!lastReportedDateText&&snapshot.source==='smartcredit'){
-      const dateText=formatMDY(reportDateValue(data));
-      if(dateText)lastReportedDateText=dateText;
-    }
     render();
     const source=snapshot.source==='idiq'?'IdentityIQ':snapshot.source==='smartcredit'?'SmartCredit':'MyFreeScoreNow';
     const meta=panel.querySelector('#dpmax-report-meta');
