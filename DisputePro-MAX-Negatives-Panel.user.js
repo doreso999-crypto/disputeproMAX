@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     2.0.11
+// @version     2.0.12
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -734,8 +734,18 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
           seen.add(account);
           for(const bureau of ['EFX','EXP','TU']){
             const comments=Array.isArray(account.comments?.[bureau])?account.comments[bureau]:[];
+            const historyValues=[];
+            const collectHistory=value=>{
+              if(value==null)return;
+              if(typeof value==='string'||typeof value==='number'){historyValues.push(String(value));return;}
+              if(Array.isArray(value)){value.forEach(collectHistory);return;}
+              if(typeof value==='object')Object.values(value).forEach(collectHistory);
+            };
+            collectHistory(account.paymentHistory?.[bureau]);
+            const negativeEvidence=[...comments.map(item=>String(item?.description||item?.code||item||'')),...historyValues].join(' ').toUpperCase().replace(/[_-]+/g,' ');
             const hasLastDelinquency=source==='mfsn'&&comments.some(item=>/LAST\s+REPORTED\s+DELINQUENC(?:Y|IES)/i.test(String(item?.description||item?.code||item||'')));
-            if(hasLastDelinquency||comments.some(isExplicitNegativeComment)){
+            const hasDerogatoryEvidence=/COLLECTION|CHARGE.?OFF|CHARGED OFF|REPOSSESSION|BANKRUPTCY|BANKRUPT|FORECLOSURE|UNPAID BALANCE REPORTED AS A LOSS BY CREDIT GRANTOR|REPORTED AS A LOSS BY CREDIT GRANTOR/.test(negativeEvidence);
+            if(hasLastDelinquency||hasDerogatoryEvidence||comments.some(isExplicitNegativeComment)){
               account.isNegative=account.isNegative||{};
               account.isNegative[bureau]='negative';
             }
@@ -1107,7 +1117,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.11</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.12</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -1185,12 +1195,25 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     if(groups.length===1)return groups[0].value;
     return groups.map(g=>g.value+' ('+bureauList(g.bureaus)+')').join('\n')||'—';
   }
+  function paymentHistoryEvidence(account,bureau){
+    const history=account.paymentHistory?.[bureau];
+    const values=[];
+    const visit=value=>{
+      if(value==null)return;
+      if(typeof value==='string'||typeof value==='number'){values.push(String(value));return;}
+      if(Array.isArray(value)){value.forEach(visit);return;}
+      if(typeof value==='object')Object.values(value).forEach(visit);
+    };
+    visit(history);
+    return values.join(' ').toUpperCase().replace(/[_-]+/g,' ');
+  }
   function classifyNegative(account,bureau){
     const status=String(account.accountStatus?.[bureau]||'').toUpperCase().replaceAll('_',' ');
     const condition=String(account.accountOpen?.[bureau]||account.accountCondition?.[bureau]||'').toUpperCase();
     const comments=(account.comments?.[bureau]||[]).map(item=>String(item.description||item.code||'')).join(' ').toUpperCase();
+    const history=paymentHistoryEvidence(account,bureau);
     const publicRecordType=String(account.publicRecordType||'').toUpperCase();
-    const source=[status,comments,publicRecordType].join(' ').toUpperCase();
+    const source=[status,comments,history,publicRecordType].join(' ').toUpperCase();
     const isPublicRecord=account.isPublicRecord===true;
     if(isPublicRecord&&/BANKRUPTCY|BANKRUPT|CHAPTER\s*\d/.test(source)){
       const chapter=source.match(/CHAPTER\s*(\d+[A-Z]?)/);
@@ -1200,12 +1223,14 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     if(isPublicRecord)return 'Public Record';
     if(/BANKRUPTCY|BANKRUPT|CHAPTER\s*\d/.test(source))return 'Included in Bankruptcy';
     if(/REPOSSESSION|REPOSSESSED|VOLUNTARY REPO|INVOLUNTARY REPO/.test(source))return 'Repossession';
-    if(/COLLECTION|PLACED FOR COLLECTION/.test(source))return 'Collection';
-    if(/CHARGE.?OFF|CHARGED OFF|CHARGEOFF/.test(source))return 'Charge Off';
+    const combinedChargeOffCollection=/COLLECTION\s+CHARGEOFF|CHARGEOFF\s+COLLECTION|COLLECTION\s+CHARGE\s+OFF|CHARGE\s+OFF\s+COLLECTION/.test(source);
+    const chargeOffEvidence=/CHARGE.?OFF|CHARGED OFF|CHARGEOFF|UNPAID BALANCE REPORTED AS A LOSS BY CREDIT GRANTOR|REPORTED AS A LOSS BY CREDIT GRANTOR/.test(source);
+    const collectionEvidence=/COLLECTION|PLACED FOR COLLECTION/.test(source);
+    if(combinedChargeOffCollection||(chargeOffEvidence&&collectionEvidence))return 'Charge Off / Collection';
+    if(chargeOffEvidence)return 'Charge Off';
+    if(collectionEvidence)return 'Collection';
     if(/TRANSFERRED|TRANSFER OF ACCOUNT|SOLD OR TRANSFERRED/.test(source))return 'Transferred';
-    const late=status.startsWith('LATE ')||/LATE|PAST DUE|DELINQUEN|LAST REPORTED DELINQUENCIES|WAS \d+ DAYS PAST DUE/.test(source);
-    if(late)return condition==='CLOSED'?'Late Payment Closed':'Late Payment Open';
-    return 'Negative Item';
+    return condition==='CLOSED'?'Late Payment Closed':'Late Payment Open';
   }
   function mfsnBankruptcyAccounts(){
     if(reportSource!=='mfsn'||!Array.isArray(report?.bankruptcies))return [];
