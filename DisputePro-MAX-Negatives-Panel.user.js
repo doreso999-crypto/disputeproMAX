@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     1.9.182
+// @version     1.9.183
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1062,7 +1062,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.182</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.183</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -1211,7 +1211,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const searchText=[name,numberLine,balanceLine,openedLine,bureauCount,typeLine,...rawAccountSearch,...allBureaus.map(b=>BUREAU_LABEL[b]),...comments].join(' ').toLowerCase();
     const classification=category==='Negative account'?typeLine:'';
     const historicalNotes=historicalDelinquencyNotes(account);
-    const relevantHistoricalNotes=historicalNotes.filter(note=>relevantBureaus.includes(note.bureau));
+    const relevantHistoricalNotes=historicalNotes;
     const historicalMarkup=relevantHistoricalNotes.map(note=>'<div class="dpmax-card-sub" style="margin-top:8px;padding:9px 11px;border-left:3px solid #c58a2b;background:rgba(197,138,43,.10);white-space:normal"><strong>Historical delinquency · Review notice · '+esc(BUREAU_LABEL[note.bureau])+'</strong><br>'+esc(note.details)+'<br>Not classified as positive or negative.</div>').join('');
     const hasHistoricalForCard=relevantHistoricalNotes.length>0;
     const openState=category==='Open account'?(relevantBureaus.some(b=>negativeBureaus.includes(b))?' dpmax-open-negative':hasHistoricalForCard?' dpmax-open-neutral':' dpmax-open-positive'):'';
