@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version      1.9.136
+// @version      1.9.137
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -710,7 +710,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.136</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v1.9.137</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Appearance settings">
         <div class="dpmax-settings-section"><strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
@@ -1075,11 +1075,14 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     activeSnapshotAt=Math.max(activeSnapshotAt,capturedAt);
     if(snapshot.source==='smartcredit'&&incomingReportDate)activeReportDate=Math.max(activeReportDate,incomingReportDate);
     report=data;
-    if(snapshot.source==='smartcredit'){
-      const previousDate=smartCreditPreviousReportDate();
-      if(previousDate)lastReportedDateText=previousDate;
-      else if(!lastReportedDateText){const dateText=formatMDY(reportDateValue(data));if(dateText)lastReportedDateText=dateText;}
-    }else if(!lastReportedDateText){const dateText=formatMDY(reportDateValue(data));if(dateText)lastReportedDateText=dateText;}
+    const previousReportDate=snapshot.source==='smartcredit'
+      ?smartCreditPreviousReportDate()
+      :formatMDY(data.pullHistroy?.[1]?.report_generate_date);
+    if(previousReportDate)lastReportedDateText=previousReportDate;
+    else if(!lastReportedDateText&&snapshot.source==='smartcredit'){
+      const dateText=formatMDY(reportDateValue(data));
+      if(dateText)lastReportedDateText=dateText;
+    }
     render();
     const source=snapshot.source==='idiq'?'IdentityIQ':snapshot.source==='smartcredit'?'SmartCredit':'MyFreeScoreNow';
     const meta=panel.querySelector('#dpmax-report-meta');
