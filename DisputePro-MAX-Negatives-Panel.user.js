@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.71
+// @version      2.0.72
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1484,11 +1484,11 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     /* v2.0.69: keep the list wrapper visually unstyled. */
     #dpmax-panel #dpmax-list-container{border:0!important;background:transparent!important;padding:0!important;margin:0!important;box-shadow:none!important}
 
-    /* v2.0.71: adjust close-button alignment and account-list spacing. */
+    /* v2.0.72: adjust close-button alignment and account-list spacing. */
     #dpmax-panel #dpmax-header-column-3{padding-top:0!important}
     #dpmax-panel #dpmax-list{padding:28px 16px 16px 0!important}
-    #dpmax-panel #dpmax-list .dpmax-account-card{padding:16px!important;margin:0 16px 16px 0!important;box-sizing:border-box!important}
-    #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-account-card{padding:16px!important}
+    #dpmax-panel #dpmax-list .dpmax-account-card{padding:28px!important;margin:0 16px 16px 0!important;box-sizing:border-box!important}
+    #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-account-card{padding:28px!important}
 
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
@@ -1538,7 +1538,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
         <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
       </div>
-      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.71</span></div>
+      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.72</span></div>
     </nav>
     <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
     <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
