@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.49
+// @version      2.0.50
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1279,6 +1279,13 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel #dpmax-header-column-2{grid-column:2!important;display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important}
     #dpmax-panel #dpmax-header-column-3{grid-column:3!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;min-width:0!important}
     #dpmax-panel #dpmax-header-column-2 #dpmax-search-wrap{width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
+    /* v2.0.50: keep provider and report date on one line; give column 1 more room from column 2. */
+    #dpmax-panel #dpmax-head{grid-template-columns:minmax(0,45fr) minmax(0,35fr) minmax(0,20fr)!important}
+    #dpmax-panel #dpmax-report-meta{min-width:0!important}
+    #dpmax-panel #dpmax-report-meta .dpmax-meta-provider,#dpmax-panel #dpmax-report-meta .dpmax-meta-date{white-space:nowrap!important;flex:0 0 auto!important}
+    #dpmax-panel #dpmax-report-meta .dpmax-meta-provider::after{content:" |";white-space:pre!important}
+    @media(max-width:760px){#dpmax-panel #dpmax-head{grid-template-columns:minmax(0,45fr) minmax(0,35fr) minmax(0,20fr)!important}}
+
     @media(max-width:760px){#dpmax-panel #dpmax-head{grid-template-columns:minmax(0,20fr) minmax(0,60fr) minmax(0,20fr)!important;gap:12px!important}#dpmax-panel #dpmax-header-column-1{grid-column:1!important}#dpmax-panel #dpmax-header-column-2{grid-column:2!important;grid-row:1!important}#dpmax-panel #dpmax-header-column-3{grid-column:3!important;grid-row:1!important}#dpmax-panel #dpmax-header-column-2 #dpmax-search-wrap{max-width:none!important}}
     #dpmax-panel #dpmax-search{width:100%!important;min-width:0!important;height:48px!important;padding:10px 0!important;border:0!important;background:transparent!important;font-size:18.75px!important;outline:0!important}
     #dpmax-panel #dpmax-tools{display:none!important}
@@ -1456,7 +1463,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
         <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
       </div>
-      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.49</span></div>
+      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.50</span></div>
     </nav>
     <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
     <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
