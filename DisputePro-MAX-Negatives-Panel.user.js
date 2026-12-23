@@ -1282,7 +1282,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       title.textContent='Raw API Response';copy.type='button';copy.textContent='Copy JSON';clear.type='button';clear.textContent='Clear Shared JSON';meta.id='meta';pre.id='json';
       actions.append(copy,clear);header.append(title,actions);main.append(header,meta,pre);doc.body.appendChild(main);
       copy.addEventListener('click',async()=>{try{await doc.defaultView.navigator.clipboard.writeText(pre.textContent);meta.textContent=meta.textContent+' · Copied';}catch(_){meta.textContent=meta.textContent+' · Clipboard access was blocked';}});
-      clear.addEventListener('click',async()=>{try{if(typeof GM_setValue==='function')await GM_setValue('sana_accurate_raw_report_v1',null);}catch(_){}pre.textContent='';meta.textContent='Shared raw JSON cleared.';});
+      clear.addEventListener('click',async()=>{try{if(typeof GM_setValue==='function'){await GM_setValue('sana_accurate_raw_report_v1',null);const source=IS_MFSN_HOST?'mfsn':IS_IDIQ_HOST?'idiq':IS_SMARTCREDIT_HOST?'smartcredit':IS_MYSCOREIQ_HOST?'myscoreiq':null;if(source)await GM_setValue('sana_accurate_raw_report_'+source+'_v1',null);}}catch(_){}pre.textContent='';meta.textContent='Shared raw JSON cleared.';});
       meta.textContent='Loading shared raw response…';pre.textContent='';
       getRawResponse().then(captured=>{
         if(!rawTab||rawTab.closed)return;
