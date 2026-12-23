@@ -1,0 +1,513 @@
+{
+  "schemaVersion": 1,
+  "description": "Canonical US collection agency and debt-buyer names with explicitly known credit-reporting abbreviations and name variants. Exact normalized alias matching only; do not infer from generic words.",
+  "agencies": [
+    {
+      "name": "LVNV Funding",
+      "aliases": [
+        "LVNVFUNDG",
+        "LVNV Funding LLC"
+      ]
+    },
+    {
+      "name": "Portfolio Recovery Associates",
+      "aliases": [
+        "PRA",
+        "Portfolio Recovery",
+        "Portfolio Recovery Assoc",
+        "Portfolio Recovery Associates LLC",
+        "PRA Group"
+      ]
+    },
+    {
+      "name": "Midland Credit Management",
+      "aliases": [
+        "MCM",
+        "Midland Credit",
+        "Midland Credit Mgmt"
+      ]
+    },
+    {
+      "name": "Encore Capital Group",
+      "aliases": [
+        "Encore Capital",
+        "ECG"
+      ]
+    },
+    {
+      "name": "Resurgent Capital Services",
+      "aliases": [
+        "Resurgent Capital",
+        "Resurgent"
+      ]
+    },
+    {
+      "name": "Cavalry SPV I",
+      "aliases": [
+        "Cavalry SPV",
+        "Cavalry Portfolio Services",
+        "Cavalry"
+      ]
+    },
+    {
+      "name": "Jefferson Capital Systems",
+      "aliases": [
+        "Jefferson Capital",
+        "JCS"
+      ]
+    },
+    {
+      "name": "Aargon Agency",
+      "aliases": [
+        "Aargon"
+      ]
+    },
+    {
+      "name": "Aldous and Associates",
+      "aliases": [
+        "Aldous & Associates"
+      ]
+    },
+    {
+      "name": "Allied Interstate",
+      "aliases": [
+        "Allied Interstate LLC"
+      ]
+    },
+    {
+      "name": "Alorica / Enhanced Recovery Company",
+      "aliases": [
+        "ERC",
+        "Enhanced Recovery Co",
+        "Enhanced Recovery"
+      ]
+    },
+    {
+      "name": "American Coradius International",
+      "aliases": [
+        "ACI",
+        "American Coradius"
+      ]
+    },
+    {
+      "name": "American Debt Recovery",
+      "aliases": [
+        "ADR"
+      ]
+    },
+    {
+      "name": "Asset Acceptance",
+      "aliases": [
+        "Asset Acceptance Capital"
+      ]
+    },
+    {
+      "name": "Atlantic Credit and Finance",
+      "aliases": [
+        "Atlantic Credit",
+        "ACF"
+      ]
+    },
+    {
+      "name": "Blitt and Gaines",
+      "aliases": [
+        "Blitt & Gaines"
+      ]
+    },
+    {
+      "name": "CBE Group",
+      "aliases": [
+        "CBE"
+      ]
+    },
+    {
+      "name": "Central Portfolio Control",
+      "aliases": [
+        "CPC"
+      ]
+    },
+    {
+      "name": "CMI Group",
+      "aliases": [
+        "CMI"
+      ]
+    },
+    {
+      "name": "ConServe",
+      "aliases": [
+        "ConServe of Rochester"
+      ]
+    },
+    {
+      "name": "Credit Collection Services",
+      "aliases": [
+        "CCS"
+      ]
+    },
+    {
+      "name": "Credit Corp Solutions",
+      "aliases": [
+        "Credit Corp"
+      ]
+    },
+    {
+      "name": "Credit Management LP",
+      "aliases": [
+        "CMLP"
+      ]
+    },
+    {
+      "name": "Credit Systems International",
+      "aliases": [
+        "CSI"
+      ]
+    },
+    {
+      "name": "Crown Asset Management",
+      "aliases": [
+        "Crown Asset"
+      ]
+    },
+    {
+      "name": "D&A Services",
+      "aliases": [
+        "DAS"
+      ]
+    },
+    {
+      "name": "Debt Recovery Solutions",
+      "aliases": [
+        "DRS"
+      ]
+    },
+    {
+      "name": "Delbert Services",
+      "aliases": [
+        "Delbert"
+      ]
+    },
+    {
+      "name": "Diverse Funding Associates",
+      "aliases": [
+        "DFA"
+      ]
+    },
+    {
+      "name": "Diversified Consultants",
+      "aliases": [
+        "Diversified Consultant"
+      ]
+    },
+    {
+      "name": "Eastern Account System",
+      "aliases": [
+        "EAS"
+      ]
+    },
+    {
+      "name": "FMA Alliance",
+      "aliases": [
+        "FMA"
+      ]
+    },
+    {
+      "name": "FMS Inc",
+      "aliases": [
+        "FMS"
+      ]
+    },
+    {
+      "name": "Frontline Asset Strategies",
+      "aliases": [
+        "Frontline Asset"
+      ]
+    },
+    {
+      "name": "Galaxy International Purchasing",
+      "aliases": [
+        "GIP"
+      ]
+    },
+    {
+      "name": "Gatestone and Co",
+      "aliases": [
+        "Gatestone"
+      ]
+    },
+    {
+      "name": "GC Services",
+      "aliases": [
+        "GCS"
+      ]
+    },
+    {
+      "name": "Global Credit and Collection",
+      "aliases": [
+        "GCC"
+      ]
+    },
+    {
+      "name": "Great Lakes Collection Bureau",
+      "aliases": [
+        "Great Lakes Collection"
+      ]
+    },
+    {
+      "name": "Hunter Warfield",
+      "aliases": [
+        "Hunter Warfield Inc"
+      ]
+    },
+    {
+      "name": "IC System",
+      "aliases": [
+        "IC Systems",
+        "ICS"
+      ]
+    },
+    {
+      "name": "I.C. System",
+      "aliases": [
+        "IC System"
+      ]
+    },
+    {
+      "name": "I.C. Systems",
+      "aliases": [
+        "IC Systems"
+      ]
+    },
+    {
+      "name": "JH Portfolio Debt Equities",
+      "aliases": [
+        "JH Portfolio"
+      ]
+    },
+    {
+      "name": "Kinum",
+      "aliases": [
+        "Kinum Inc"
+      ]
+    },
+    {
+      "name": "LCS Financial Services",
+      "aliases": [
+        "LCS"
+      ]
+    },
+    {
+      "name": "MRS Associates",
+      "aliases": [
+        "MRS"
+      ]
+    },
+    {
+      "name": "National Credit Systems",
+      "aliases": [
+        "NCS"
+      ]
+    },
+    {
+      "name": "National Enterprise Systems",
+      "aliases": [
+        "NES"
+      ]
+    },
+    {
+      "name": "Nationwide Credit Corporation",
+      "aliases": [
+        "Nationwide Credit"
+      ]
+    },
+    {
+      "name": "NCO Financial Systems",
+      "aliases": [
+        "NCO"
+      ]
+    },
+    {
+      "name": "Northstar Location Services",
+      "aliases": [
+        "Northstar"
+      ]
+    },
+    {
+      "name": "One Advantage",
+      "aliases": [
+        "One Advantage LLC"
+      ]
+    },
+    {
+      "name": "P&B Capital Group",
+      "aliases": [
+        "PB Capital"
+      ]
+    },
+    {
+      "name": "Paragon Contracting Services",
+      "aliases": [
+        "Paragon"
+      ]
+    },
+    {
+      "name": "Penn Credit Corporation",
+      "aliases": [
+        "Penn Credit"
+      ]
+    },
+    {
+      "name": "Phoenix Financial Services",
+      "aliases": [
+        "Phoenix Financial"
+      ]
+    },
+    {
+      "name": "RAB Performance Recoveries",
+      "aliases": [
+        "RAB"
+      ]
+    },
+    {
+      "name": "Radius Global Solutions",
+      "aliases": [
+        "Radius Global",
+        "Radius"
+      ]
+    },
+    {
+      "name": "Receivables Performance Management",
+      "aliases": [
+        "RPM"
+      ]
+    },
+    {
+      "name": "RGS Financial",
+      "aliases": [
+        "RGS"
+      ]
+    },
+    {
+      "name": "SCA Collections",
+      "aliases": [
+        "SCA"
+      ]
+    },
+    {
+      "name": "Sequium Asset Solutions",
+      "aliases": [
+        "Sequium"
+      ]
+    },
+    {
+      "name": "Sentry Credit",
+      "aliases": [
+        "Sentry"
+      ]
+    },
+    {
+      "name": "Southern Management Systems",
+      "aliases": [
+        "SMS"
+      ]
+    },
+    {
+      "name": "Southwest Credit Systems",
+      "aliases": [
+        "SWC",
+        "Southwest Credit"
+      ]
+    },
+    {
+      "name": "Stellar Recovery",
+      "aliases": [
+        "Stellar Recovery Inc"
+      ]
+    },
+    {
+      "name": "The Bureaus",
+      "aliases": [
+        "Bureaus"
+      ]
+    },
+    {
+      "name": "Transworld Systems",
+      "aliases": [
+        "TSI",
+        "Transworld"
+      ]
+    },
+    {
+      "name": "TrueAccord",
+      "aliases": [
+        "True Accord"
+      ]
+    },
+    {
+      "name": "United Collection Bureau",
+      "aliases": [
+        "UCB"
+      ]
+    },
+    {
+      "name": "Universal Fidelity",
+      "aliases": [
+        "UFS"
+      ]
+    },
+    {
+      "name": "US Asset Management",
+      "aliases": [
+        "USAM"
+      ]
+    },
+    {
+      "name": "Wakefield and Associates",
+      "aliases": [
+        "Wakefield & Associates",
+        "Wakefield"
+      ]
+    },
+    {
+      "name": "West Asset Management",
+      "aliases": [
+        "West Asset"
+      ]
+    },
+    {
+      "name": "Williams and Fudge",
+      "aliases": [
+        "Williams & Fudge"
+      ]
+    },
+    {
+      "name": "Wells Fargo Recovery",
+      "aliases": [
+        "Wells Fargo Recovery Services"
+      ]
+    },
+    {
+      "name": "American Express Recovery",
+      "aliases": [
+        "Amex Recovery"
+      ]
+    },
+    {
+      "name": "Bank of America Recovery",
+      "aliases": [
+        "BofA Recovery"
+      ]
+    },
+    {
+      "name": "Comenity Capital Bank Recovery",
+      "aliases": [
+        "Comenity Recovery"
+      ]
+    },
+    {
+      "name": "Discover Financial Services Recovery",
+      "aliases": [
+        "Discover Recovery"
+      ]
+    }
+  ]
+}
