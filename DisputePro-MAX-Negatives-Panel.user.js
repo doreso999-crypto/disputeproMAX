@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     2.0.21
+// @version     2.0.22
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -808,7 +808,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         window.__SANA_ACCURATE_RAW_RESPONSES__=window.__SANA_ACCURATE_RAW_RESPONSES__||{};
         const rawRecord={source,payload:rawPayload,capturedAt,expiresAt:capturedAt+(30*60*1000)};
         window.__SANA_ACCURATE_RAW_RESPONSES__[source]=rawRecord;
-        try{Promise.resolve(GM_setValue('sana_accurate_raw_report_v1',rawRecord)).catch(()=>{});}catch(_){}
+        try{Promise.resolve(GM_setValue('sana_accurate_raw_report_'+source+'_v1',rawRecord)).catch(()=>{});Promise.resolve(GM_setValue('sana_accurate_raw_report_v1',rawRecord)).catch(()=>{});}catch(_){}
       }
       const snapshot={source,data,capturedAt};
       window.__SANA_ACCURATE_LATEST_REPORTS__=window.__SANA_ACCURATE_LATEST_REPORTS__||{};
@@ -1177,7 +1177,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.21</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.22</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Settings">
         <div class="dpmax-settings-section"><strong>Display format</strong><span class="dpmax-settings-label">Choose how negative accounts are displayed.</span>
@@ -1247,10 +1247,14 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const rawContent=rawModal.querySelector('#dpmax-raw-content'),rawMeta=rawModal.querySelector('#dpmax-raw-meta');
   const providerLabels={mfsn:'MyFreeScoreNow',idiq:'IdentityIQ',smartcredit:'SmartCredit',myscoreiq:'MyScoreIQ'};
   async function getRawResponse(){
-    const key='sana_accurate_raw_report_v1';
+    const hostSource=IS_MFSN_HOST?'mfsn':IS_IDIQ_HOST?'idiq':IS_SMARTCREDIT_HOST?'smartcredit':IS_MYSCOREIQ_HOST?'myscoreiq':null;
+    const key=hostSource?'sana_accurate_raw_report_'+hostSource+'_v1':'sana_accurate_raw_report_v1';
     let captured=null;
     try{if(typeof GM_getValue==='function')captured=await GM_getValue(key,null);}catch(_){}
-    if(!captured){
+    if(!captured&&hostSource){
+      const cache=window.__SANA_ACCURATE_RAW_RESPONSES__||{};
+      captured=cache[hostSource]||null;
+    }else if(!captured){
       const cache=window.__SANA_ACCURATE_RAW_RESPONSES__||{};
       captured=Object.values(cache).sort((a,b)=>(b?.capturedAt||0)-(a?.capturedAt||0))[0]||null;
     }
