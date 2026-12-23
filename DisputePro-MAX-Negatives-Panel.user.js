@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         Sana Accurate — Credit Report Panel
+// @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version     2.0.23
+// @version     2.0.24
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1173,7 +1173,51 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel .dpmax-button-color-choice button i{display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;border:0!important;border-radius:50%!important;background:var(--swatch)!important;opacity:1!important;visibility:visible!important}
     #dpmax-panel .dpmax-button-color-choice button[aria-pressed="true"]{outline:2px solid #e5eaf0!important;outline-offset:2px!important;border-color:#e5eaf0!important}
     #dpmax-panel .dpmax-button-color-choice button:focus-visible{outline:2px solid var(--ui-focus)!important;outline-offset:3px!important}
-  `;
+  
+    /* Catapult final layout: full-height sidebar and report details in main header */
+    #dpmax-panel{position:fixed!important;inset:0!important;left:0!important;top:0!important;transform:none!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;grid-template-columns:250px minmax(0,1fr)!important;grid-template-rows:92px 88px auto auto minmax(0,1fr)!important;border:0!important;border-radius:0!important;box-shadow:0 12px 42px #0007!important;overflow:hidden!important}
+    #dpmax-panel #dpmax-tabs{grid-column:1!important;grid-row:1/6!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;min-height:0!important;height:100%!important;padding:24px 16px 16px!important;background:#12171d!important;border:0!important;border-right:1px solid #303b47!important}
+    #dpmax-panel .dpmax-sidebar-brand{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 10px 24px;color:#f1f5f9}
+    #dpmax-panel .dpmax-sidebar-brand img{width:38px;height:38px;object-fit:contain;border-radius:12px}
+    #dpmax-panel .dpmax-sidebar-brand .dpmax-brand-name{font-size:22px;font-weight:850;letter-spacing:-.025em}
+    #dpmax-panel .dpmax-sidebar-nav{display:flex;flex-direction:column;gap:9px}
+    #dpmax-panel .dpmax-sidebar-footer{margin-top:auto;padding:16px 10px 4px;border-top:1px solid #303b47}
+    #dpmax-panel .dpmax-sidebar-footer .dpmax-version{font-size:12px!important;color:#8291a0!important}
+    #dpmax-panel #dpmax-head{grid-column:2!important;grid-row:1!important;display:flex!important;align-items:center!important;justify-content:space-between!important;min-width:0!important;padding:18px 30px!important;background:#1b1f24!important;border:0!important;border-bottom:1px solid #303b47!important}
+    #dpmax-panel #dpmax-report-meta{font-size:16px!important;line-height:1.5!important;color:#d4dce5!important}
+    #dpmax-panel #dpmax-report-meta strong{font-size:17px!important;color:#f5f7fa!important}
+    #dpmax-panel #dpmax-tools{grid-column:2!important;grid-row:2!important;position:relative!important;display:flex!important;align-items:center!important;padding:14px 30px!important;gap:12px!important}
+    #dpmax-panel #dpmax-settings-button{display:inline-grid!important;place-items:center!important;flex:0 0 54px!important;width:54px!important;height:54px!important;min-height:54px!important;padding:0!important;border:1px solid #465363!important;border-radius:15px!important;background:#26313c!important;color:#edf3f9!important;font-size:26px!important;line-height:1!important;cursor:pointer!important}
+    #dpmax-panel #dpmax-settings-button:hover{background:#344352!important;border-color:#64778b!important}
+    #dpmax-panel #dpmax-settings-popover{top:76px!important;right:30px!important;z-index:50!important;border-radius:16px!important}
+    #dpmax-panel #dpmax-counts{grid-column:2!important;grid-row:3!important}
+    #dpmax-panel #dpmax-summary{grid-column:2!important;grid-row:4!important}
+    #dpmax-panel #dpmax-list{grid-column:2!important;grid-row:5!important;min-height:0!important}
+    #dpmax-panel .dpmax-tab{min-height:58px!important;padding:15px 16px!important;border-radius:15px!important;font-size:15px!important}
+    #dpmax-panel .dpmax-card,#dpmax-panel .dpmax-count-card,#dpmax-panel .dpmax-empty,#dpmax-panel #dpmax-search,#dpmax-panel #dpmax-copy-table,#dpmax-panel #dpmax-api-table{border-radius:16px!important}
+    #dpmax-panel .dpmax-bureau-row,#dpmax-panel .dpmax-inquiry-tools{border-radius:13px!important}
+    #dpmax-panel #dpmax-close{width:46px!important;height:46px!important;border-radius:15px!important;font-size:36px!important}
+    @media(max-width:760px){
+      #dpmax-panel{grid-template-columns:170px minmax(0,1fr)!important;grid-template-rows:88px auto auto auto minmax(0,1fr)!important}
+      #dpmax-panel #dpmax-tabs{padding:18px 9px 12px!important}
+      #dpmax-panel .dpmax-sidebar-brand{gap:8px;padding:0 5px 18px}
+      #dpmax-panel .dpmax-sidebar-brand img{width:30px;height:30px}
+      #dpmax-panel .dpmax-sidebar-brand .dpmax-brand-name{font-size:17px}
+      #dpmax-panel .dpmax-tab{font-size:12px!important;padding:12px 9px!important}
+      #dpmax-panel #dpmax-head{padding:14px 16px!important}
+      #dpmax-panel #dpmax-report-meta{font-size:12px!important}
+      #dpmax-panel #dpmax-report-meta strong{font-size:13px!important}
+      #dpmax-panel #dpmax-tools{padding:10px 14px!important;gap:7px!important;flex-wrap:wrap!important}
+      #dpmax-panel #dpmax-settings-button{width:44px!important;height:44px!important;min-height:44px!important;flex-basis:44px!important}
+    }
+    @media(max-width:520px){
+      #dpmax-panel{grid-template-columns:116px minmax(0,1fr)!important}
+      #dpmax-panel .dpmax-sidebar-brand{flex-direction:column;align-items:flex-start}
+      #dpmax-panel .dpmax-sidebar-brand .dpmax-brand-name{font-size:15px}
+      #dpmax-panel .dpmax-tab{font-size:10px!important;padding:10px 6px!important;min-height:48px!important}
+      #dpmax-panel #dpmax-report-meta{font-size:10px!important}
+    }
+`;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
   const backdrop=document.createElement('div');backdrop.id='dpmax-backdrop';
   const DP_CAT_HAPPY='https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/cat-happy%20(1).png.crdownload';
@@ -1183,8 +1227,10 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.23</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
-      <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+      <div class="dpmax-header-left"><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
+    </header>
+    <div id="dpmax-tools"><input id="dpmax-search" type="search" placeholder="Search" aria-label="Search"><button id="dpmax-copy-table" type="button">Copy</button><button id="dpmax-api-table" type="button">Full Table View</button><button id="dpmax-settings-button" type="button" aria-label="Settings" aria-expanded="false" title="Settings">⚙</button>
       <div id="dpmax-settings-popover" role="group" aria-label="Settings">
         <div class="dpmax-settings-section"><strong>Display format</strong><span class="dpmax-settings-label">Choose how negative accounts are displayed.</span>
           <div class="dpmax-display-mode-choice">
@@ -1202,8 +1248,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
           </div>
         </div>
       </div>
-    </header>
-    <div id="dpmax-tools"><input id="dpmax-search" type="search" placeholder="Search" aria-label="Search"><button id="dpmax-copy-table" type="button">Copy</button><button id="dpmax-api-table" type="button">Full Table View</button></div>
+    </div>
     <div id="dpmax-counts">
       <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-negative-count">—</span><span class="dpmax-count-label">Negative Accounts</span></div>
       <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-negative-item-count">—</span><span class="dpmax-count-label">Negative Items</span></div>
@@ -1212,11 +1257,15 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-bankruptcy-count">—</span><span class="dpmax-count-label">Bankruptcy</span></div>
     </div>
     <nav id="dpmax-tabs" role="tablist" aria-label="Data categories">
-      <button class="dpmax-tab dp-active" data-tab="negatives" role="tab" aria-selected="true">Negative Accounts</button>
-      <button class="dpmax-tab" data-tab="open-accounts" role="tab" aria-selected="false">Open Accounts</button>
-      <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
-      <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
-          </nav>
+      <div class="dpmax-sidebar-brand"><img src="${DP_CAT_HAPPY}" alt="" draggable="false"><span class="dpmax-brand-name">Catapult</span></div>
+      <div class="dpmax-sidebar-nav">
+        <button class="dpmax-tab dp-active" data-tab="negatives" role="tab" aria-selected="true">Negative Accounts</button>
+        <button class="dpmax-tab" data-tab="open-accounts" role="tab" aria-selected="false">Open Accounts</button>
+        <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
+        <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
+      </div>
+      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.24</span></div>
+    </nav>
     <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
     <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
     
