@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.68
+// @version      2.0.69
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1481,6 +1481,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel #dpmax-header-column-2 #dpmax-search-wrap>span{padding-left:14px!important;padding-right:6px!important}
     #dpmax-panel #dpmax-counts{margin-bottom:28px!important}
 
+    /* v2.0.69: keep the list wrapper visually unstyled. */
+    #dpmax-panel #dpmax-list-container{border:0!important;background:transparent!important;padding:0!important;margin:0!important;box-shadow:none!important}
+
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
   const backdrop=document.createElement('div');backdrop.id='dpmax-backdrop';
@@ -1529,7 +1532,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
         <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
       </div>
-      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.55</span></div>
+      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.69</span></div>
     </nav>
     <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
     <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
@@ -1559,7 +1562,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   contentContainer.append(panel.querySelector('#dpmax-head'),counts,mainCard);
   panel.insertBefore(contentContainer,panel.querySelector('#dpmax-tabs').nextSibling);
   /* Keep the close control in the panel header at its upper-right corner. */
-  panel.querySelector('.dpmax-sidebar-footer').prepend(panel.querySelector('#dpmax-settings-button'));
+  const sidebarFooter=panel.querySelector('.dpmax-sidebar-footer');
+   sidebarFooter.prepend(panel.querySelector('#dpmax-settings-popover'));
+   sidebarFooter.prepend(panel.querySelector('#dpmax-settings-button'));
   const modal=document.createElement('section');modal.id='dpmax-api-modal';
   modal.innerHTML='<button id="dpmax-api-close" type="button" aria-label="Close preview">×</button><img src="https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/Screenshot%202026-12-22%20231707.png" alt="Full table view preview">';
   const rawModal=document.createElement('section');rawModal.id='dpmax-raw-modal';
