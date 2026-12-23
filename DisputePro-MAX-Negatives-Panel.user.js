@@ -623,9 +623,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
           if (!bureau) return null;
           const type = text(record?.Type);
           const recordClass = text(record?.Classification);
-          if (!/BANKRUPT|CHAPTER\\s*\\d/i.test(type + ' ' + recordClass)) return null;
+          if (!/BANKRUPT|CHAPTER\s*\d/i.test(type + ' ' + recordClass)) return null;
           const status = text(record?.Status);
-          const chapter = (type.match(/CHAPTER\\s*(\\d+[A-Z]?)/i) || [])[1] || '';
+          const chapter = (type.match(/CHAPTER\s*(\d+[A-Z]?)/i) || [])[1] || '';
           const chapterLabel = chapter ? 'Chapter ' + chapter + ' Bankruptcy' : (type || 'Bankruptcy');
           const court = text(record?.['@courtName']) || 'Bankruptcy';
           const account = {
@@ -1346,7 +1346,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     return BUREAUS.flatMap(bureau=>{
       const comments=(Array.isArray(account.comments?.[bureau])?account.comments[bureau]:[])
         .map(item=>String(item.description||item.code||'')).filter(Boolean);
-      const historical=comments.filter(value=>/LAST REPORTED DELINQUENCIES|WAS\\s+\\d+\\s+DAYS? PAST DUE|ACCOUNT DELINQUENT\\s+\\d+\\s+DAYS? PAST DUE/i.test(value));
+      const historical=comments.filter(value=>/LAST REPORTED DELINQUENCIES|WAS\s+\d+\s+DAYS? PAST DUE|ACCOUNT DELINQUENT\s+\d+\s+DAYS? PAST DUE/i.test(value));
       return historical.length?[{bureau,details:[...new Set(historical)].join(' · ')}]:[];
     });
   }
@@ -1567,8 +1567,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const {account,bureau,classification}=row;
     const number=account.accountNumber?.[bureau]||'—';
     const filed=date(account.dateOpened?.[bureau]);
-    const chapter=(classification.match(/Chapter\\s*(\\d+[A-Z]?)/i)||[])[1]||'';
-    const statusMatch=classification.match(/\\(([^)]+)\\)/);
+    const chapter=(classification.match(/Chapter\s*(\d+[A-Z]?)/i)||[])[1]||'';
+    const statusMatch=classification.match(/\(([^)]+)\)/);
     const rawStatus=String(account.accountStatus?.[bureau]||'');
     const status=statusMatch?.[1]||((rawStatus.match(/DISCHARGED|DISMISSED|VACATED|WITHDRAWN|PENDING|REOPENED|OPEN|CLOSED/i)||[])[0]||rawStatus||'Status not provided');
     const title='Bankruptcy'+(chapter?' · Chapter '+chapter:'');
