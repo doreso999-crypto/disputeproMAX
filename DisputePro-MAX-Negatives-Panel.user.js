@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.85
+// @version      2.0.86
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1775,6 +1775,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     if(isPublicRecord)return 'Public Record';
     if(/BANKRUPTCY|BANKRUPT|CHAPTER\s*\d/.test(source))return 'Included in Bankruptcy';
     if(/REPOSSESSION|REPOSSESSED|VOLUNTARY REPO|INVOLUNTARY REPO/.test(source))return 'Repossession';
+    // A recognized collection agency name takes precedence over charge-off wording.
+    if(isKnownCollectionAgency(name))return 'Collection';
     const combinedChargeOffCollection=/COLLECTION\s+CHARGEOFF|CHARGEOFF\s+COLLECTION|COLLECTION\s+CHARGE\s+OFF|CHARGE\s+OFF\s+COLLECTION/.test(source);
     const chargeOffEvidence=/CHARGE.?OFF|CHARGED OFF|CHARGEOFF|UNPAID BALANCE REPORTED AS A LOSS BY CREDIT GRANTOR|REPORTED AS A LOSS BY CREDIT GRANTOR/.test(source);
     const collectionEvidence=/COLLECTION|PLACED FOR COLLECTION/.test(source);
