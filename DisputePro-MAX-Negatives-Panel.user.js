@@ -1279,7 +1279,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel #dpmax-header-column-2{grid-column:2!important;display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important}
     #dpmax-panel #dpmax-header-column-3{grid-column:3!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;min-width:0!important}
     #dpmax-panel #dpmax-header-column-2 #dpmax-search-wrap{width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
-    /* v2.0.51: keep provider and report date on one line; give column 1 more room from column 2. */
+    /* v2.0.52: keep provider and report date on one line; give column 1 more room from column 2. */
     #dpmax-panel #dpmax-head{grid-template-columns:minmax(0,45fr) minmax(0,35fr) minmax(0,20fr)!important}
     #dpmax-panel #dpmax-report-meta{min-width:0!important}
     #dpmax-panel #dpmax-report-meta .dpmax-meta-provider,#dpmax-panel #dpmax-report-meta .dpmax-meta-date{white-space:nowrap!important;flex:0 0 auto!important}
@@ -1386,7 +1386,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel #dpmax-main-card{grid-column:2!important;grid-row:3!important;min-height:0!important}
     /* Increase general interface typography by 25%; leave account/inquiry record cards untouched. */
     #dpmax-panel #dpmax-report-meta{font-size:18.75px!important}
-    #dpmax-panel #dpmax-report-meta strong{font-size:28.125px!important}
+    #dpmax-panel #dpmax-report-meta strong{font-size:18.75px!important;min-width:0!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;flex:0 1 100%!important}
     #dpmax-panel #dpmax-report-meta .dpmax-meta-provider{font-size:18.75px!important}
     #dpmax-panel #dpmax-report-meta .dpmax-meta-date{font-size:17.2px!important}
     #dpmax-panel #dpmax-search{font-size:23.4px!important}
@@ -1463,7 +1463,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
         <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
       </div>
-      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.51</span></div>
+      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.52</span></div>
     </nav>
     <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
     <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
