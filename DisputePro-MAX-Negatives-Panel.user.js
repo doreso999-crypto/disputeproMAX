@@ -45,7 +45,7 @@
       const url = args[0]?.url || args[0] || '';
       return originalFetch.apply(this, args).then(response => {
         if (isReportUrl(url) && response.ok) {
-          try { response.clone().json().then(parsed => { const data = parsed?.data || parsed; if (valid(data)) onReport(withConsumerName(data), payload); }).catch(() => {}); } catch (_) {}
+          try { response.clone().json().then(parsed => { const data = parsed?.data || parsed; if (valid(data)) onReport(withConsumerName(data), parsed); }).catch(() => {}); } catch (_) {}
         }
         return response;
       });
