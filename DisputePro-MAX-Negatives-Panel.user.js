@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.62
+// @version      2.0.63
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1456,6 +1456,10 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     /* v2.0.62: increase inner search-bar padding to 20px. */
     #dpmax-panel #dpmax-header-column-2 #dpmax-search-wrap{padding:20px!important;box-sizing:border-box!important}
     #dpmax-panel #dpmax-header-column-2 #dpmax-search{padding:0!important}
+
+    /* v2.0.63: remove padding from header columns 1 and 2; keep search-field inner padding. */
+    #dpmax-panel #dpmax-header-column-1,
+    #dpmax-panel #dpmax-header-column-2{padding:0!important}
 
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
