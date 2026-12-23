@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.33
+// @version      2.0.34
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1264,7 +1264,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       #dpmax-close{top:calc(15vh - 18px)!important;right:calc(15vw - 18px)!important;width:38px!important;height:38px!important;min-height:38px!important;font-size:26px!important}
     }
     
-    /* Catapult requested layout update v2.0.33 */
+    /* Catapult requested layout update v2.0.34 */
     #dpmax-panel{grid-template-rows:auto minmax(0,1fr)!important}
     #dpmax-panel #dpmax-head{grid-column:2!important;grid-row:1!important;display:flex!important;align-items:center!important;gap:18px!important;padding:18px 28px!important;border:0!important;background:transparent!important}
     #dpmax-panel .dpmax-header-left{display:flex!important;align-items:center!important;gap:22px!important;flex:1!important;min-width:0!important}
@@ -1292,6 +1292,38 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel #dpmax-list{flex:1!important;min-height:0!important;padding:12px 18px 20px!important;overflow:auto!important}
     @media(max-width:1050px){#dpmax-panel #dpmax-counts{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
     @media(max-width:760px){#dpmax-panel #dpmax-head{flex-wrap:wrap!important;padding:12px!important}#dpmax-panel .dpmax-header-left{flex-wrap:wrap!important;gap:10px!important}#dpmax-panel #dpmax-main-card{margin:0 10px 12px!important}#dpmax-panel #dpmax-counts{grid-template-columns:repeat(2,minmax(0,1fr))!important;padding:10px!important}#dpmax-panel .dpmax-count-card{padding:9px!important}#dpmax-panel .dpmax-count-value{font-size:30px!important}#dpmax-panel .dpmax-count-label{font-size:11px!important}}
+
+    /* Catapult layout refinement v2.0.34 */
+    #dpmax-panel{width:min(96vw,1600px)!important;height:82vh!important;max-width:calc(100vw - 20px)!important;max-height:calc(100vh - 20px)!important;grid-template-rows:auto auto minmax(0,1fr)!important}
+    #dpmax-panel #dpmax-head{grid-column:2!important;grid-row:1!important}
+    #dpmax-panel #dpmax-tabs{grid-column:1!important;grid-row:1/4!important}
+    #dpmax-panel #dpmax-counts{grid-column:2!important;grid-row:2!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;flex-wrap:nowrap!important;gap:10px!important;padding:8px 26px 16px!important;overflow:visible!important}
+    #dpmax-panel .dpmax-count-card{min-width:0!important;width:auto!important;padding:10px 12px!important;gap:9px!important}
+    #dpmax-panel .dpmax-count-value{font-size:36px!important}
+    #dpmax-panel .dpmax-count-label{font-size:13px!important;max-width:92px!important}
+    #dpmax-panel #dpmax-main-card{grid-column:2!important;grid-row:3!important;min-height:0!important}
+    /* Increase general interface typography by 25%; leave account/inquiry record cards untouched. */
+    #dpmax-panel #dpmax-report-meta{font-size:18.75px!important}
+    #dpmax-panel #dpmax-report-meta strong{font-size:28.125px!important}
+    #dpmax-panel #dpmax-report-meta .dpmax-meta-provider{font-size:18.75px!important}
+    #dpmax-panel #dpmax-report-meta .dpmax-meta-date{font-size:17.2px!important}
+    #dpmax-panel #dpmax-search{font-size:23.4px!important}
+    #dpmax-panel #dpmax-main-actions button{font-size:17.5px!important}
+    #dpmax-panel .dpmax-tab{font-size:18.75px!important;min-height:72px!important;padding:18px 20px!important}
+    #dpmax-panel #dpmax-summary{font-size:20.6px!important}
+    #dpmax-panel .dpmax-section-heading{font-size:18.75px!important}
+    #dpmax-panel .dpmax-empty{font-size:22.5px!important}
+    #dpmax-panel .dpmax-inquiry-tools label,#dpmax-panel .dpmax-sort-label,#dpmax-panel .dpmax-date-hint{font-size:18.75px!important}
+    #dpmax-panel .dpmax-date-input,#dpmax-panel #dpmax-inquiry-sort,#dpmax-panel .dpmax-calendar-button{font-size:20.6px!important}
+    #dpmax-panel #dpmax-settings-button span{font-size:16.25px!important}
+    #dpmax-panel #dpmax-settings-popover{font-size:125%!important}
+    @media(max-width:900px){
+      #dpmax-panel{width:98vw!important;height:88vh!important}
+      #dpmax-panel #dpmax-counts{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:5px!important;padding:6px 8px 12px!important}
+      #dpmax-panel .dpmax-count-card{padding:7px 5px!important;gap:5px!important}
+      #dpmax-panel .dpmax-count-value{font-size:27px!important}
+      #dpmax-panel .dpmax-count-label{font-size:10px!important;max-width:65px!important}
+    }
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
   const backdrop=document.createElement('div');backdrop.id='dpmax-backdrop';
@@ -1338,7 +1370,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
         <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
       </div>
-      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.33</span></div>
+      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.34</span></div>
     </nav>
     <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
     <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
@@ -1353,8 +1385,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const actionBar=document.createElement('div');actionBar.id='dpmax-main-actions';
   actionBar.append(panel.querySelector('#dpmax-copy-table'),panel.querySelector('#dpmax-api-table'));
   const counts=panel.querySelector('#dpmax-counts'),summaryNode=panel.querySelector('#dpmax-summary'),listNode=panel.querySelector('#dpmax-list');
-  mainCard.append(actionBar,counts,summaryNode,listNode);
-  panel.insertBefore(mainCard,panel.querySelector('#dpmax-tabs').nextSibling);
+  mainCard.append(actionBar,summaryNode,listNode);
+  panel.insertBefore(counts,panel.querySelector('#dpmax-tabs').nextSibling);
+  panel.insertBefore(mainCard,counts.nextSibling);
   document.body.appendChild(closeButton);
   panel.querySelector('.dpmax-sidebar-footer').prepend(panel.querySelector('#dpmax-settings-button'));
   const modal=document.createElement('section');modal.id='dpmax-api-modal';
