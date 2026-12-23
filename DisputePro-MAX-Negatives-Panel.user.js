@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.83
+// @version      2.0.84
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -13,7 +13,7 @@
 // @match        https://myscoreiq.com/*
 // @run-at       document-start
 // @inject-into  page
-// @grant        GM_getValue
+// @resource     collectionAgencyDB https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/data/collection-agencies.json\n// @grant        GM_getResourceText\n// @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_addValueChangeListener
 // @grant        unsafeWindow
@@ -1728,9 +1728,31 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     visit(history);
     return values.join(' ').toUpperCase().replace(/[_-]+/g,' ');
   }
+  let collectionAgencyAliasIndex=null;
+  function getCollectionAgencyAliasIndex(){
+    if(collectionAgencyAliasIndex)return collectionAgencyAliasIndex;
+    const index=new Map();
+    try{
+      const raw=typeof GM_getResourceText==='function'?GM_getResourceText('collectionAgencyDB'):'';
+      const database=raw?JSON.parse(raw):null;
+      for(const agency of database?.agencies||[]){
+        const canonical=String(agency.name||'').trim();
+        if(!canonical)continue;
+        for(const alias of [canonical,...(Array.isArray(agency.aliases)?agency.aliases:[])]){
+          const key=String(alias||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+          if(key&&!index.has(key))index.set(key,canonical);
+        }
+      }
+    }catch(error){
+      console.warn('[DisputeProMAX] Collection agency alias database could not be loaded:',error);
+    }
+    collectionAgencyAliasIndex=index;
+    return index;
+  }
   function isKnownCollectionAgency(name){
-    const value=String(name||'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
-    return /\b(ALLIED INTERSTATE|ARROW FINANCIAL|ASSET ACCEPTANCE|ATLAS CREDIT|BAYVIEW|CAVALRY SPV|CENTRAL PORTFOLIO CONTROL|CREDIT CORP SOLUTIONS|CREDIT COLLECTION SERVICES|CROWN ASSET MANAGEMENT|DIVERSIFIED CONSULTANTS|ENCORE CAPITAL|FAMILY CREDIT MANAGEMENT|FIRSTSOURCE ADVANTAGE|FREEDOM DEBT RELIEF|FRONTLINE ASSET|GATEWAY|GC SERVICES|GREAT LAKES COLLECTION|IC SYSTEM|JEFFERSON CAPITAL|LVNV FUNDING|MIDLAND CREDIT MANAGEMENT|MCM|NATIONAL CREDIT SYSTEMS|NATIONWIDE CREDIT|PORTFOLIO RECOVERY|PRA GROUP|RECEIVABLES PERFORMANCE MANAGEMENT|RESURGENT CAPITAL|RADIUS GLOBAL SOLUTIONS|SENTRY CREDIT|SOUTHWEST CREDIT SYSTEMS|TRANSWORLD SYSTEMS|TRIDENT ASSET|UNIVERSAL CREDIT SERVICES|WEST ASSET MANAGEMENT|WELLS FARGO RECOVERY)\b/.test(value)||/\b(COLLECTIONS?|RECOVERY|DEBT BUYERS?)\b/.test(value);
+    const key=String(name||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+    if(!key)return false;
+    return getCollectionAgencyAliasIndex().has(key);
   }
   function hasOriginalCreditorOrSaleTrail(source){
     return /\bORIGINAL CREDITOR\b|\bSOLD TO\b|\bSOLD BY\b|\bSOLD OR TRANSFERRED\b|\bACCOUNT SOLD\b|\bPURCHASED FROM\b|\bPURCHASED BY\b|\bTRANSFERRED TO\b|\bTRANSFER OF OWNERSHIP\b|\bASSIGNED TO\b|\bACCOUNT ASSIGNED\b|\bPLACED WITH\b|\bNOW OWNED BY\b|\bCURRENT CREDITOR\b/.test(source);
