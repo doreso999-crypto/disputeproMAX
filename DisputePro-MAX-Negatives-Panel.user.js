@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     2.0.19
+// @version     2.0.20
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -806,7 +806,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       const capturedAt=Date.now();
       if(rawPayload!==undefined){
         window.__SANA_ACCURATE_RAW_RESPONSES__=window.__SANA_ACCURATE_RAW_RESPONSES__||{};
-        window.__SANA_ACCURATE_RAW_RESPONSES__[source]={source,payload:rawPayload,capturedAt};
+        const rawRecord={source,payload:rawPayload,capturedAt,expiresAt:capturedAt+(30*60*1000)};
+        window.__SANA_ACCURATE_RAW_RESPONSES__[source]=rawRecord;
+        try{Promise.resolve(GM_setValue('sana_accurate_raw_report_v1',rawRecord)).catch(()=>{});}catch(_){}
       }
       const snapshot={source,data,capturedAt};
       window.__SANA_ACCURATE_LATEST_REPORTS__=window.__SANA_ACCURATE_LATEST_REPORTS__||{};
@@ -1175,7 +1177,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.19</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.20</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Settings">
         <div class="dpmax-settings-section"><strong>Display format</strong><span class="dpmax-settings-label">Choose how negative accounts are displayed.</span>
@@ -1183,7 +1185,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
             <button type="button" data-display-mode="simple" aria-pressed="false">Simple mode</button>
             <button type="button" data-display-mode="detailed" aria-pressed="true">Detailed mode</button>
           </div>
-          <strong>Raw API response</strong><span class="dpmax-settings-label">View the latest captured provider response. Available after the report loads in this page session.</span><button id="dpmax-view-raw-json" type="button">View Raw JSON</button>
+          <strong>Raw API response</strong><span class="dpmax-settings-label">View the latest provider response captured in any DisputeProMAX tab. Raw data expires after 30 minutes.</span><button id="dpmax-view-raw-json" type="button">View Raw JSON</button>
           <strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
           <div class="dpmax-button-color-choice">
             <button data-button-color-choice="blue" aria-label="Blue" aria-pressed="true"><i></i></button><button data-button-color-choice="gray" aria-label="Gray"><i></i></button>
@@ -1216,7 +1218,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const modal=document.createElement('section');modal.id='dpmax-api-modal';
   modal.innerHTML='<button id="dpmax-api-close" type="button" aria-label="Close preview">×</button><img src="https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/Screenshot%202026-12-22%20231707.png" alt="Full table view preview">';
   const rawModal=document.createElement('section');rawModal.id='dpmax-raw-modal';
-  rawModal.innerHTML='<header><strong id="dpmax-raw-title">Raw API response</strong><div><button id="dpmax-raw-copy" type="button">Copy JSON</button><button id="dpmax-raw-close" type="button" aria-label="Close raw JSON">×</button></div></header><div id="dpmax-raw-meta">No raw response captured yet.</div><pre id="dpmax-raw-content">Open and load a credit report, then select View Raw JSON.</pre>';
+  rawModal.innerHTML='<header><strong id="dpmax-raw-title">Raw API response</strong><div><button id="dpmax-raw-copy" type="button">Copy JSON</button><button id="dpmax-raw-clear" type="button">Clear Raw JSON</button><button id="dpmax-raw-close" type="button" aria-label="Close raw JSON">×</button></div></header><div id="dpmax-raw-meta">No raw response captured yet.</div><pre id="dpmax-raw-content">Load a credit report in any DisputeProMAX tab, then select View Raw JSON.</pre>';
   document.body.append(backdrop,panel,launcher,modal,rawModal);
 
   const list=panel.querySelector('#dpmax-list');
@@ -1244,24 +1246,36 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   panel.querySelector('#dpmax-api-table').addEventListener('click',()=>{modal.classList.add('dp-visible');backdrop.classList.add('dp-modal-dim');});
   const rawContent=rawModal.querySelector('#dpmax-raw-content'),rawMeta=rawModal.querySelector('#dpmax-raw-meta');
   const providerLabels={mfsn:'MyFreeScoreNow',idiq:'IdentityIQ',smartcredit:'SmartCredit',myscoreiq:'MyScoreIQ'};
-  function getRawResponse(){
-    const source=IS_IDIQ_HOST?'idiq':IS_SMARTCREDIT_HOST?'smartcredit':IS_MYSCOREIQ_HOST?'myscoreiq':'mfsn';
-    return window.__SANA_ACCURATE_RAW_RESPONSES__?.[source]||null;
+  async function getRawResponse(){
+    const key='sana_accurate_raw_report_v1';
+    let captured=null;
+    try{if(typeof GM_getValue==='function')captured=await GM_getValue(key,null);}catch(_){}
+    if(!captured){
+      const cache=window.__SANA_ACCURATE_RAW_RESPONSES__||{};
+      captured=Object.values(cache).sort((a,b)=>(b?.capturedAt||0)-(a?.capturedAt||0))[0]||null;
+    }
+    if(captured&&(!captured.expiresAt||Date.now()>=captured.expiresAt)){
+      try{if(typeof GM_setValue==='function')await GM_setValue(key,null);}catch(_){}
+      return null;
+    }
+    return captured;
   }
-  function showRawResponse(){
-    const captured=getRawResponse();
-    if(!captured){rawMeta.textContent='No raw response captured in this page session. Reload the credit report and wait for it to finish loading.';rawContent.textContent='';}
+  async function showRawResponse(){
+    rawMeta.textContent='Checking shared raw response…';rawContent.textContent='';
+    rawModal.classList.add('dp-visible');backdrop.classList.add('dp-modal-dim');
+    const captured=await getRawResponse();
+    if(!captured){rawMeta.textContent='No unexpired raw response found. Load a credit report in any DisputeProMAX tab. Captured data expires after 30 minutes.';rawContent.textContent='';}
     else{
       let value=captured.payload;
       if(typeof value==='string'){try{value=JSON.parse(value);}catch(_){}}
       let formatted='';try{formatted=JSON.stringify(value,null,2);}catch(_){formatted=String(value);}
-      rawMeta.textContent=(providerLabels[captured.source]||captured.source)+' · Captured '+new Date(captured.capturedAt).toLocaleString()+' · Raw provider response (not normalized)';
+      rawMeta.textContent=(providerLabels[captured.source]||captured.source)+' · Captured '+new Date(captured.capturedAt).toLocaleString()+' · Expires '+new Date(captured.expiresAt).toLocaleTimeString()+' · Shared across tabs';
       rawContent.textContent=formatted??String(value);
     }
-    rawModal.classList.add('dp-visible');backdrop.classList.add('dp-modal-dim');
   }
   panel.querySelector('#dpmax-view-raw-json').addEventListener('click',showRawResponse);
   rawModal.querySelector('#dpmax-raw-close').addEventListener('click',()=>{rawModal.classList.remove('dp-visible');backdrop.classList.remove('dp-modal-dim');});
+  rawModal.querySelector('#dpmax-raw-clear').addEventListener('click',async()=>{try{if(typeof GM_setValue==='function')await GM_setValue('sana_accurate_raw_report_v1',null);}catch(_){}window.__SANA_ACCURATE_RAW_RESPONSES__={};rawContent.textContent='';rawMeta.textContent='Shared raw JSON cleared.';});
   rawModal.querySelector('#dpmax-raw-copy').addEventListener('click',async()=>{
     try{await navigator.clipboard.writeText(rawContent.textContent);rawMeta.textContent=rawMeta.textContent+' · Copied';}
     catch(_){rawMeta.textContent=rawMeta.textContent+' · Clipboard access was blocked';}
