@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.36
+// @version      2.0.37
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1310,6 +1310,23 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
 
 
 
+
+    /* Catapult brand alignment and card spacing v2.0.37 */
+    #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:12px!important;width:100%!important;text-align:center!important}
+    #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand img{display:block!important;flex:0 0 54px!important;width:54px!important;height:54px!important;margin:0!important}
+    #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand .dpmax-brand-name{display:block!important;flex:0 1 auto!important;width:auto!important;margin:0!important;text-align:left!important;white-space:nowrap!important}
+    #dpmax-panel #dpmax-main-card{width:auto!important;max-width:none!important;box-sizing:border-box!important;margin:28px!important;padding:28px!important}
+    #dpmax-panel #dpmax-main-card #dpmax-main-actions{margin:0 -28px!important;padding:0 28px 14px!important;border-bottom:1px solid #465363!important}
+    @media(max-width:760px){
+      #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand{flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:7px!important;padding:8px 0 22px!important}
+      #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand img{flex:0 0 38px!important;width:38px!important;height:38px!important}
+      #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand .dpmax-brand-name{font-size:19px!important;text-align:left!important}
+      #dpmax-panel #dpmax-main-card{margin:28px!important;padding:28px!important}
+    }
+    @media(max-width:520px){
+      #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand{flex-direction:row!important;align-items:center!important}
+    }
+
     /* Catapult controls and live-view spacing v2.0.36 */
     #dpmax-panel #dpmax-head{grid-column:2!important;grid-row:1!important;position:relative!important}
     #dpmax-panel #dpmax-head>div:last-of-type{margin-left:auto!important;display:flex!important;align-items:center!important;justify-content:flex-end!important}
@@ -1400,7 +1417,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
         <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
       </div>
-      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.34</span></div>
+      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.37</span></div>
     </nav>
     <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
     <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
