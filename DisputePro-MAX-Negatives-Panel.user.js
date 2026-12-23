@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.88
+// @version      2.0.89
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -2298,7 +2298,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     render();
     const source=snapshot.source==='idiq'?'IdentityIQ':snapshot.source==='smartcredit'?'SmartCredit':snapshot.source==='myscoreiq'?'MyScoreIQ':'MyFreeScoreNow';
     const meta=panel.querySelector('#dpmax-report-meta');
-    meta.innerHTML='<strong>'+esc(reportConsumerName(data))+'</strong><span class="dpmax-meta-provider">'+esc(source)+'</span><span class="dpmax-meta-date">Report date: '+esc(reportDisplayDate(reportDateValue(data)))+'</span>';
+    meta.innerHTML='<strong>'+esc(reportConsumerName(data))+'</strong><span class="dpmax-meta-provider">'+esc(source)+' | Report date: '+esc(reportDisplayDate(reportDateValue(data)))+'</span>';
     summary.textContent=source+' report loaded · '+(snapshot.capturedAt?new Date(snapshot.capturedAt).toLocaleString():'Current report');
     return true;
   }
