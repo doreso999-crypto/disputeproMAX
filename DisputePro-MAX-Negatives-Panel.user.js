@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.47
+// @version      2.0.48
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1273,13 +1273,13 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel #dpmax-report-meta .dpmax-meta-provider{font-size:15px!important}
     #dpmax-panel #dpmax-report-meta .dpmax-meta-date{font-size:13.75px!important}
     #dpmax-panel #dpmax-search-wrap{display:flex!important;align-items:center!important;gap:9px!important;flex:1 1 280px!important;max-width:460px!important;min-width:150px!important;padding:0 14px!important;border:1px solid #3b4856!important;border-radius:11px!important;background:#101720!important;color:#aebbc8!important;font-size:23px!important}
-    /* v2.0.47: column 1 fixed at 905 × 46.84 px; columns 2 and 3 use remaining space. */
-    #dpmax-panel #dpmax-head{display:grid!important;grid-template-columns:905px minmax(0,1fr) auto!important;align-items:center!important;gap:24px!important}
-    #dpmax-panel #dpmax-header-column-1{grid-column:1!important;display:flex!important;align-items:center!important;width:905px!important;height:46.84px!important;min-width:905px!important;max-width:905px!important;box-sizing:border-box!important;overflow:hidden!important}
+    /* v2.0.48: restore three equal-width header columns (1 / 2 / 3). */
+    #dpmax-panel #dpmax-head{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:center!important;gap:24px!important}
+    #dpmax-panel #dpmax-header-column-1{grid-column:1!important;display:flex!important;align-items:center!important;min-width:0!important}
     #dpmax-panel #dpmax-header-column-2{grid-column:2!important;display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important}
     #dpmax-panel #dpmax-header-column-3{grid-column:3!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;min-width:0!important}
     #dpmax-panel #dpmax-header-column-2 #dpmax-search-wrap{width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
-    @media(max-width:760px){#dpmax-panel #dpmax-head{grid-template-columns:905px minmax(0,1fr) auto!important;gap:12px!important}#dpmax-panel #dpmax-header-column-1{grid-column:1!important;width:905px!important;height:46.84px!important;min-width:905px!important;max-width:905px!important}#dpmax-panel #dpmax-header-column-2{grid-column:2!important;grid-row:1!important}#dpmax-panel #dpmax-header-column-3{grid-column:3!important;grid-row:1!important}#dpmax-panel #dpmax-header-column-2 #dpmax-search-wrap{max-width:none!important}}
+    @media(max-width:760px){#dpmax-panel #dpmax-head{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}#dpmax-panel #dpmax-header-column-1{grid-column:1!important}#dpmax-panel #dpmax-header-column-2{grid-column:2!important;grid-row:1!important}#dpmax-panel #dpmax-header-column-3{grid-column:3!important;grid-row:1!important}#dpmax-panel #dpmax-header-column-2 #dpmax-search-wrap{max-width:none!important}}
     #dpmax-panel #dpmax-search{width:100%!important;min-width:0!important;height:48px!important;padding:10px 0!important;border:0!important;background:transparent!important;font-size:18.75px!important;outline:0!important}
     #dpmax-panel #dpmax-tools{display:none!important}
     #dpmax-panel #dpmax-close{position:static!important;flex:0 0 46px!important;width:46px!important;height:46px!important;min-height:46px!important;border:1px solid #526171!important;border-radius:50%!important;background:#26313c!important;font-size:30px!important;box-shadow:none!important}
@@ -1456,7 +1456,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
         <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
       </div>
-      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.47</span></div>
+      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.48</span></div>
     </nav>
     <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
     <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
