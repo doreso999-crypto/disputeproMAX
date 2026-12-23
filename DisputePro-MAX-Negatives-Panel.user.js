@@ -1279,14 +1279,14 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel #dpmax-header-column-2{grid-column:2!important;display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important}
     #dpmax-panel #dpmax-header-column-3{grid-column:3!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;min-width:0!important}
     #dpmax-panel #dpmax-header-column-2 #dpmax-search-wrap{width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
-    /* v2.0.50: keep provider and report date on one line; give column 1 more room from column 2. */
+    /* v2.0.51: keep provider and report date on one line; give column 1 more room from column 2. */
     #dpmax-panel #dpmax-head{grid-template-columns:minmax(0,45fr) minmax(0,35fr) minmax(0,20fr)!important}
     #dpmax-panel #dpmax-report-meta{min-width:0!important}
     #dpmax-panel #dpmax-report-meta .dpmax-meta-provider,#dpmax-panel #dpmax-report-meta .dpmax-meta-date{white-space:nowrap!important;flex:0 0 auto!important}
     #dpmax-panel #dpmax-report-meta .dpmax-meta-provider::after{content:" |";white-space:pre!important}
-    @media(max-width:760px){#dpmax-panel #dpmax-head{grid-template-columns:minmax(0,45fr) minmax(0,35fr) minmax(0,20fr)!important}}
+    @media(max-width:760px){#dpmax-panel #dpmax-head{grid-template-columns:max-content minmax(0,1fr) max-content!important}}
 
-    @media(max-width:760px){#dpmax-panel #dpmax-head{grid-template-columns:minmax(0,20fr) minmax(0,60fr) minmax(0,20fr)!important;gap:12px!important}#dpmax-panel #dpmax-header-column-1{grid-column:1!important}#dpmax-panel #dpmax-header-column-2{grid-column:2!important;grid-row:1!important}#dpmax-panel #dpmax-header-column-3{grid-column:3!important;grid-row:1!important}#dpmax-panel #dpmax-header-column-2 #dpmax-search-wrap{max-width:none!important}}
+    @media(max-width:760px){#dpmax-panel #dpmax-head{grid-template-columns:max-content minmax(0,1fr) max-content!important;gap:12px!important}#dpmax-panel #dpmax-header-column-1{grid-column:1!important}#dpmax-panel #dpmax-header-column-2{grid-column:2!important;grid-row:1!important}#dpmax-panel #dpmax-header-column-3{grid-column:3!important;grid-row:1!important}#dpmax-panel #dpmax-header-column-2 #dpmax-search-wrap{max-width:none!important}}
     #dpmax-panel #dpmax-search{width:100%!important;min-width:0!important;height:48px!important;padding:10px 0!important;border:0!important;background:transparent!important;font-size:18.75px!important;outline:0!important}
     #dpmax-panel #dpmax-tools{display:none!important}
     #dpmax-panel #dpmax-close{position:static!important;flex:0 0 46px!important;width:46px!important;height:46px!important;min-height:46px!important;border:1px solid #526171!important;border-radius:62.5%!important;background:#26313c!important;font-size:30px!important;box-shadow:none!important}
@@ -1463,7 +1463,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
         <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
       </div>
-      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.50</span></div>
+      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.51</span></div>
     </nav>
     <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
     <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
