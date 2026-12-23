@@ -3,60 +3,6 @@
   "description": "Canonical US collection agency and debt-buyer names with explicitly known credit-reporting abbreviations and name variants. Exact normalized alias matching only; do not infer from generic words.",
   "agencies": [
     {
-      "name": "LVNV Funding",
-      "aliases": [
-        "LVNVFUNDG",
-        "LVNV Funding LLC"
-      ]
-    },
-    {
-      "name": "Portfolio Recovery Associates",
-      "aliases": [
-        "PRA",
-        "Portfolio Recovery",
-        "Portfolio Recovery Assoc",
-        "Portfolio Recovery Associates LLC",
-        "PRA Group"
-      ]
-    },
-    {
-      "name": "Midland Credit Management",
-      "aliases": [
-        "MCM",
-        "Midland Credit",
-        "Midland Credit Mgmt"
-      ]
-    },
-    {
-      "name": "Encore Capital Group",
-      "aliases": [
-        "Encore Capital",
-        "ECG"
-      ]
-    },
-    {
-      "name": "Resurgent Capital Services",
-      "aliases": [
-        "Resurgent Capital",
-        "Resurgent"
-      ]
-    },
-    {
-      "name": "Cavalry SPV I",
-      "aliases": [
-        "Cavalry SPV",
-        "Cavalry Portfolio Services",
-        "Cavalry"
-      ]
-    },
-    {
-      "name": "Jefferson Capital Systems",
-      "aliases": [
-        "Jefferson Capital",
-        "JCS"
-      ]
-    },
-    {
       "name": "Aargon Agency",
       "aliases": [
         "Aargon"
@@ -96,6 +42,18 @@
       ]
     },
     {
+      "name": "American Express Recovery",
+      "aliases": [
+        "Amex Recovery"
+      ]
+    },
+    {
+      "name": "Arrow Financial",
+      "aliases": [
+        "Arrow Financial Services"
+      ]
+    },
+    {
       "name": "Asset Acceptance",
       "aliases": [
         "Asset Acceptance Capital"
@@ -109,9 +67,33 @@
       ]
     },
     {
+      "name": "Atlas Credit",
+      "aliases": [
+        "Atlas Credit Company"
+      ]
+    },
+    {
+      "name": "Bank of America Recovery",
+      "aliases": [
+        "BofA Recovery"
+      ]
+    },
+    {
+      "name": "Bayview",
+      "aliases": []
+    },
+    {
       "name": "Blitt and Gaines",
       "aliases": [
         "Blitt & Gaines"
+      ]
+    },
+    {
+      "name": "Cavalry SPV I",
+      "aliases": [
+        "Cavalry SPV",
+        "Cavalry Portfolio Services",
+        "Cavalry"
       ]
     },
     {
@@ -130,6 +112,12 @@
       "name": "CMI Group",
       "aliases": [
         "CMI"
+      ]
+    },
+    {
+      "name": "Comenity Capital Bank Recovery",
+      "aliases": [
+        "Comenity Recovery"
       ]
     },
     {
@@ -187,6 +175,12 @@
       ]
     },
     {
+      "name": "Discover Financial Services Recovery",
+      "aliases": [
+        "Discover Recovery"
+      ]
+    },
+    {
       "name": "Diverse Funding Associates",
       "aliases": [
         "DFA"
@@ -205,6 +199,25 @@
       ]
     },
     {
+      "name": "Encore Capital Group",
+      "aliases": [
+        "Encore Capital",
+        "ECG"
+      ]
+    },
+    {
+      "name": "Family Credit Management",
+      "aliases": [
+        "Family Credit Mgmt"
+      ]
+    },
+    {
+      "name": "Firstsource Advantage",
+      "aliases": [
+        "Firstsource"
+      ]
+    },
+    {
       "name": "FMA Alliance",
       "aliases": [
         "FMA"
@@ -214,6 +227,12 @@
       "name": "FMS Inc",
       "aliases": [
         "FMS"
+      ]
+    },
+    {
+      "name": "Freedom Debt Relief",
+      "aliases": [
+        "Freedom Debt"
       ]
     },
     {
@@ -233,6 +252,10 @@
       "aliases": [
         "Gatestone"
       ]
+    },
+    {
+      "name": "Gateway",
+      "aliases": []
     },
     {
       "name": "GC Services",
@@ -259,13 +282,6 @@
       ]
     },
     {
-      "name": "IC System",
-      "aliases": [
-        "IC Systems",
-        "ICS"
-      ]
-    },
-    {
       "name": "I.C. System",
       "aliases": [
         "IC System"
@@ -275,6 +291,20 @@
       "name": "I.C. Systems",
       "aliases": [
         "IC Systems"
+      ]
+    },
+    {
+      "name": "IC System",
+      "aliases": [
+        "IC Systems",
+        "ICS"
+      ]
+    },
+    {
+      "name": "Jefferson Capital Systems",
+      "aliases": [
+        "Jefferson Capital",
+        "JCS"
       ]
     },
     {
@@ -293,6 +323,21 @@
       "name": "LCS Financial Services",
       "aliases": [
         "LCS"
+      ]
+    },
+    {
+      "name": "LVNV Funding",
+      "aliases": [
+        "LVNVFUNDG",
+        "LVNV Funding LLC"
+      ]
+    },
+    {
+      "name": "Midland Credit Management",
+      "aliases": [
+        "MCM",
+        "Midland Credit",
+        "Midland Credit Mgmt"
       ]
     },
     {
@@ -362,6 +407,16 @@
       ]
     },
     {
+      "name": "Portfolio Recovery Associates",
+      "aliases": [
+        "PRA",
+        "Portfolio Recovery",
+        "Portfolio Recovery Assoc",
+        "Portfolio Recovery Associates LLC",
+        "PRA Group"
+      ]
+    },
+    {
       "name": "RAB Performance Recoveries",
       "aliases": [
         "RAB"
@@ -381,6 +436,13 @@
       ]
     },
     {
+      "name": "Resurgent Capital Services",
+      "aliases": [
+        "Resurgent Capital",
+        "Resurgent"
+      ]
+    },
+    {
       "name": "RGS Financial",
       "aliases": [
         "RGS"
@@ -393,15 +455,15 @@
       ]
     },
     {
-      "name": "Sequium Asset Solutions",
-      "aliases": [
-        "Sequium"
-      ]
-    },
-    {
       "name": "Sentry Credit",
       "aliases": [
         "Sentry"
+      ]
+    },
+    {
+      "name": "Sequium Asset Solutions",
+      "aliases": [
+        "Sequium"
       ]
     },
     {
@@ -437,6 +499,12 @@
       ]
     },
     {
+      "name": "Trident Asset",
+      "aliases": [
+        "Trident Asset Management"
+      ]
+    },
+    {
       "name": "TrueAccord",
       "aliases": [
         "True Accord"
@@ -446,6 +514,12 @@
       "name": "United Collection Bureau",
       "aliases": [
         "UCB"
+      ]
+    },
+    {
+      "name": "Universal Credit Services",
+      "aliases": [
+        "Universal Credit"
       ]
     },
     {
@@ -468,6 +542,12 @@
       ]
     },
     {
+      "name": "Wells Fargo Recovery",
+      "aliases": [
+        "Wells Fargo Recovery Services"
+      ]
+    },
+    {
       "name": "West Asset Management",
       "aliases": [
         "West Asset"
@@ -477,36 +557,6 @@
       "name": "Williams and Fudge",
       "aliases": [
         "Williams & Fudge"
-      ]
-    },
-    {
-      "name": "Wells Fargo Recovery",
-      "aliases": [
-        "Wells Fargo Recovery Services"
-      ]
-    },
-    {
-      "name": "American Express Recovery",
-      "aliases": [
-        "Amex Recovery"
-      ]
-    },
-    {
-      "name": "Bank of America Recovery",
-      "aliases": [
-        "BofA Recovery"
-      ]
-    },
-    {
-      "name": "Comenity Capital Bank Recovery",
-      "aliases": [
-        "Comenity Recovery"
-      ]
-    },
-    {
-      "name": "Discover Financial Services Recovery",
-      "aliases": [
-        "Discover Recovery"
       ]
     }
   ]
