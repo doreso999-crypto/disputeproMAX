@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.89
+// @version      2.0.90
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1530,6 +1530,17 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       #dpmax-panel #dpmax-head{grid-template-columns:240px minmax(0,1fr) 46px!important}
       #dpmax-panel #dpmax-header-column-1{width:240px!important;min-width:240px!important;max-width:240px!important;flex:0 0 240px!important}
     }
+
+    /* v2.0.90: size column 1 to its metadata text; split remaining space equally. */
+    #dpmax-panel #dpmax-head{display:grid!important;grid-template-columns:max-content minmax(0,1fr) minmax(0,1fr)!important;align-items:center!important}
+    #dpmax-panel #dpmax-header-column-1{width:max-content!important;min-width:max-content!important;max-width:none!important;flex:none!important;box-sizing:border-box!important}
+    #dpmax-panel #dpmax-report-meta{width:max-content!important;max-width:none!important;overflow:visible!important;overflow-wrap:normal!important}
+    #dpmax-panel #dpmax-report-meta strong,
+    #dpmax-panel #dpmax-report-meta .dpmax-meta-provider{width:max-content!important;min-width:max-content!important;max-width:none!important;flex:none!important;white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
+    #dpmax-panel #dpmax-header-column-2,
+    #dpmax-panel #dpmax-header-column-3{width:auto!important;min-width:0!important;max-width:none!important;flex:initial!important;box-sizing:border-box!important}
+    #dpmax-panel #dpmax-header-column-2{grid-column:2!important;grid-row:1!important}
+    #dpmax-panel #dpmax-header-column-3{grid-column:3!important;grid-row:1!important;justify-content:flex-end!important}
 
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
