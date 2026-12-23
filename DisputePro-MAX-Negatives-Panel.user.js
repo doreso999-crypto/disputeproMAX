@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     2.0.20
+// @version     2.0.21
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1177,7 +1177,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.20</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.21</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Settings">
         <div class="dpmax-settings-section"><strong>Display format</strong><span class="dpmax-settings-label">Choose how negative accounts are displayed.</span>
@@ -1260,20 +1260,42 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     }
     return captured;
   }
-  async function showRawResponse(){
-    rawMeta.textContent='Checking shared raw response…';rawContent.textContent='';
-    rawModal.classList.add('dp-visible');backdrop.classList.add('dp-modal-dim');
-    const captured=await getRawResponse();
-    if(!captured){rawMeta.textContent='No unexpired raw response found. Load a credit report in any DisputeProMAX tab. Captured data expires after 30 minutes.';rawContent.textContent='';}
-    else{
-      let value=captured.payload;
-      if(typeof value==='string'){try{value=JSON.parse(value);}catch(_){}}
-      let formatted='';try{formatted=JSON.stringify(value,null,2);}catch(_){formatted=String(value);}
-      rawMeta.textContent=(providerLabels[captured.source]||captured.source)+' · Captured '+new Date(captured.capturedAt).toLocaleString()+' · Expires '+new Date(captured.expiresAt).toLocaleTimeString()+' · Shared across tabs';
-      rawContent.textContent=formatted??String(value);
-    }
+  function openRawResponseTab(){
+    // Open synchronously from the button click so popup blockers allow the new tab.
+    const rawTab=window.open('about:blank','_blank');
+    if(!rawTab){rawMeta.textContent='Your browser blocked the new tab. Allow pop-ups for this provider site and try again.';return;}
+    try{
+      rawTab.document.open();
+      rawTab.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Raw API Response</title></head><body></body></html>');
+      rawTab.document.close();
+      const doc=rawTab.document;
+      doc.documentElement.style.colorScheme='dark';
+      doc.body.style.cssText='margin:0;background:#111820;color:#e6edf5;font:14px/1.5 system-ui,Segoe UI,sans-serif;min-height:100vh';
+      const style=doc.createElement('style');
+      style.textContent='*{box-sizing:border-box}main{max-width:1500px;margin:0 auto;padding:28px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}h1{font-size:20px;margin:0}#meta{color:#aab7c5;font-size:12px;margin-bottom:16px;overflow-wrap:anywhere}button{border:1px solid #526173;border-radius:7px;background:#263443;color:#f2f6fb;padding:9px 13px;font:600 12px system-ui;cursor:pointer}button:hover{background:#34475c}pre{margin:0;padding:20px;border:1px solid #34414e;border-radius:9px;background:#0b1118;color:#dce6f0;white-space:pre;overflow:auto;min-height:70vh;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2}';
+      doc.head.appendChild(style);
+      const main=doc.createElement('main'),header=doc.createElement('header'),title=doc.createElement('h1'),actions=doc.createElement('div'),copy=doc.createElement('button'),clear=doc.createElement('button'),meta=doc.createElement('div'),pre=doc.createElement('pre');
+      title.textContent='Raw API Response';copy.type='button';copy.textContent='Copy JSON';clear.type='button';clear.textContent='Clear Shared JSON';meta.id='meta';pre.id='json';
+      actions.append(copy,clear);header.append(title,actions);main.append(header,meta,pre);doc.body.appendChild(main);
+      copy.addEventListener('click',async()=>{try{await doc.defaultView.navigator.clipboard.writeText(pre.textContent);meta.textContent=meta.textContent+' · Copied';}catch(_){meta.textContent=meta.textContent+' · Clipboard access was blocked';}});
+      clear.addEventListener('click',async()=>{try{if(typeof GM_setValue==='function')await GM_setValue('sana_accurate_raw_report_v1',null);}catch(_){}pre.textContent='';meta.textContent='Shared raw JSON cleared.';});
+      meta.textContent='Loading shared raw response…';pre.textContent='';
+      getRawResponse().then(captured=>{
+        if(!rawTab||rawTab.closed)return;
+        if(!captured){meta.textContent='No unexpired raw response found. Load a credit report in any DisputeProMAX tab. Captured data expires after 30 minutes.';return;}
+        let value=captured.payload;
+        if(typeof value==='string'){try{value=JSON.parse(value);}catch(_){}}
+        let formatted='';try{formatted=JSON.stringify(value,null,2);}catch(_){formatted=String(value);}
+        const label=providerLabels[captured.source]||captured.source;
+        const capturedText=new Date(captured.capturedAt).toLocaleString();
+        const expiryText=new Date(captured.expiresAt).toLocaleString();
+        doc.title=label+' — Raw API Response';
+        meta.textContent=label+' · Captured '+capturedText+' · Expires '+expiryText+' · Shared across tabs';
+        pre.textContent=formatted??String(value);
+      }).catch(()=>{meta.textContent='Could not read the shared raw response.';});
+    }catch(_){try{rawTab.close();}catch(__){}rawMeta.textContent='Could not open the raw JSON tab.';}
   }
-  panel.querySelector('#dpmax-view-raw-json').addEventListener('click',showRawResponse);
+  panel.querySelector('#dpmax-view-raw-json').addEventListener('click',openRawResponseTab);
   rawModal.querySelector('#dpmax-raw-close').addEventListener('click',()=>{rawModal.classList.remove('dp-visible');backdrop.classList.remove('dp-modal-dim');});
   rawModal.querySelector('#dpmax-raw-clear').addEventListener('click',async()=>{try{if(typeof GM_setValue==='function')await GM_setValue('sana_accurate_raw_report_v1',null);}catch(_){}window.__SANA_ACCURATE_RAW_RESPONSES__={};rawContent.textContent='';rawMeta.textContent='Shared raw JSON cleared.';});
   rawModal.querySelector('#dpmax-raw-copy').addEventListener('click',async()=>{
