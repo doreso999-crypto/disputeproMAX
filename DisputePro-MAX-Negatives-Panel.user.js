@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.27
+// @version      2.0.28
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1053,7 +1053,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      #dpmax-panel .dpmax-calendar-button{width:40px;height:40px;min-height:40px;padding:0;background:#303338;border-color:var(--ui-border-strong);color:#e5edf6;font-size:17px}
      #dpmax-panel .dpmax-calendar-button:hover{background:#3a4654;border-color:#71839a}
      #dpmax-panel #dpmax-inquiry-sort{min-height:40px;padding:9px 11px}
-     #dpmax-launcher{background:transparent;border:0;color:inherit;box-shadow:none}
+     /* Launcher styling is defined in the base UI rules; do not reset it here. */
      #dpmax-close,#dpmax-settings-button{min-height:34px;padding:4px 8px;border:0;background:transparent;color:var(--ui-text)}
      #dpmax-close:hover,#dpmax-settings-button:hover{background:#303943}
      .dpmax-date-wrap{display:flex;align-items:center;gap:7px}.dpmax-date-hint{flex-basis:100%;color:var(--ui-muted);font-size:11px}
@@ -1304,7 +1304,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
         <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
       </div>
-      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.27</span></div>
+      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.28</span></div>
     </nav>
     <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
     <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
