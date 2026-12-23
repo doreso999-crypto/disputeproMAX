@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.55
+// @version      2.0.56
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1386,9 +1386,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel #dpmax-main-card{grid-column:2!important;grid-row:3!important;min-height:0!important}
     /* Increase general interface typography by 25%; leave account/inquiry record cards untouched. */
     #dpmax-panel #dpmax-report-meta{font-size:18.75px!important}
-    #dpmax-panel #dpmax-report-meta strong{font-size:28.125px!important;line-height:1.25!important;width:100%!important;min-width:0!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;flex:0 0 100%!important}
-    #dpmax-panel #dpmax-report-meta .dpmax-meta-provider{font-size:18.75px!important}
-    #dpmax-panel #dpmax-report-meta .dpmax-meta-date{font-size:17.2px!important}
+    #dpmax-panel #dpmax-report-meta strong{font-size:28.125px!important;line-height:1.25!important;width:100%!important;min-width:0!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;flex:0 0 100%!important;box-sizing:border-box!important}
+    #dpmax-panel #dpmax-report-meta .dpmax-meta-provider{font-size:18.75px!important;width:100%!important;min-width:0!important;max-width:100%!important;flex:0 0 100%!important;box-sizing:border-box!important}
+    #dpmax-panel #dpmax-report-meta .dpmax-meta-date{font-size:17.2px!important;width:100%!important;min-width:0!important;max-width:100%!important;flex:0 0 100%!important;box-sizing:border-box!important}
     #dpmax-panel #dpmax-search{font-size:23.4px!important}
     #dpmax-panel #dpmax-main-actions button{font-size:17.5px!important}
     #dpmax-panel .dpmax-tab{font-size:18.75px!important;min-height:72px!important;padding:18px 20px!important}
