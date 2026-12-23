@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     2.0.22
+// @version     2.0.23
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1092,6 +1092,12 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      #dpmax-settings-popover{display:none!important;position:absolute!important;right:52px!important;top:54px!important;z-index:20!important;background:#242b33!important;color:#e5eaf0!important;border:1px solid #465363!important}
      #dpmax-settings-popover.dp-visible{display:block!important}
      #dpmax-panel{background:#17191c!important;color:#e5eaf0!important;color-scheme:dark}
+     /* Hard inquiry connection colors: connected = green, unconnected = red */
+     .dpmax-card.dpmax-connected{border-color:#39745b!important;background:#20342d!important}
+     .dpmax-card.dpmax-connected .dpmax-inquiry-status{background:#174b36!important;color:#a9e9c6!important}
+     .dpmax-card.dpmax-unconnected{border-color:#8e454b!important;background:#352326!important}
+     .dpmax-card.dpmax-unconnected .dpmax-inquiry-status{background:#592a31!important;color:#ffb5ba!important}
+
 
      /* Larger, readable interface and smart-search highlighting */
      #dpmax-panel{width:min(1200px,calc(100vw - 24px))!important;height:min(900px,94vh)!important;grid-template-columns:230px minmax(0,1fr)!important;font-size:19.5px!important}
@@ -1177,7 +1183,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.22</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.23</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Settings">
         <div class="dpmax-settings-section"><strong>Display format</strong><span class="dpmax-settings-label">Choose how negative accounts are displayed.</span>
