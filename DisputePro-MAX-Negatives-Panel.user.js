@@ -509,7 +509,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       const trades = Array.isArray(partition?.Tradeline) ? partition.Tradeline : partition?.Tradeline ? [partition.Tradeline] : [];
       rawTradeCount += trades.length;
     }
-    if (!partitions.length) return null;
+    if (!partitions.length && !reports.some(report => report?.PublicRecordPartition || report?.PulblicRecordPartition)) return null;
 
     const grouped = new Map();
     for (const partition of partitions) {
@@ -1313,15 +1313,18 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         const number=item.referenceNumber??item.reference_number??item.number??record.key??'';
         const liability=item.liability??item.liabilityAmount??item.balance??item.amount;
         const filed=item.dateFiled??item.date_filed??item.filedDate??item.filed_date??'';
+        const chapter=item.chapter??item.bankruptcyChapter??item.type??item.recordType??'';
+        const status=item.status??item.disposition??item.result??'';
+        const description=['Bankruptcy',String(chapter||'').trim(),String(status||'').trim()].filter(Boolean).join(' · ');
         account.accountName[bureau]=String(name||'Bankruptcy');
         account.accountNumber[bureau]=String(number);
         if(liability!==null&&liability!==undefined&&liability!=='')account.balanceAmount[bureau]={amount:liability,currency:'USD'};
         account.dateOpened[bureau]=filed;
         account.accountOpen[bureau]='CLOSED';
         account.accountCondition[bureau]='CLOSED';
-        account.accountStatus[bureau]='Bankruptcy public record';
+        account.accountStatus[bureau]=description;
         account.isNegative[bureau]='negative';
-        account.comments[bureau]=[{description:'Bankruptcy reported in Public Records'}];
+        account.comments[bureau]=[{description}];
       }
       return account;
     }).filter(account=>BUREAUS.some(bureau=>account.isNegative[bureau]==='negative'));
