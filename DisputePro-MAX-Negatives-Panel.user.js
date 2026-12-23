@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sana Accurate — Credit Report Panel
 // @namespace    doreso999-crypto
-// @version     2.0.18
+// @version     2.0.19
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -45,7 +45,7 @@
       const url = args[0]?.url || args[0] || '';
       return originalFetch.apply(this, args).then(response => {
         if (isReportUrl(url) && response.ok) {
-          try { response.clone().json().then(parsed => { const data = parsed?.data || parsed; if (valid(data)) onReport(withConsumerName(data)); }).catch(() => {}); } catch (_) {}
+          try { response.clone().json().then(parsed => { const data = parsed?.data || parsed; if (valid(data)) onReport(withConsumerName(data), payload); }).catch(() => {}); } catch (_) {}
         }
         return response;
       });
@@ -61,7 +61,7 @@
           try {
             const payload = this.responseType === 'json' ? this.response : JSON.parse(this.responseText);
             const data = payload?.data || payload;
-            if (valid(data)) onReport(withConsumerName(data));
+            if (valid(data)) onReport(withConsumerName(data), payload);
           } catch (_) {}
         }
       });
@@ -248,7 +248,7 @@ const install=cb=>{
  PAGE.__SANA_SMARTCREDIT_CAPTURE_INSTALLED__=true;
  const stats=PAGE.__SANA_SMARTCREDIT_CAPTURE_STATUS__={host:PAGE.location.hostname,installedAt:Date.now(),fetchHooked:false,xhrHooked:false,matchedRequests:0,capturedReports:0,lastError:null};
  const receive=(payload,url)=>{
-  try{const n=normalize(payload);if(!n)return; n.creditReportId=n.creditReportId||((String(url||'').match(/\/3bs\/([^/?]+)/)||[])[1]||null);stats.capturedReports++;stats.lastCaptureAt=Date.now();stats.tradeCount=n.smartCreditMetadata.tradelineCount;stats.negativeTradeCount=n.smartCreditMetadata.negativeTradelineCount;stats.publicRecordCount=n.smartCreditMetadata.publicRecordCount;cb(n);}
+  try{const n=normalize(payload);if(!n)return; n.creditReportId=n.creditReportId||((String(url||'').match(/\/3bs\/([^/?]+)/)||[])[1]||null);stats.capturedReports++;stats.lastCaptureAt=Date.now();stats.tradeCount=n.smartCreditMetadata.tradelineCount;stats.negativeTradeCount=n.smartCreditMetadata.negativeTradelineCount;stats.publicRecordCount=n.smartCreditMetadata.publicRecordCount;cb(n,payload,url);}
   catch(e){stats.lastError=String(e?.message||e);}
  };
  const fetch0=PAGE.fetch;
@@ -358,7 +358,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     if(!HOST||typeof cb!=='function'||PAGE.__SANA_MYSCOREIQ_CAPTURE_INSTALLED__)return;
     PAGE.__SANA_MYSCOREIQ_CAPTURE_INSTALLED__=true;
     let capturedCount=0,callbackWrapped=false,lastCaptureAt=null;
-    const receive=payload=>{try{const n=normalize(payload);if(n){capturedCount++;lastCaptureAt=Date.now();PAGE.__SANA_MYSCOREIQ_LAST_CAPTURE_AT__=lastCaptureAt;cb(n);return true;}}catch(e){PAGE.__SANA_MYSCOREIQ_LAST_ERROR__=String(e?.message||e);}return false;};
+    const receive=payload=>{try{const n=normalize(payload);if(n){capturedCount++;lastCaptureAt=Date.now();PAGE.__SANA_MYSCOREIQ_LAST_CAPTURE_AT__=lastCaptureAt;cb(n,payload);return true;}}catch(e){PAGE.__SANA_MYSCOREIQ_LAST_ERROR__=String(e?.message||e);}return false;};
     const wrapFunction=fn=>{
       if(typeof fn!=='function'||fn.__sanaMyScoreIQWrapped)return fn;
       const wrapper=function(payload){receive(payload);return fn.apply(this,arguments);};
@@ -678,7 +678,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
           capturedCount++;
           lastCaptureSummary = normalized.idiqMetadata?.captureDiagnostics || null;
           PAGE.__SANA_IDIQ_LAST_CAPTURE_AT__ = Date.now();
-          onReport(normalized);
+          onReport(normalized,payload);
           return true;
         }
       } catch (_) {}
@@ -751,7 +751,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const IS_MYSCOREIQ_HOST=location.hostname==='myscoreiq.com'||location.hostname.endsWith('.myscoreiq.com');
   const BRIDGE_KEYS={mfsn:'sana_accurate_mfsn_report_v1',idiq:'sana_accurate_idiq_report_v1',smartcredit:'sana_accurate_smartcredit_report_v2',myscoreiq:'sana_accurate_myscoreiq_report_v1'};
   const reportSubscribers=new Set();
-  function saveReport(source,data){
+  function saveReport(source,data,rawPayload){
     try{
       const valid=!!data?.finalAccountDetails&&Array.isArray(data.allInquiries);
       if(!valid)return;
@@ -803,7 +803,12 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         };
         details.positive={...(details.positive||{}),open:positive.filter(account=>open(account).includes('OPEN')&&!open(account).includes('CLOSED')),closed:positive.filter(account=>open(account).includes('CLOSED')&&!open(account).includes('OPEN')),mixed:positive.filter(account=>open(account).includes('OPEN')&&open(account).includes('CLOSED'))};
       }
-      const snapshot={source,data,capturedAt:Date.now()};
+      const capturedAt=Date.now();
+      if(rawPayload!==undefined){
+        window.__SANA_ACCURATE_RAW_RESPONSES__=window.__SANA_ACCURATE_RAW_RESPONSES__||{};
+        window.__SANA_ACCURATE_RAW_RESPONSES__[source]={source,payload:rawPayload,capturedAt};
+      }
+      const snapshot={source,data,capturedAt};
       window.__SANA_ACCURATE_LATEST_REPORTS__=window.__SANA_ACCURATE_LATEST_REPORTS__||{};
       window.__SANA_ACCURATE_LATEST_REPORTS__[source]=snapshot;
       const key=BRIDGE_KEYS[source];
@@ -811,10 +816,10 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       reportSubscribers.forEach(fn=>{try{fn(snapshot);}catch(_){}});
     }catch(_){}
   }
-  window.SanaAccurateMFSNAdapter?.install(data=>saveReport('mfsn',data));
-  (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window).SanaAccurateSmartCreditAdapter?.install(data=>saveReport('smartcredit',data));
-  (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window).SanaAccurateIDIQAdapter?.install(data=>saveReport('idiq',data));
-  (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window).SanaAccurateMyScoreIQAdapter?.install(data=>saveReport('myscoreiq',data));
+  window.SanaAccurateMFSNAdapter?.install((data,raw)=>saveReport('mfsn',data,raw));
+  (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window).SanaAccurateSmartCreditAdapter?.install((data,raw)=>saveReport('smartcredit',data,raw));
+  (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window).SanaAccurateIDIQAdapter?.install((data,raw)=>saveReport('idiq',data,raw));
+  (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window).SanaAccurateMyScoreIQAdapter?.install((data,raw)=>saveReport('myscoreiq',data,raw));
   function boot(){
   const BUREAUS=['EFX','EXP','TU'];
   const BUREAU_LABEL={EFX:'Equifax',EXP:'Experian',TU:'TransUnion'};
@@ -972,6 +977,15 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     @media(max-width:420px){#dpmax-panel{grid-template-columns:94px minmax(0,1fr)}.dpmax-tab{font-size:10px}.dpmax-count-value{font-size:18px}.dpmax-count-label{font-size:8px}}
     #dpmax-settings-popover{display:none;position:absolute;z-index:5;right:52px;top:54px;padding:14px;background:#202832;border:1px solid #465565;border-radius:10px}
     #dpmax-settings-popover.dp-visible{display:block}.dpmax-settings-section{display:grid;gap:10px}
+    #dpmax-view-raw-json,#dpmax-raw-copy{padding:8px 11px;border:1px solid #536171;border-radius:7px;background:#263747;color:#e7edf4;font:inherit;font-size:12px;cursor:pointer}
+    #dpmax-raw-modal{display:none;position:fixed;z-index:2147483649;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1100px,calc(100vw - 32px));height:min(82vh,850px);overflow:hidden;background:#171d25;color:#e7edf4;border:1px solid #465565;border-radius:12px;box-shadow:0 14px 44px #0009;font:13px/1.5 system-ui}
+    #dpmax-raw-modal.dp-visible{display:flex;flex-direction:column}
+    #dpmax-raw-modal header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#202832;border-bottom:1px solid #35414c}
+    #dpmax-raw-modal header>div{display:flex;gap:8px;align-items:center}
+    #dpmax-raw-close{width:34px;height:34px;border:0;border-radius:7px;background:transparent;color:#e7edf4;font-size:23px;cursor:pointer}
+    #dpmax-raw-meta{padding:9px 16px;color:#aebbc8;font-size:11px;border-bottom:1px solid #35414c;overflow-wrap:anywhere}
+    #dpmax-raw-content{flex:1;min-height:0;overflow:auto;margin:0;padding:16px;background:#101720;color:#dce5ee;white-space:pre;font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2}
+    @media(max-width:650px){#dpmax-raw-modal{width:calc(100vw - 18px);height:90vh}#dpmax-raw-modal header{padding:10px}}
     .dpmax-settings-label{font-size:11px;color:#aebbc8}.dpmax-button-color-choice{display:flex;gap:7px;flex-wrap:wrap;max-width:190px}
     .dpmax-display-mode-choice{display:grid;grid-template-columns:1fr 1fr;gap:7px}
     .dpmax-display-mode-choice button{padding:8px 11px;border:1px solid #536171;border-radius:7px;background:#171d25;color:#dce5ee;font:inherit;font-size:12px;cursor:pointer}
@@ -1161,7 +1175,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
-      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.17</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
+      <div class="dpmax-header-left"><strong><span class="dpmax-brand-name">SANA ACCURATE ☹</span><span class="dpmax-version">v2.0.19</span></strong><div id="dpmax-report-meta">Waiting for report details…</div></div>
       <div><button id="dpmax-settings-button" type="button" aria-label="Appearance settings" aria-expanded="false">⚙</button><button id="dpmax-close" type="button" aria-label="Close">×</button></div>
       <div id="dpmax-settings-popover" role="group" aria-label="Settings">
         <div class="dpmax-settings-section"><strong>Display format</strong><span class="dpmax-settings-label">Choose how negative accounts are displayed.</span>
@@ -1169,6 +1183,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
             <button type="button" data-display-mode="simple" aria-pressed="false">Simple mode</button>
             <button type="button" data-display-mode="detailed" aria-pressed="true">Detailed mode</button>
           </div>
+          <strong>Raw API response</strong><span class="dpmax-settings-label">View the latest captured provider response. Available after the report loads in this page session.</span><button id="dpmax-view-raw-json" type="button">View Raw JSON</button>
           <strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
           <div class="dpmax-button-color-choice">
             <button data-button-color-choice="blue" aria-label="Blue" aria-pressed="true"><i></i></button><button data-button-color-choice="gray" aria-label="Gray"><i></i></button>
@@ -1200,7 +1215,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   `;
   const modal=document.createElement('section');modal.id='dpmax-api-modal';
   modal.innerHTML='<button id="dpmax-api-close" type="button" aria-label="Close preview">×</button><img src="https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/Screenshot%202026-12-22%20231707.png" alt="Full table view preview">';
-  document.body.append(backdrop,panel,launcher,modal);
+  const rawModal=document.createElement('section');rawModal.id='dpmax-raw-modal';
+  rawModal.innerHTML='<header><strong id="dpmax-raw-title">Raw API response</strong><div><button id="dpmax-raw-copy" type="button">Copy JSON</button><button id="dpmax-raw-close" type="button" aria-label="Close raw JSON">×</button></div></header><div id="dpmax-raw-meta">No raw response captured yet.</div><pre id="dpmax-raw-content">Open and load a credit report, then select View Raw JSON.</pre>';
+  document.body.append(backdrop,panel,launcher,modal,rawModal);
 
   const list=panel.querySelector('#dpmax-list');
   const summary=panel.querySelector('#dpmax-summary');
@@ -1223,8 +1240,32 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   }
   launcher.addEventListener('click',()=>setOpen(!panel.classList.contains('dp-open')));
   panel.querySelector('#dpmax-close').addEventListener('click',()=>setOpen(false));
-  backdrop.addEventListener('click',()=>{if(modal.classList.contains('dp-visible')){modal.classList.remove('dp-visible');backdrop.classList.remove('dp-modal-dim');}else setOpen(false);});
+  backdrop.addEventListener('click',()=>{if(rawModal.classList.contains('dp-visible')){rawModal.classList.remove('dp-visible');backdrop.classList.remove('dp-modal-dim');}else if(modal.classList.contains('dp-visible')){modal.classList.remove('dp-visible');backdrop.classList.remove('dp-modal-dim');}else setOpen(false);});
   panel.querySelector('#dpmax-api-table').addEventListener('click',()=>{modal.classList.add('dp-visible');backdrop.classList.add('dp-modal-dim');});
+  const rawContent=rawModal.querySelector('#dpmax-raw-content'),rawMeta=rawModal.querySelector('#dpmax-raw-meta');
+  const providerLabels={mfsn:'MyFreeScoreNow',idiq:'IdentityIQ',smartcredit:'SmartCredit',myscoreiq:'MyScoreIQ'};
+  function getRawResponse(){
+    const source=IS_IDIQ_HOST?'idiq':IS_SMARTCREDIT_HOST?'smartcredit':IS_MYSCOREIQ_HOST?'myscoreiq':'mfsn';
+    return window.__SANA_ACCURATE_RAW_RESPONSES__?.[source]||null;
+  }
+  function showRawResponse(){
+    const captured=getRawResponse();
+    if(!captured){rawMeta.textContent='No raw response captured in this page session. Reload the credit report and wait for it to finish loading.';rawContent.textContent='';}
+    else{
+      let value=captured.payload;
+      if(typeof value==='string'){try{value=JSON.parse(value);}catch(_){}}
+      let formatted='';try{formatted=JSON.stringify(value,null,2);}catch(_){formatted=String(value);}
+      rawMeta.textContent=(providerLabels[captured.source]||captured.source)+' · Captured '+new Date(captured.capturedAt).toLocaleString()+' · Raw provider response (not normalized)';
+      rawContent.textContent=formatted??String(value);
+    }
+    rawModal.classList.add('dp-visible');backdrop.classList.add('dp-modal-dim');
+  }
+  panel.querySelector('#dpmax-view-raw-json').addEventListener('click',showRawResponse);
+  rawModal.querySelector('#dpmax-raw-close').addEventListener('click',()=>{rawModal.classList.remove('dp-visible');backdrop.classList.remove('dp-modal-dim');});
+  rawModal.querySelector('#dpmax-raw-copy').addEventListener('click',async()=>{
+    try{await navigator.clipboard.writeText(rawContent.textContent);rawMeta.textContent=rawMeta.textContent+' · Copied';}
+    catch(_){rawMeta.textContent=rawMeta.textContent+' · Clipboard access was blocked';}
+  });
   modal.querySelector('#dpmax-api-close').addEventListener('click',()=>{modal.classList.remove('dp-visible');backdrop.classList.remove('dp-modal-dim');});
 
   const BUREAU_SHORT={EFX:'EQU',EXP:'EXP',TU:'TU'};
@@ -1775,7 +1816,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     writeBrowserSetting('appearance.buttonColor',selected).catch(error=>{console.error('[DisputeProMAX] Could not save appearance setting:',error);});
   }));
   document.addEventListener('pointerdown',event=>{if(popover.classList.contains('dp-visible')&&!popover.contains(event.target)&&!settings.contains(event.target)){popover.classList.remove('dp-visible');settings.setAttribute('aria-expanded','false');}});
-  document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(modal.classList.contains('dp-visible'))modal.classList.remove('dp-visible');else if(panel.classList.contains('dp-open'))setOpen(false);}});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(rawModal.classList.contains('dp-visible')){rawModal.classList.remove('dp-visible');backdrop.classList.remove('dp-modal-dim');}else if(modal.classList.contains('dp-visible'))modal.classList.remove('dp-visible');else if(panel.classList.contains('dp-open'))setOpen(false);}});
   function applySnapshot(snapshot){
     const data=snapshot?.data;
     if(!data?.finalAccountDetails||!Array.isArray(data.allInquiries))return false;
