@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.35
+// @version      2.0.36
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -825,7 +825,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   function boot(){
   /* Create launcher before any other UI initialization so later errors cannot prevent it from appearing. */
   const launcher=document.createElement('button');
-  launcher.id='dpmax-launcher';launcher.type='button';launcher.textContent='CATAPULT';
+  launcher.id='dpmax-launcher';launcher.type='button';
   launcher.setAttribute('aria-label','Open DisputeProMAX');
   launcher.style.cssText='all:initial!important;position:fixed!important;right:22px!important;bottom:22px!important;z-index:2147483647!important;display:flex!important;align-items:center!important;justify-content:center!important;width:112px!important;height:112px!important;min-width:112px!important;min-height:112px!important;box-sizing:border-box!important;padding:8px!important;border:2px solid #8ba6bd!important;border-radius:50%!important;background:#202832!important;color:#f1f5f9!important;box-shadow:0 5px 18px #0008!important;cursor:pointer!important;pointer-events:auto!important;opacity:1!important;visibility:visible!important;font:800 14px/1.2 system-ui,sans-serif!important;letter-spacing:.04em!important;text-align:center!important;';
   (document.body||document.documentElement).appendChild(launcher);
@@ -1308,6 +1308,19 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       #dpmax-panel #dpmax-main-card{margin:0!important;padding:28px!important}
     }
 
+
+
+    /* Catapult controls and live-view spacing v2.0.36 */
+    #dpmax-panel #dpmax-head{grid-column:2!important;grid-row:1!important;position:relative!important}
+    #dpmax-panel #dpmax-head>div:last-of-type{margin-left:auto!important;display:flex!important;align-items:center!important;justify-content:flex-end!important}
+    #dpmax-panel #dpmax-head button#dpmax-close{display:inline-grid!important;place-items:center!important;width:42px!important;height:42px!important;margin:0!important;padding:0!important;font-size:34px!important;line-height:1!important}
+    #dpmax-launcher img{display:block!important;width:100px!important;height:100px!important;max-width:100%!important;object-fit:contain!important;pointer-events:none!important}
+    #dpmax-panel #dpmax-counts .dpmax-count-label{font-size:18px!important;line-height:1.2!important;max-width:none!important}
+    #dpmax-panel #dpmax-counts .dpmax-count-value{font-size:36px!important}
+    #dpmax-panel #dpmax-main-card{margin:0!important;padding:28px!important;box-sizing:border-box!important}
+    #dpmax-panel #dpmax-main-card #dpmax-list{margin:0!important;padding:12px 0 0!important}
+    #dpmax-panel #dpmax-main-card #dpmax-summary{margin:0!important;padding:0 0 10px!important}
+
     /* Catapult layout refinement v2.0.34 */
     #dpmax-panel{width:min(96vw,1600px)!important;height:82vh!important;max-width:calc(100vw - 20px)!important;max-height:calc(100vh - 20px)!important;grid-template-rows:auto auto minmax(0,1fr)!important}
     #dpmax-panel #dpmax-head{grid-column:2!important;grid-row:1!important}
@@ -1344,6 +1357,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const backdrop=document.createElement('div');backdrop.id='dpmax-backdrop';
   const DP_CAT_HAPPY='https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/cat-happy%20(1).png.crdownload';
   const DP_CAT_CRYING='https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/cat-crying%20(1).png.crdownload';
+  /* Restore the original happy/sad Catapult launcher artwork from the repository. */
+  launcher.innerHTML='<img src="'+DP_CAT_HAPPY+'" alt="Catapult">';
   /* Launcher was created at the start of boot(). */
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
@@ -1403,7 +1418,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   mainCard.append(actionBar,summaryNode,listNode);
   panel.insertBefore(counts,panel.querySelector('#dpmax-tabs').nextSibling);
   panel.insertBefore(mainCard,counts.nextSibling);
-  document.body.appendChild(closeButton);
+  /* Keep the close control in the panel header at its upper-right corner. */
   panel.querySelector('.dpmax-sidebar-footer').prepend(panel.querySelector('#dpmax-settings-button'));
   const modal=document.createElement('section');modal.id='dpmax-api-modal';
   modal.innerHTML='<button id="dpmax-api-close" type="button" aria-label="Close preview">×</button><img src="https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/Screenshot%202026-12-22%20231707.png" alt="Full table view preview">';
@@ -1417,7 +1432,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const tabs=[...panel.querySelectorAll('.dpmax-tab')];
   let report=null,reportSource='',activeSnapshotAt=0,activeReportDate=0,activeTab='negatives',pageOverflow='',inertState=[],inquiryDateText='';
   function setOpen(open){
-    launcher.textContent=open?'CLOSE':'CATAPULT';
+    const launcherImage=launcher.querySelector('img');if(launcherImage)launcherImage.src=open?DP_CAT_CRYING:DP_CAT_HAPPY;
     launcher.setAttribute('aria-label',open?'Close DisputeProMAX':'Open DisputeProMAX');
     panel.classList.toggle('dp-open',open);backdrop.classList.toggle('dp-visible',open);
     if(open){
