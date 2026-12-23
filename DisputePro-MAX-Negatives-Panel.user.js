@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.34
+// @version      2.0.35
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1292,6 +1292,21 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel #dpmax-list{flex:1!important;min-height:0!important;padding:12px 18px 20px!important;overflow:auto!important}
     @media(max-width:1050px){#dpmax-panel #dpmax-counts{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
     @media(max-width:760px){#dpmax-panel #dpmax-head{flex-wrap:wrap!important;padding:12px!important}#dpmax-panel .dpmax-header-left{flex-wrap:wrap!important;gap:10px!important}#dpmax-panel #dpmax-main-card{margin:0 10px 12px!important}#dpmax-panel #dpmax-counts{grid-template-columns:repeat(2,minmax(0,1fr))!important;padding:10px!important}#dpmax-panel .dpmax-count-card{padding:9px!important}#dpmax-panel .dpmax-count-value{font-size:30px!important}#dpmax-panel .dpmax-count-label{font-size:11px!important}}
+
+
+    /* Catapult brand and main-card spacing v2.0.35 */
+    #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;align-self:stretch!important;width:100%!important;box-sizing:border-box!important;gap:12px!important;min-height:0!important;padding:8px 0 28px!important;text-align:center!important}
+    #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand img{display:block!important;width:76px!important;height:76px!important;max-width:100%!important;object-fit:contain!important;margin:0 auto!important}
+    #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand .dpmax-brand-name{display:block!important;width:100%!important;font-size:32px!important;line-height:1.15!important;font-weight:900!important;letter-spacing:-.02em!important;text-align:center!important}
+    #dpmax-panel #dpmax-main-card{width:100%!important;max-width:none!important;box-sizing:border-box!important;margin:0!important;padding:28px!important}
+    #dpmax-panel #dpmax-main-card #dpmax-main-actions{padding:0 0 14px!important}
+    #dpmax-panel #dpmax-main-card #dpmax-list{padding:12px 0 0!important}
+    @media(max-width:760px){
+      #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand{flex-direction:column!important;align-items:center!important;padding:8px 0 22px!important}
+      #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand img{width:60px!important;height:60px!important}
+      #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand .dpmax-brand-name{font-size:25px!important;text-align:center!important}
+      #dpmax-panel #dpmax-main-card{margin:0!important;padding:28px!important}
+    }
 
     /* Catapult layout refinement v2.0.34 */
     #dpmax-panel{width:min(96vw,1600px)!important;height:82vh!important;max-width:calc(100vw - 20px)!important;max-height:calc(100vh - 20px)!important;grid-template-rows:auto auto minmax(0,1fr)!important}
