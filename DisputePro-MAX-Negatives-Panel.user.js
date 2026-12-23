@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.86
+// @version      2.0.87
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -13,7 +13,9 @@
 // @match        https://myscoreiq.com/*
 // @run-at       document-start
 // @inject-into  page
-// @resource     collectionAgencyDB https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/data/collection-agencies.json\n// @grant        GM_getResourceText\n// @grant        GM_getValue
+// @resource     collectionAgencyDB https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/data/collection-agencies.json
+// @grant        GM_getResourceText
+// @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_addValueChangeListener
 // @grant        unsafeWindow
