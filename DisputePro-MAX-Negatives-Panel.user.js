@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.87
+// @version      2.0.88
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1520,6 +1520,16 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel #dpmax-main-card{padding-left:0!important}
     #dpmax-panel #dpmax-action-grid{padding-left:0!important}
     #dpmax-panel #dpmax-list-container{padding-left:0!important}
+
+    /* v2.0.88: fixed-width first header column; report-name length cannot resize it. */
+    #dpmax-panel #dpmax-head{grid-template-columns:320px minmax(0,1fr) 46px!important}
+    #dpmax-panel #dpmax-header-column-1{width:320px!important;min-width:320px!important;max-width:320px!important;flex:0 0 320px!important;box-sizing:border-box!important}
+    #dpmax-panel #dpmax-header-column-2{min-width:0!important}
+    #dpmax-panel #dpmax-header-column-3{width:46px!important;min-width:46px!important;max-width:46px!important;justify-content:flex-end!important}
+    @media(max-width:760px){
+      #dpmax-panel #dpmax-head{grid-template-columns:240px minmax(0,1fr) 46px!important}
+      #dpmax-panel #dpmax-header-column-1{width:240px!important;min-width:240px!important;max-width:240px!important;flex:0 0 240px!important}
+    }
 
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
