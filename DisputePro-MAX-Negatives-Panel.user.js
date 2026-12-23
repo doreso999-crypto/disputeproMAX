@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.43
+// @version      2.0.44
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1301,6 +1301,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel #dpmax-main-card{width:100%!important;max-width:none!important;box-sizing:border-box!important;margin:0!important;padding:28px!important}
     #dpmax-panel #dpmax-main-card #dpmax-main-actions{padding:0 0 14px!important}
     #dpmax-panel #dpmax-main-card #dpmax-list{padding:12px 0 0!important}
+    /* v2.0.44: isolate the account list in its own container. */
+    #dpmax-panel #dpmax-list-container{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-width:0!important;min-height:0!important;margin-top:12px!important;padding:12px!important;overflow:hidden!important;border:1px solid #394653!important;border-radius:11px!important;background:#141a21!important;box-sizing:border-box!important}
+    #dpmax-panel #dpmax-list-container #dpmax-list{flex:1 1 auto!important;min-height:0!important;padding:0!important;margin:0!important;overflow:auto!important;border:0!important;background:transparent!important;box-sizing:border-box!important}
     @media(max-width:760px){
       #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand{flex-direction:column!important;align-items:center!important;padding:8px 0 22px!important}
       #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand img{width:60px!important;height:60px!important}
@@ -1446,7 +1449,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
         <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
       </div>
-      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.42</span></div>
+      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.44</span></div>
     </nav>
     <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
     <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
@@ -1461,7 +1464,10 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const actionBar=document.createElement('div');actionBar.id='dpmax-main-actions';
   actionBar.append(panel.querySelector('#dpmax-copy-table'),panel.querySelector('#dpmax-api-table'));
   const counts=panel.querySelector('#dpmax-counts'),summaryNode=panel.querySelector('#dpmax-summary'),listNode=panel.querySelector('#dpmax-list');
-  mainCard.append(actionBar,summaryNode,listNode);
+  /* Place the report list inside its own bordered container. */
+  const listContainer=document.createElement('section');listContainer.id='dpmax-list-container';
+  listContainer.append(listNode);
+  mainCard.append(actionBar,summaryNode,listContainer);
   /* Group report header, count cards, and main content in one container. */
   const contentContainer=document.createElement('div');contentContainer.id='dpmax-content-container';
   contentContainer.append(panel.querySelector('#dpmax-head'),counts,mainCard);
