@@ -1354,7 +1354,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   actionBar.append(panel.querySelector('#dpmax-copy-table'),panel.querySelector('#dpmax-api-table'));
   const counts=panel.querySelector('#dpmax-counts'),summaryNode=panel.querySelector('#dpmax-summary'),listNode=panel.querySelector('#dpmax-list');
   mainCard.append(actionBar,counts,summaryNode,listNode);
-  panel.insertBefore(mainCard,summaryNode.nextSibling);
+  panel.insertBefore(mainCard,panel.querySelector('#dpmax-tabs').nextSibling);
   document.body.appendChild(closeButton);
   panel.querySelector('.dpmax-sidebar-footer').prepend(panel.querySelector('#dpmax-settings-button'));
   const modal=document.createElement('section');modal.id='dpmax-api-modal';
