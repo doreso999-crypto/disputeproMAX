@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.79
+// @version      2.0.80
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1512,6 +1512,11 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel #dpmax-list-container{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-gutter:stable!important}
     #dpmax-panel #dpmax-list-container #dpmax-list{flex:0 0 auto!important;min-height:auto!important;overflow:visible!important}
 
+    /* v2.0.80: remove the left inset from the main report content. */
+    #dpmax-panel #dpmax-main-card{padding-left:0!important}
+    #dpmax-panel #dpmax-action-grid{padding-left:0!important}
+    #dpmax-panel #dpmax-list-container{padding-left:0!important}
+
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
   const backdrop=document.createElement('div');backdrop.id='dpmax-backdrop';
@@ -1560,7 +1565,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
         <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
       </div>
-      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.79</span></div>
+      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.80</span></div>
     </nav>
     <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
     <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
