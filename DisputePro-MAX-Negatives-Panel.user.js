@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.58
+// @version      2.0.59
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1414,6 +1414,35 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       background:transparent!important;
       padding:0!important;
     }
+
+
+    /* v2.0.59: header spacing, borderless search, larger search icon, softer corners. */
+    #dpmax-panel #dpmax-content-container>#dpmax-head{margin-bottom:28px!important}
+    #dpmax-panel #dpmax-search-wrap{border:0!important;box-shadow:none!important;border-radius:22px!important}
+    #dpmax-panel #dpmax-search-wrap>span{font-size:36px!important;line-height:1!important;flex:0 0 auto!important}
+    #dpmax-panel #dpmax-search{border:0!important;outline:0!important;box-shadow:none!important;border-radius:22px!important}
+    #dpmax-panel{border-radius:28px!important}
+    #dpmax-panel #dpmax-main-card{border-radius:28px!important}
+    #dpmax-panel #dpmax-list-container{border-radius:24px!important}
+    #dpmax-panel .dpmax-card,
+    #dpmax-panel .dpmax-count-card,
+    #dpmax-panel .dpmax-empty,
+    #dpmax-panel .dpmax-tab,
+    #dpmax-panel .dpmax-bureau-row,
+    #dpmax-panel .dpmax-inquiry-tools,
+    #dpmax-panel #dpmax-copy-table,
+    #dpmax-panel #dpmax-api-table,
+    #dpmax-panel #dpmax-inquiry-sort,
+    #dpmax-panel .dpmax-date-input,
+    #dpmax-panel .dpmax-calendar-button,
+    #dpmax-panel #dpmax-settings-popover,
+    #dpmax-panel .dpmax-settings-section,
+    #dpmax-panel .dpmax-display-mode-choice button,
+    #dpmax-panel #dpmax-view-raw-json{border-radius:22px!important}
+    #dpmax-panel .dpmax-pill,
+    #dpmax-panel .dpmax-inquiry-help,
+    #dpmax-panel #dpmax-close,
+    #dpmax-panel #dpmax-settings-button{border-radius:999px!important}
 
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
