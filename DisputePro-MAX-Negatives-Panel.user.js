@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.29
+// @version      2.0.30
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -823,6 +823,12 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window).SanaAccurateIDIQAdapter?.install((data,raw)=>saveReport('idiq',data,raw));
   (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window).SanaAccurateMyScoreIQAdapter?.install((data,raw)=>saveReport('myscoreiq',data,raw));
   function boot(){
+  /* Create launcher before any other UI initialization so later errors cannot prevent it from appearing. */
+  const launcher=document.createElement('button');
+  launcher.id='dpmax-launcher';launcher.type='button';launcher.textContent='CATAPULT';
+  launcher.setAttribute('aria-label','Open DisputeProMAX');
+  launcher.style.cssText='all:initial!important;position:fixed!important;right:22px!important;bottom:22px!important;z-index:2147483647!important;display:flex!important;align-items:center!important;justify-content:center!important;width:112px!important;height:112px!important;min-width:112px!important;min-height:112px!important;box-sizing:border-box!important;padding:8px!important;border:2px solid #8ba6bd!important;border-radius:50%!important;background:#202832!important;color:#f1f5f9!important;box-shadow:0 5px 18px #0008!important;cursor:pointer!important;pointer-events:auto!important;opacity:1!important;visibility:visible!important;font:800 14px/1.2 system-ui,sans-serif!important;letter-spacing:.04em!important;text-align:center!important;';
+  (document.body||document.documentElement).appendChild(launcher);
   const BUREAUS=['EFX','EXP','TU'];
   const BUREAU_LABEL={EFX:'Equifax',EXP:'Experian',TU:'TransUnion'};
   const MONTHS=['january','february','march','april','may','june','july','august','september','october','november','december'];
@@ -1262,9 +1268,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const backdrop=document.createElement('div');backdrop.id='dpmax-backdrop';
   const DP_CAT_HAPPY='https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/cat-happy%20(1).png.crdownload';
   const DP_CAT_CRYING='https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/cat-crying%20(1).png.crdownload';
-  const launcher=document.createElement('button');launcher.id='dpmax-launcher';launcher.type='button';launcher.setAttribute('aria-label','Open DisputeProMAX');launcher.textContent='CATAPULT';
-  /* Inline important styles prevent host-page button rules from hiding the launcher. */
-  launcher.style.cssText='all:initial!important;position:fixed!important;right:22px!important;bottom:22px!important;z-index:2147483646!important;display:flex!important;align-items:center!important;justify-content:center!important;width:112px!important;height:112px!important;min-width:112px!important;min-height:112px!important;box-sizing:border-box!important;padding:8px!important;border:2px solid #8ba6bd!important;border-radius:50%!important;background:#202832!important;color:#f1f5f9!important;box-shadow:0 5px 18px #0008!important;cursor:pointer!important;pointer-events:auto!important;opacity:1!important;visibility:visible!important;font:800 14px/1.2 system-ui,sans-serif!important;letter-spacing:.04em!important;text-align:center!important;';
+  /* Launcher was created at the start of boot(). */
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
     <header id="dpmax-head">
@@ -1305,7 +1309,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
         <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
       </div>
-      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.29</span></div>
+      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.30</span></div>
     </nav>
     <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
     <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
