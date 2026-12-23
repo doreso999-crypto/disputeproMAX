@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.40
+// @version      2.0.41
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1312,6 +1312,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
 
 
 
+    /* Remove horizontal padding from report header and count strip v2.0.41 */
+    #dpmax-panel #dpmax-content-container>#dpmax-head{padding-left:0!important;padding-right:0!important}
+    #dpmax-panel #dpmax-content-container>#dpmax-counts{padding-left:0!important;padding-right:0!important}
     /* Remove vertical padding from report header and count strip v2.0.40 */
     #dpmax-panel #dpmax-content-container>#dpmax-head{padding-top:0!important;padding-bottom:0!important}
     #dpmax-panel #dpmax-content-container>#dpmax-counts{padding-top:0!important;padding-bottom:0!important}
@@ -1428,7 +1431,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
         <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
       </div>
-      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.40</span></div>
+      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.41</span></div>
     </nav>
     <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
     <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
