@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.45
+// @version      2.0.46
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1268,18 +1268,18 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel{grid-template-rows:auto minmax(0,1fr)!important}
     #dpmax-panel #dpmax-head{grid-column:2!important;grid-row:1!important;display:flex!important;align-items:center!important;gap:18px!important;padding:18px 28px!important;border:0!important;background:transparent!important}
     #dpmax-panel .dpmax-header-left{display:flex!important;align-items:center!important;gap:22px!important;flex:1!important;min-width:0!important}
-    #dpmax-panel #dpmax-report-meta{display:flex!important;flex-direction:column!important;gap:2px!important;font-size:15px!important;line-height:1.35!important}
-    #dpmax-panel #dpmax-report-meta strong{font-size:22.5px!important;line-height:1.25!important}
+    #dpmax-panel #dpmax-report-meta{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;column-gap:12px!important;row-gap:2px!important;font-size:15px!important;line-height:1.35!important}
+    #dpmax-panel #dpmax-report-meta strong{flex:0 0 100%!important;font-size:22.5px!important;line-height:1.25!important}
     #dpmax-panel #dpmax-report-meta .dpmax-meta-provider{font-size:15px!important}
     #dpmax-panel #dpmax-report-meta .dpmax-meta-date{font-size:13.75px!important}
     #dpmax-panel #dpmax-search-wrap{display:flex!important;align-items:center!important;gap:9px!important;flex:1 1 280px!important;max-width:460px!important;min-width:150px!important;padding:0 14px!important;border:1px solid #3b4856!important;border-radius:11px!important;background:#101720!important;color:#aebbc8!important;font-size:23px!important}
-    /* v2.0.45: explicit three-column header layout (1 / 2 / 3). */
-    #dpmax-panel #dpmax-head{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(240px,460px) auto!important;align-items:center!important;gap:24px!important}
+    /* v2.0.46: three equal-width header columns (1 / 2 / 3). */
+    #dpmax-panel #dpmax-head{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:center!important;gap:24px!important}
     #dpmax-panel #dpmax-header-column-1{grid-column:1!important;display:flex!important;align-items:center!important;min-width:0!important}
     #dpmax-panel #dpmax-header-column-2{grid-column:2!important;display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important}
-    #dpmax-panel #dpmax-header-column-3{grid-column:3!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;min-width:46px!important}
+    #dpmax-panel #dpmax-header-column-3{grid-column:3!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;min-width:0!important}
     #dpmax-panel #dpmax-header-column-2 #dpmax-search-wrap{width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
-    @media(max-width:760px){#dpmax-panel #dpmax-head{grid-template-columns:minmax(0,1fr) auto!important;gap:12px!important}#dpmax-panel #dpmax-header-column-1{grid-column:1!important}#dpmax-panel #dpmax-header-column-2{grid-column:1!important;grid-row:2!important}#dpmax-panel #dpmax-header-column-3{grid-column:2!important;grid-row:1!important}#dpmax-panel #dpmax-header-column-2 #dpmax-search-wrap{max-width:none!important}}
+    @media(max-width:760px){#dpmax-panel #dpmax-head{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}#dpmax-panel #dpmax-header-column-1{grid-column:1!important}#dpmax-panel #dpmax-header-column-2{grid-column:2!important;grid-row:1!important}#dpmax-panel #dpmax-header-column-3{grid-column:3!important;grid-row:1!important}#dpmax-panel #dpmax-header-column-2 #dpmax-search-wrap{max-width:none!important}}
     #dpmax-panel #dpmax-search{width:100%!important;min-width:0!important;height:48px!important;padding:10px 0!important;border:0!important;background:transparent!important;font-size:18.75px!important;outline:0!important}
     #dpmax-panel #dpmax-tools{display:none!important}
     #dpmax-panel #dpmax-close{position:static!important;flex:0 0 46px!important;width:46px!important;height:46px!important;min-height:46px!important;border:1px solid #526171!important;border-radius:50%!important;background:#26313c!important;font-size:30px!important;box-shadow:none!important}
