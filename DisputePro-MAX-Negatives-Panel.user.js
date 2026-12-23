@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.44
+// @version      2.0.45
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1273,6 +1273,13 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel #dpmax-report-meta .dpmax-meta-provider{font-size:15px!important}
     #dpmax-panel #dpmax-report-meta .dpmax-meta-date{font-size:13.75px!important}
     #dpmax-panel #dpmax-search-wrap{display:flex!important;align-items:center!important;gap:9px!important;flex:1 1 280px!important;max-width:460px!important;min-width:150px!important;padding:0 14px!important;border:1px solid #3b4856!important;border-radius:11px!important;background:#101720!important;color:#aebbc8!important;font-size:23px!important}
+    /* v2.0.45: explicit three-column header layout (1 / 2 / 3). */
+    #dpmax-panel #dpmax-head{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(240px,460px) auto!important;align-items:center!important;gap:24px!important}
+    #dpmax-panel #dpmax-header-column-1{grid-column:1!important;display:flex!important;align-items:center!important;min-width:0!important}
+    #dpmax-panel #dpmax-header-column-2{grid-column:2!important;display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important}
+    #dpmax-panel #dpmax-header-column-3{grid-column:3!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;min-width:46px!important}
+    #dpmax-panel #dpmax-header-column-2 #dpmax-search-wrap{width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
+    @media(max-width:760px){#dpmax-panel #dpmax-head{grid-template-columns:minmax(0,1fr) auto!important;gap:12px!important}#dpmax-panel #dpmax-header-column-1{grid-column:1!important}#dpmax-panel #dpmax-header-column-2{grid-column:1!important;grid-row:2!important}#dpmax-panel #dpmax-header-column-3{grid-column:2!important;grid-row:1!important}#dpmax-panel #dpmax-header-column-2 #dpmax-search-wrap{max-width:none!important}}
     #dpmax-panel #dpmax-search{width:100%!important;min-width:0!important;height:48px!important;padding:10px 0!important;border:0!important;background:transparent!important;font-size:18.75px!important;outline:0!important}
     #dpmax-panel #dpmax-tools{display:none!important}
     #dpmax-panel #dpmax-close{position:static!important;flex:0 0 46px!important;width:46px!important;height:46px!important;min-height:46px!important;border:1px solid #526171!important;border-radius:50%!important;background:#26313c!important;font-size:30px!important;box-shadow:none!important}
@@ -1449,7 +1456,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
         <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
       </div>
-      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.44</span></div>
+      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.45</span></div>
     </nav>
     <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
     <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
@@ -1458,8 +1465,14 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const closeButton=panel.querySelector('#dpmax-close');
   /* Catapult layout: metadata/search row and one unified content card. */
   const headerLeft=panel.querySelector('.dpmax-header-left');
+  headerLeft.id='dpmax-header-column-1';
   const searchWrap=document.createElement('label');searchWrap.id='dpmax-search-wrap';searchWrap.innerHTML='<span aria-hidden="true">⌕</span>';
-  searchWrap.append(panel.querySelector('#dpmax-search'));headerLeft.append(searchWrap);
+  searchWrap.append(panel.querySelector('#dpmax-search'));
+  const headerSearchColumn=document.createElement('div');headerSearchColumn.id='dpmax-header-column-2';
+  headerSearchColumn.append(searchWrap);
+  const headerCloseColumn=panel.querySelector('#dpmax-close').parentElement;
+  headerCloseColumn.id='dpmax-header-column-3';
+  headerLeft.after(headerSearchColumn);
   const mainCard=document.createElement('section');mainCard.id='dpmax-main-card';
   const actionBar=document.createElement('div');actionBar.id='dpmax-main-actions';
   actionBar.append(panel.querySelector('#dpmax-copy-table'),panel.querySelector('#dpmax-api-table'));
