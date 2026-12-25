@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.98
+// @version      2.0.99
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -21,7 +21,17 @@
 // @grant        unsafeWindow
 // ==/UserScript==
 
-/* Bundled adapters: inline execution avoids external @require loading failures. */
+/* ============================================================================
+ * CREDIT MONITORING INTEGRATIONS — PROVIDER ADAPTERS
+ * Each provider block below is intentionally isolated. Keep provider-specific
+ * capture and normalization logic inside its own block; do not cross-wire APIs.
+ * These adapters are bundled inline to avoid external @require loading failures.
+ * ============================================================================ */
+
+/* --------------------------------------------------------------------------
+ * PROVIDER 1 OF 4 — MYFREESCORENOW (MFSN)
+ * Captures the authenticated MFSN credit-report response and validates its shape.
+ * -------------------------------------------------------------------------- */
 /* Sana Accurate — MyFreeScoreNow adapter
  * Captures the authenticated report response from the active MFSN session.
  * No account IDs or session credentials are hardcoded.
@@ -72,6 +82,10 @@
   };
   window.SanaAccurateMFSNAdapter = { install, valid };
 })();
+/* --------------------------------------------------------------------------
+ * PROVIDER 2 OF 4 — SMARTCREDIT
+ * Captures and normalizes SmartCredit's three-bureau report payload.
+ * -------------------------------------------------------------------------- */
 /* Sana Accurate — SmartCredit three-bureau adapter */
 (() => {
 'use strict';
@@ -268,6 +282,10 @@ const install=cb=>{
 };
 PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
 })();
+/* --------------------------------------------------------------------------
+ * PROVIDER 3 OF 4 — MYSCOREIQ
+ * Captures and normalizes MyScoreIQ report data independently of other providers.
+ * -------------------------------------------------------------------------- */
 /* Sana Accurate — MyScoreIQ adapter
  * Captures the authenticated CSID report JSONP response and normalizes its single-bureau data.
  */
@@ -449,6 +467,10 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   PAGE.__SANA_MYSCOREIQ_ADAPTER_STATUS__=()=>({callbackWrapped,capturedCount,lastCaptureAt,lastError:PAGE.__SANA_MYSCOREIQ_LAST_ERROR__||null});
   PAGE.SanaAccurateMyScoreIQAdapter={install,normalize};
 })();
+/* --------------------------------------------------------------------------
+ * PROVIDER 4 OF 4 — IDENTITYIQ
+ * Captures and normalizes IdentityIQ report data independently of other providers.
+ * -------------------------------------------------------------------------- */
 /* Sana Accurate — IdentityIQ adapter
  * Captures the live JSONP report callback on member.identityiq.com.
  * Does not use sample report values, pdt IDs, cookies, or session tokens.
@@ -742,6 +764,12 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   };
   PAGE.SanaAccurateIDIQAdapter = { install, normalize };
 })();
+
+/* ============================================================================
+ * SHARED REPORT BRIDGE — PROVIDER HANDOFF
+ * Receives normalized reports from the four adapters, applies shared validation,
+ * and publishes snapshots to the panel. Provider-specific parsing stays above.
+ * ============================================================================ */
 (() => {
   'use strict';
   if (window.__SANA_ACCURATE_PANEL__) return;
@@ -887,15 +915,34 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const n=Number(amount);
     return Number.isFinite(n)?new Intl.NumberFormat('en-US',{style:'currency',currency,maximumFractionDigits:0}).format(n):String(amount);
   };
+  /* ========================================================================
+   * CENTRAL CSS CUSTOMIZATION AREA
+   * All primary panel styling is maintained in this template literal.
+   * Quick guide to the rules below:
+   *  1. Launcher / backdrop / panel frame — floating window position and size.
+   *  2. Header / tools / navigation — top controls and sidebar layout.
+   *  3. Counts / cards / bureau rows — report information and account appearance.
+   *  4. Inquiry / date controls — inquiry cards, cutoff input, calendar and states.
+   *  5. Modals / settings — raw JSON, API preview and settings popover.
+   *  6. Theme / typography — colors, borders, font sizes and control appearance.
+   *  7. Responsive overrides — @media rules for smaller screens.
+   *
+   * Edit the matching selector/rule only. Later rules intentionally override
+   * earlier defaults; preserve that order unless you are changing the cascade.
+   * ======================================================================== */
   const css=`
+    /* 01 — Launcher button: fixed position, dimensions, shape and default colors. */
     #dpmax-launcher{position:fixed;right:22px;bottom:22px;z-index:2147483646;width:112px;height:112px;min-height:112px;padding:8px;display:flex;align-items:center;justify-content:center;overflow:visible;border:2px solid #526779;border-radius:62.5%;background:#202832;color:#e7edf4;cursor:pointer;box-shadow:0 5px 18px #0008;text-shadow:none;font:700 14px/1.2 system-ui;transform:none;transition:background .18s,border-color .18s}
     #dpmax-launcher img{display:block;flex:0 0 100px;width:100px;height:100px;object-fit:contain;pointer-events:none}
     #dpmax-launcher:hover{background:#2b3947;border-color:#8ba6bd}
     @media(prefers-reduced-motion:reduce){#dpmax-launcher{transition:none}}
+    /* 02 — Backdrop: dim/blur layer shown behind the open panel. */
     #dpmax-backdrop{position:fixed;inset:0;z-index:2147483645;background:#080c1299;backdrop-filter:blur(5px);opacity:0;visibility:hidden;transition:.18s}
     #dpmax-backdrop.dp-visible{opacity:1;visibility:visible}
+    /* 03 — Main panel frame: overall size, placement, grid and base surface. */
     #dpmax-panel{position:fixed;z-index:2147483647;left:50%;top:50%;transform:translate(-50%,-50%);display:none;grid-template-columns:190px minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);width:min(1040px,calc(100vw - 32px));height:min(760px,90vh);overflow:hidden;background:#171d25;color:#e7edf4;border:1px solid #394653;border-radius:17.5px;box-shadow:0 12px 38px #0006;font:13px/1.5 system-ui}
     #dpmax-panel.dp-open{display:grid}
+    /* 04 — Header: report identity, metadata and close/settings controls. */
     #dpmax-head{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:16px 20px;background:#202832;border-bottom:1px solid #35414c}
     #dpmax-head strong{display:flex;align-items:center;gap:9px;font-size:15px}
     #dpmax-head .dpmax-header-left{display:grid;gap:3px;min-width:0}#dpmax-report-meta{font-size:11px;line-height:1.4;color:#aebbc8;overflow-wrap:anywhere}#dpmax-report-meta strong{display:inline;font-size:11px;color:#e7edf4;font-weight:700}
@@ -903,6 +950,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     .dpmax-brand-name{font-weight:800;letter-spacing:.06em}.dpmax-version{font-size:10px;color:#91a0af;font-weight:500}
     #dpmax-head button{border:0;background:transparent;color:#dce5ee;cursor:pointer}
     #dpmax-close{font-size:23px}#dpmax-settings-button{font-size:18px}
+    /* 05 — Toolbar: search field, copy/API actions and inquiry sorting controls. */
     #dpmax-tools{grid-column:2;grid-row:2;display:flex;gap:10px;align-items:center;padding:16px 20px 10px}
     #dpmax-search{flex:1;min-width:0;padding:10px 12px;border:1px solid #3b4856;border-radius:10px;background:#101720;color:#e7edf4;font:inherit}
     #dpmax-copy-table,#dpmax-api-table{padding:10px 13px;border:0;border-radius:10px;background:#315fba;color:white;font-weight:650;cursor:pointer}
@@ -912,19 +960,24 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-full-table-wrap{max-height:min(72vh,680px);overflow:auto;margin-top:12px;border:1px solid #35414c;border-radius:11.25px}
     #dpmax-full-table{width:100%;border-collapse:collapse;min-width:760px;font-size:11px}#dpmax-full-table th{position:sticky;top:0;background:#263443;color:#c9d9e8;text-align:left;font-size:10px;text-transform:uppercase}
     #dpmax-full-table th,#dpmax-full-table td{padding:10px 11px;border-bottom:1px solid #35414c;vertical-align:top}#dpmax-full-table tbody tr:nth-child(even){background:#1b2530}#dpmax-full-table td{color:#dce5ee;overflow-wrap:anywhere}
+    /* 13 — API preview modal: image/content preview sizing and backdrop state. */
     #dpmax-api-modal{width:min(1100px,calc(100vw - 28px));max-height:90vh;overflow:hidden;padding:20px}
     #dpmax-api-modal header{padding-bottom:12px;border-bottom:1px solid #35414c}
+    /* 06 — Summary cards: live counts displayed above the report records. */
     #dpmax-counts{grid-column:2;grid-row:3;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:6px 20px 14px}
     .dpmax-count-card{min-width:0;padding:13px 15px;border:1px solid #35414c;border-radius:11.25px;background:#202832}
     .dpmax-count-value{display:block;font-size:26px;font-weight:750}.dpmax-count-label{font-size:10px;color:#9eacb9;text-transform:uppercase;letter-spacing:.05em}
+    /* 07 — Navigation: sidebar tabs and their active/hover states. */
     #dpmax-tabs{grid-column:1;grid-row:2/6;display:flex;flex-direction:column;gap:7px;padding:16px 10px;background:#141a21;border-right:1px solid #35414c}
     .dpmax-tab{display:flex;align-items:center;gap:10px;width:100%;padding:14px 12px;border:1px solid transparent;border-radius:10px;background:transparent;color:#aebbc8;text-align:left;font:600 12px system-ui;cursor:pointer}
     .dpmax-tab::before{content:"";width:7px;height:7px;border-radius:62.5%;background:currentColor;opacity:.65}
     .dpmax-tab:hover{background:#222d38;color:#e7edf4}.dpmax-tab.dp-active{background:#263b53;border-color:#3c5d80;color:#fff}
     #dpmax-summary{grid-column:2;grid-row:4;padding:0 20px 10px;color:#9eacb9;font-size:11px}
+    /* 08 — Report list: scrolling area that contains account and inquiry cards. */
     #dpmax-list{grid-column:2;grid-row:5;min-height:0;overflow:auto;padding:0 20px 20px}
     .dpmax-empty{display:grid;place-items:center;min-height:180px;padding:25px;text-align:center;color:#9eacb9;background:#202832;border:1px solid #35414c;border-radius:12.5px}
     
+    /* 09 — Record cards: account/inquiry card surfaces, spacing and borders. */
     .dpmax-card{margin:0 0 11px;padding:13px 14px;background:#202832;border:1px solid #35414c;border-radius:12.5px}
     .dpmax-account-card.dpmax-open-negative{background:#352326;border-color:#8e454b}
     .dpmax-account-card.dpmax-open-negative .dpmax-card-title{color:#ffb4b4}
@@ -963,6 +1016,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     .dpmax-history th{color:#9fb4c9;font-weight:650}.dpmax-history td:first-child,.dpmax-history th:first-child{text-align:left}
     .dpmax-history .dp-hist-negative{color:#ffaaaa;background:#48272b}.dpmax-history .dp-hist-positive{color:#a6dfc1}
     .dpmax-inquiry-meta{display:flex;flex-wrap:wrap;gap:6px 15px;margin-top:8px;color:#c5d0db;font-size:11px}
+    /* 10 — Inquiry controls: cutoff date, calendar button, help and sort layout. */
     .dpmax-inquiry-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 14px;padding:13px 14px;background:#202832;border:1px solid #35414c;border-radius:12.5px}
     .dpmax-inquiry-tools label{font-size:11px;font-weight:700;color:#c5d0db}
     .dpmax-date-wrap{display:flex;align-items:center;gap:6px}
@@ -985,9 +1039,11 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     .dpmax-tab{min-height:44px;font-size:13px}
     @media(max-width:650px){#dpmax-panel{grid-template-columns:112px minmax(0,1fr);height:96vh}#dpmax-head{padding:12px}#dpmax-tools{padding:10px;gap:6px}#dpmax-search{flex-basis:100%}#dpmax-tabs{padding:12px 7px}.dpmax-tab{padding:10px 7px;font-size:11px}#dpmax-summary{padding:0 10px 9px}#dpmax-list{padding:0 10px 12px}}
     @media(max-width:420px){#dpmax-panel{grid-template-columns:94px minmax(0,1fr)}.dpmax-tab{font-size:10px}.dpmax-count-value{font-size:18px}.dpmax-count-label{font-size:8px}}
+    /* 11 — Settings popover: appearance and display-mode controls. */
     #dpmax-settings-popover{display:none;position:absolute;z-index:5;right:52px;top:54px;padding:14px;background:#202832;border:1px solid #465565;border-radius:12.5px}
     #dpmax-settings-popover.dp-visible{display:block}.dpmax-settings-section{display:grid;gap:10px}
     #dpmax-view-raw-json,#dpmax-raw-copy{padding:8px 11px;border:1px solid #536171;border-radius:8.75px;background:#263747;color:#e7edf4;font:inherit;font-size:12px;cursor:pointer}
+    /* 12 — Raw report modal: JSON viewer, metadata and copy controls. */
     #dpmax-raw-modal{display:none;position:fixed;z-index:2147483649;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1100px,calc(100vw - 32px));height:min(82vh,850px);overflow:hidden;background:#171d25;color:#e7edf4;border:1px solid #465565;border-radius:15px;box-shadow:0 14px 44px #0009;font:13px/1.5 system-ui}
     #dpmax-raw-modal.dp-visible{display:flex;flex-direction:column}
     #dpmax-raw-modal header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#202832;border-bottom:1px solid #35414c}
@@ -1014,7 +1070,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-api-close:hover{background:#333}#dpmax-api-close:focus-visible{outline:3px solid #fff;outline-offset:3px}
     #dpmax-backdrop.dp-modal-dim{z-index:2147483647;opacity:1;visibility:visible;background:#000b;backdrop-filter:blur(3px)}
     @media(max-width:650px){#dpmax-panel{grid-template-columns:125px minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);width:calc(100vw - 16px);height:94vh}#dpmax-tools{flex-wrap:wrap}#dpmax-counts{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:6px 10px 10px}.dpmax-count-card{padding:9px}.dpmax-count-value{font-size:22px}.dpmax-count-label{font-size:8px}.dpmax-fields{grid-template-columns:1fr}.dpmax-bureau-row{grid-template-columns:75px minmax(0,1fr)}}
-     /* Consistent warm-neutral interface system */
+     /* 14 — Theme tokens: central background, surface, text, border and focus colors.
+       Change these variables first when adjusting the overall interface palette. */
+    /* Consistent warm-neutral interface system */
      #dpmax-panel{--ui-bg:#1b1f24;--ui-surface:#252a30;--ui-field:#151a20;--ui-border:#3a424c;--ui-border-strong:#56616e;--ui-text:#e5eaf0;--ui-muted:#a4afbc;--ui-focus:#78a9e6;background:var(--ui-bg);color:var(--ui-text);border:1px solid var(--ui-border);border-radius:17.5px;box-shadow:0 10px 30px #0005;font-family:Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:0}
      #dpmax-head{background:#242b33;border-color:var(--ui-border);padding:16px 20px}
      #dpmax-head strong{font-size:15px;letter-spacing:.01em}#dpmax-report-meta{color:var(--ui-muted)}
@@ -1071,7 +1129,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      #dpmax-api-modal header{border-color:var(--ui-border)}
      @media(hover:none){.dpmax-card:hover{border-color:var(--ui-border)}}
 
-     /* Inquiry cards and navigation refinement */
+     /* 15 — Inquiry status and navigation refinements: connected/unconnected states. */
+    /* Inquiry cards and navigation refinement */
      .dpmax-connected{border-color:#8e454b!important;background:#352326!important}
      .dpmax-connected .dpmax-inquiry-status{background:#592a31!important;color:#ffb5ba!important}
      .dpmax-unconnected{border-color:#55504a!important;background:#292725!important}
@@ -1092,7 +1151,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      #dpmax-head button#dpmax-settings-button:hover,#dpmax-head button#dpmax-close:hover{background:#30343a;border-color:var(--ui-border-strong)}
      #dpmax-head button#dpmax-settings-button:focus-visible,#dpmax-head button#dpmax-close:focus-visible{outline:2px solid var(--ui-focus);outline-offset:2px}
 
-     /* Final dark-mode control and inquiry state corrections */
+     /* 16 — Dark-mode corrections: final overrides for controls and inquiry states. */
+    /* Final dark-mode control and inquiry state corrections */
      .dpmax-unconnected{border-color:#39745b!important;background:#20342d!important}
      .dpmax-unconnected .dpmax-inquiry-status{background:#174b36!important;color:#a9e9c6!important}
      #dpmax-head button#dpmax-settings-button,#dpmax-head button#dpmax-close{border:0!important;border-color:transparent!important;background:transparent!important;box-shadow:none!important}
@@ -1107,7 +1167,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      .dpmax-card.dpmax-unconnected .dpmax-inquiry-status{background:#592a31!important;color:#ffb5ba!important}
 
 
-     /* Larger, readable interface and smart-search highlighting */
+     /* 17 — Typography and scale: global readability, control sizes and search highlights. */
+    /* Larger, readable interface and smart-search highlighting */
      #dpmax-panel{width:min(1200px,calc(100vw - 24px))!important;height:min(900px,94vh)!important;grid-template-columns:230px minmax(0,1fr)!important;font-size:19.5px!important}
      #dpmax-panel #dpmax-head{padding:24px 30px!important}
      #dpmax-panel #dpmax-head strong{font-size:22.5px!important;gap:13px!important}
@@ -1182,6 +1243,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel .dpmax-button-color-choice button[aria-pressed="true"]{outline:2px solid #e5eaf0!important;outline-offset:2px!important;border-color:#e5eaf0!important}
     #dpmax-panel .dpmax-button-color-choice button:focus-visible{outline:2px solid var(--ui-focus)!important;outline-offset:3px!important}
   
+    /* 18 — Sidebar layout: full-height navigation and report header placement. */
     /* Catapult final layout: full-height sidebar and report details in main header */
     #dpmax-panel{position:fixed!important;inset:0!important;left:0!important;top:0!important;transform:none!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;grid-template-columns:250px minmax(0,1fr)!important;grid-template-rows:92px 88px auto auto minmax(0,1fr)!important;border:0!important;border-radius:0!important;box-shadow:0 12px 42px #0007!important;overflow:hidden!important}
     #dpmax-panel #dpmax-tabs{grid-column:1!important;grid-row:1/6!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;min-height:0!important;height:100%!important;padding:24px 16px 16px!important;background:#12171d!important;border:0!important;border-right:1px solid #303b47!important}
@@ -1225,9 +1287,11 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       #dpmax-panel .dpmax-tab{font-size:10px!important;padding:10px 6px!important;min-height:48px!important}
       #dpmax-panel #dpmax-report-meta{font-size:10px!important}
     }
+    /* 19 — Floating panel geometry: centered window dimensions and outer frame. */
     /* Catapult floating panel: centered at 70% of the viewport */
     #dpmax-panel{inset:auto!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:70vw!important;height:70vh!important;max-width:calc(100vw - 24px)!important;max-height:calc(100vh - 24px)!important;border:1px solid #394653!important;border-radius:22.5px!important;box-shadow:0 18px 54px #0008!important}
 
+    /* 20 — Compact layout refinements: toolbar/header/count/list spacing and sizing. */
     /* Catapult compact floating-panel layout refinements */
     #dpmax-panel{grid-template-rows:64px 92px auto auto minmax(0,1fr)!important}
     #dpmax-panel #dpmax-tools{grid-column:2!important;grid-row:1!important;padding:10px 24px!important;gap:10px!important;border:0!important}
