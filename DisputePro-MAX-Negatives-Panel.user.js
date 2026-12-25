@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.108
+// @version      2.0.109
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1348,7 +1348,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel #dpmax-content-container>#dpmax-head{padding-top:0!important;padding-bottom:0!important}
     #dpmax-panel #dpmax-content-container>#dpmax-counts{padding-top:0!important;padding-bottom:0!important}
     /* Inner spacing for unified report container v2.0.39 */
-    #dpmax-panel #dpmax-content-container{padding:28px!important;box-sizing:border-box!important}
+    #dpmax-panel #dpmax-content-container{padding:38px!important;box-sizing:border-box!important}
     /* Unified report content container v2.0.38 */
     #dpmax-panel #dpmax-content-container{grid-column:2!important;grid-row:1!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto minmax(0,1fr)!important;min-width:0!important;min-height:0!important;width:100%!important;height:100%!important;overflow:hidden!important}
     #dpmax-panel #dpmax-content-container>#dpmax-head{grid-column:1!important;grid-row:1!important;min-width:0!important}
