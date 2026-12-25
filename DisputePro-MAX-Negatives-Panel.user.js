@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.98
+// @version      2.0.99
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1565,6 +1565,28 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      #dpmax-panel #dpmax-tabs .dpmax-tab{background:transparent!important;border:0!important}
      #dpmax-panel #dpmax-tabs .dpmax-tab[aria-selected="true"],
      #dpmax-panel #dpmax-tabs .dpmax-tab.dp-active{background:#1C1C1E!important}
+
+     /* ========================================================================
+      * FLOATING PANEL SIZE — LAPTOP BASELINE
+      * Standard desktop/laptop size: 1080px wide × 720px high.
+      * Tuned for a ThinkPad T14-class laptop with the browser window using
+      * roughly 75% of the available screen area.
+      *
+      * The panel keeps this exact size whenever the viewport can fit it.
+      * On smaller browser windows, max-width/max-height shrink it just enough
+      * to preserve a 16px breathing margin; the panel's inner content scrolls.
+      * Adjust width and height here to change the normal desktop panel size.
+      * ======================================================================== */
+     #dpmax-panel{
+       width:1080px!important;
+       height:720px!important;
+       max-width:calc(100vw - 32px)!important;
+       max-height:calc(100vh - 32px)!important;
+       box-sizing:border-box!important;
+       left:50%!important;
+       top:50%!important;
+       transform:translate(-50%,-50%)!important;
+     }
      #dpmax-panel *{border-color:#27272E!important}
 
      #dpmax-panel #dpmax-tabs .dpmax-tab{background:#1C1C1E!important;border:0!important}
