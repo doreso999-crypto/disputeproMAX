@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.106
+// @version      2.0.107
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1615,7 +1615,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      #dpmax-panel #dpmax-tabs .dpmax-tab.dp-active{background:#1C1C1E!important}
 
      /* v2.0.103: move the nav background onto the sidebar wrapper. */
-     #dpmax-panel #dpmax-sidebar{box-sizing:border-box!important;padding:28px 36px 28px 28px!important;background:#0B0B0D!important}
+     #dpmax-panel #dpmax-sidebar{box-sizing:border-box!important;padding:28px!important;background:#0B0B0D!important}
      #dpmax-panel #dpmax-sidebar>#dpmax-tabs{padding:0!important;box-sizing:border-box!important;background:transparent!important}
 
      /* v2.0.104: align the Catapult brand to the left side of the nav. */
@@ -1625,6 +1625,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
 
      /* v2.0.105: remove the right inset from sidebar navigation buttons. */
       /* v2.0.106: increase the sidebar wrapper's right padding by 8px. */
+      /* v2.0.107: restore the sidebar wrapper's right padding to 28px. */
      #dpmax-panel #dpmax-sidebar-nav .dpmax-tab,
      #dpmax-panel .dpmax-sidebar-nav .dpmax-tab{padding-right:0!important}
 
