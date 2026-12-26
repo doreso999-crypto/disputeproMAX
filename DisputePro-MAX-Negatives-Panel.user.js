@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.121
+// @version      2.0.122
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -2294,6 +2294,25 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const text=[title,number,filed,bureauStatus].join(' ');
     return '<article class="dpmax-card dpmax-negative-item" data-search="'+esc(text.toLowerCase())+'"><div class="dpmax-card-title">'+esc(title)+'</div><div class="dpmax-primary-line">'+esc(number)+'</div><div class="dpmax-card-sub">Date filed: '+esc(filed)+'</div><div class="dpmax-primary-line dpmax-account-status">'+esc(bureauStatus)+'</div></article>';
   }
+  function safeAccountCard(account,index,category){
+    try{return accountCard(account,index,category);}
+    catch(error){
+      console.error('[DisputeProMAX] Account card rendering failed; using safe fallback:',error,account);
+      const bureaus=BUREAUS.filter(b=>account?.accountName?.[b]||account?.accountNumber?.[b]||account?.isNegative?.[b]);
+      const name=bureaus.map(b=>account.accountName?.[b]).find(Boolean)||'Unnamed account';
+      const number=bureaus.map(b=>account.accountNumber?.[b]).find(Boolean)||'—';
+      const balance=bureaus.map(b=>account.balanceAmount?.[b]).map(value=>{
+        const amount=typeof value==='object'?value?.amount:value;
+        return amount===null||amount===undefined||amount===''?'':String(amount);
+      }).find(Boolean)||'—';
+      const details=bureaus.map(b=>{
+        const status=String(account.accountStatus?.[b]||account.accountCondition?.[b]||account.accountOpen?.[b]||'');
+        return '<div class="dpmax-primary-line">'+esc(BUREAU_LABEL[b]||b)+': '+esc(status||'Reporting')+'</div>';
+      }).join('');
+      const searchText=[name,number,balance,...bureaus.map(b=>BUREAU_LABEL[b]||b)].join(' ');
+      return '<article class="dpmax-card dpmax-account-card" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(number)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balance)+'</div>'+details+'</div></article>';
+    }
+  }
   function render(){
     if(!report)return;
     const {neg,open}=allAccounts(),inquiries=Array.isArray(report.allInquiries)?report.allInquiries:[];
@@ -2302,8 +2321,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const bankruptcyRows=itemRows.filter(row=>row.account.isPublicRecord===true&&/^Bankruptcy/i.test(row.classification));
     const otherItemRows=itemRows.filter(row=>!(row.account.isPublicRecord===true&&/^Bankruptcy/i.test(row.classification)));
     const entries={
-      negatives:{items:neg.map((a,i)=>accountCard(a,i,'Negative account')),label:'Negative accounts'},
-      'open-accounts':{items:open.map((a,i)=>accountCard(a,i,'Open account')),label:'Open accounts'},
+      negatives:{items:neg.map((a,i)=>safeAccountCard(a,i,'Negative account')),label:'Negative accounts'},
+      'open-accounts':{items:open.map((a,i)=>safeAccountCard(a,i,'Open account')),label:'Open accounts'},
       'negative-items':{items:[...bankruptcyRows.map(bankruptcyItemCard),...otherItemRows.map(negativeItemCard)],label:'Negative items'},
       inquiries:{items:inquiries.length?[inquirySections(inquiries,open)]:[report.idiqMetadata?'<div class="dpmax-empty">Individual inquiry records are not included in this IdentityIQ report response.</div>':'<div class="dpmax-empty">No inquiry records were found in this report.</div>'],label:'Inquiries'},
       'new-hard':{items:[lastReportedControls()+(newHard.length?inquirySections(newHard,open,false):'<div class="dpmax-empty">No hard inquiries were found in the selected lookback window.</div>')],label:'New hard inquiries'},
