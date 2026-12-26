@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.110
+// @version      2.0.111
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -2063,7 +2063,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const displayBalance=priority.map(b=>account.balanceAmount?.[b]).map(primaryMoney).find(v=>v!=='—')||'—';
     const bureauDots=BUREAUS.map(bureau=>{
       const bureauComments=Array.isArray(account.comments?.[bureau])?account.comments[bureau]:[];
-      const hasData=[account.accountName?.[bureau],account.accountNumber?.[bureau],account.balanceAmount?.[bureau],account.dateOpened?.[bureau],account.dateClosed?.[bureau],account.accountStatus?.[bureau],account.accountCondition?.[bureau],account.accountOpen?.[bureau],account.isNegative?.[bureau],bureauComments.length?bureauComments:null].some(value=>value!==undefined&&value!==null&&value!=='');
+      const hasData=[account.accountName?.[bureau],account.accountNumber?.[bureau],account.balanceAmount?.[bureau],account.dateOpened?.[bureau],account.dateClosed?.[bureau],account.accountStatus?.[bureau],account.accountCondition?.[bureau],account.accountOpen?.[bureau],bureauComments.length?bureauComments:null].some(value=>value!==undefined&&value!==null&&value!=='');
       const negative=String(account.isNegative?.[bureau]||'').toLowerCase()==='negative';
       const state=!hasData?'none':negative?'negative':'reported';
       return '<span class="dpmax-bureau-dot dpmax-bureau-dot-'+state+'" title="'+esc(BUREAU_LABEL[bureau]+': '+(state==='none'?'No data':state==='negative'?'Negative':'Reporting'))+'" aria-label="'+esc(BUREAU_LABEL[bureau]+': '+(state==='none'?'No data':state==='negative'?'Negative':'Reporting'))+'"></span>';
@@ -2083,8 +2083,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       const commentMarkup=[...new Set(bureauComments.map(item=>String(item?.description||item?.code||'').trim()).filter(Boolean))].map(value=>'<div class="dpmax-comment">'+esc(value)+'</div>').join('');
       return '<section class="dpmax-accordion-bureau"><div class="dpmax-accordion-bureau-title">'+esc(BUREAU_LABEL[bureau])+'</div><div class="dpmax-accordion-fields">'+fieldMarkup+'</div>'+(commentMarkup?'<div class="dpmax-accordion-comments"><div class="dpmax-section-label">Comments / remarks</div>'+commentMarkup+'</div>':'')+'</section>';
     }).join('');
-    const expandedMarkup='<div class="dpmax-account-expanded" hidden><div class="dpmax-account-expanded-grid">'+bureauDetails+'</div>'+historicalNotice+collectionReviewNotice+'</div>';
-    return '<article class="dpmax-card dpmax-account-card'+openState+'" data-search="'+esc(searchText)+'"><button type="button" class="dpmax-account-row" aria-expanded="false"><span class="dpmax-account-name" title="'+esc(name)+'">'+esc(name)+'</span><span class="dpmax-account-number" title="'+esc(displayNumber)+'">'+esc(displayNumber)+'</span><span class="dpmax-account-balance" title="'+esc(displayBalance)+'">'+esc(displayBalance)+'</span><span class="dpmax-account-bureaus" aria-label="Equifax, Experian, TransUnion">'+bureauDots+'</span><span class="dpmax-account-chevron" aria-hidden="true">⌄</span></button>'+expandedMarkup+'</article>';
+    const expandedMarkup='<div class="dpmax-account-expanded" hidden><div class="dpmax-primary-line dpmax-opened">'+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status">'+esc(classification)+'</div>':'')+'<div class="dpmax-account-expanded-grid">'+bureauDetails+'</div>'+historicalNotice+collectionReviewNotice+'</div>';
+    return '<article class="dpmax-card dpmax-account-card'+openState+'" data-search="'+esc(searchText)+'"><button type="button" class="dpmax-account-row" aria-expanded="false"><span class="dpmax-account-name dpmax-card-title" title="'+esc(name)+'">'+esc(name)+'</span><span class="dpmax-account-number" title="'+esc(displayNumber)+'">'+esc(displayNumber)+'</span><span class="dpmax-account-balance" title="'+esc(displayBalance)+'">'+esc(displayBalance)+'</span><span class="dpmax-account-bureaus" aria-label="Equifax, Experian, TransUnion">'+bureauDots+'</span><span class="dpmax-account-chevron" aria-hidden="true">⌄</span></button>'+expandedMarkup+'</article>';
   }
   function inquiryTimestamp(value){
     if(value===null||value===undefined||value==='')return NaN;
