@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.119
+// @version      2.0.120
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -927,6 +927,10 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-summary{grid-column:2;grid-row:4;padding:0 20px 10px;color:#9eacb9;font-size:11px}
     #dpmax-list{grid-column:2;grid-row:5;min-height:0;overflow:auto;padding:0 20px 20px}
     .dpmax-empty{display:grid;place-items:center;min-height:180px;padding:25px;text-align:center;color:#9eacb9;background:#202832;border:1px solid #35414c;border-radius:12.5px}
+    .dpmax-loading-state{gap:14px;align-content:center}
+    .dpmax-loader{display:block;width:30px;height:30px;border:3px solid #526171;border-top-color:#8fb8e8;border-radius:50%;animation:dpmax-spin .8s linear infinite}
+    @keyframes dpmax-spin{to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){.dpmax-loader{animation:none;border-top-color:#8fb8e8}}
     
     .dpmax-card{margin:0 0 11px;padding:13px 14px;background:#202832;border:1px solid #35414c;border-radius:12.5px}
     .dpmax-account-card.dpmax-open-negative{background:#352326;border-color:#8e454b}
@@ -2516,22 +2520,35 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     summary.textContent=source+' report loaded · '+(snapshot.capturedAt?new Date(snapshot.capturedAt).toLocaleString():'Current report');
     return true;
   }
+  function loadingMarkup(label){
+    return '<div class="dpmax-empty dpmax-loading-state"><span class="dpmax-loader" aria-hidden="true"></span><span>Waiting for '+esc(label)+' report data…</span></div>';
+  }
   function loadData(){
     const source=IS_IDIQ_HOST?'idiq':IS_SMARTCREDIT_HOST?'smartcredit':IS_MYSCOREIQ_HOST?'myscoreiq':'mfsn',key=BRIDGE_KEYS[source],label=source==='idiq'?'IdentityIQ':source==='smartcredit'?'SmartCredit':source==='myscoreiq'?'MyScoreIQ':'MyFreeScoreNow';
     reportSubscribers.add(applySnapshot);
-    if(source==='idiq'){
-      const current=window.__SANA_ACCURATE_LATEST_REPORTS__?.idiq;
-      if(current)applySnapshot(current);
-      else{
-        report=null;
-        list.innerHTML='<div class="dpmax-empty">Waiting for a fresh IdentityIQ report capture. Reload this report page and wait for the report to finish loading.</div>';
-        summary.textContent='No fresh IdentityIQ capture in this page session.';
-      }
+    const current=window.__SANA_ACCURATE_LATEST_REPORTS__?.[source];
+    if(current&&applySnapshot(current))return;
+    report=null;
+    list.innerHTML=loadingMarkup(label);
+    summary.textContent='Waiting for your '+label+' report…';
+    if(typeof GM_getValue!=='function'){
+      summary.textContent='Waiting for live '+label+' report capture.';
       return;
     }
-    summary.textContent='Waiting for your '+label+' report…';
-    if(typeof GM_getValue!=='function'){list.innerHTML='<div class="dpmax-empty">Userscript storage is unavailable. Enable Tampermonkey storage permissions.</div>';return;}
-    Promise.resolve(GM_getValue(key,null)).then(snapshot=>{if(snapshot)applySnapshot(snapshot);else{list.innerHTML='<div class="dpmax-empty">No '+label+' report captured yet. Open the credit report, wait for it to load, then return here.</div>';summary.textContent='Waiting for your '+label+' report.';}}).catch(()=>{list.innerHTML='<div class="dpmax-empty">Could not read the saved '+label+' report.</div>';});
+    Promise.resolve(GM_getValue(key,null)).then(snapshot=>{
+      if(snapshot&&applySnapshot(snapshot))return;
+      // The in-page capture may complete while storage is being read.
+      const latest=window.__SANA_ACCURATE_LATEST_REPORTS__?.[source];
+      if(latest&&applySnapshot(latest))return;
+      list.innerHTML=loadingMarkup(label);
+      summary.textContent='Waiting for your '+label+' report…';
+    }).catch(error=>{
+      console.error('[DisputeProMAX] Could not read '+label+' snapshot:',error);
+      const latest=window.__SANA_ACCURATE_LATEST_REPORTS__?.[source];
+      if(latest&&applySnapshot(latest))return;
+      list.innerHTML=loadingMarkup(label);
+      summary.textContent='Waiting for your '+label+' report…';
+    });
     if(typeof GM_addValueChangeListener==='function')GM_addValueChangeListener(key,(_key,_oldValue,newValue)=>{if(newValue)applySnapshot(newValue);});
   }
   loadData();
