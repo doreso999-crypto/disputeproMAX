@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.118
+// @version      2.0.119
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -497,19 +497,23 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     }
     return '';
   };
+  const asArray = value => value == null ? [] : Array.isArray(value) ? value : [value];
   const normalize = payload => {
     let root = payload;
     if (typeof root === 'string') {
-      const raw = root.trim().replace(/^JSON_CALLBACK\s*\(/, '').replace(/\);?\s*$/, '');
+      const raw = root.trim()
+        .replace(/^[\w$.]+\s*\(/, '')
+        .replace(/\)\s*;?\s*$/, '');
       try { root = JSON.parse(raw); } catch (_) { return null; }
     }
-    const components = root?.BundleComponents?.BundleComponent;
-    if (!Array.isArray(components)) return null;
+    root = root?.data || root?.result || root;
+    const components = asArray(root?.BundleComponents?.BundleComponent);
+    if (!components.length) return null;
     const reports = components.map(item => item?.TrueLinkCreditReportType).filter(Boolean);
-    const partitions = reports.flatMap(report => Array.isArray(report.TradeLinePartition) ? report.TradeLinePartition : []);
+    const partitions = reports.flatMap(report => asArray(report.TradeLinePartition));
     let rawTradeCount = 0;
     for (const partition of partitions) {
-      const trades = Array.isArray(partition?.Tradeline) ? partition.Tradeline : partition?.Tradeline ? [partition.Tradeline] : [];
+      const trades = asArray(partition?.Tradeline);
       rawTradeCount += trades.length;
     }
     if (!partitions.length && !reports.some(report => report?.PublicRecordPartition || report?.PulblicRecordPartition)) return null;
@@ -590,12 +594,11 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const negativeClosed = negative.filter(a => Object.values(a.accountOpen).includes('CLOSED'));
     const negativeMixed = negative.filter(a => Object.values(a.accountOpen).includes('OPEN') && Object.values(a.accountOpen).includes('CLOSED'));
     const inquiryPartitions = reports.flatMap(report => {
-      const value = report?.InquiryPartition;
-      return Array.isArray(value) ? value : value ? [value] : [];
+      return asArray(report?.InquiryPartition);
     });
     const inquiries = inquiryPartitions.flatMap(partition => {
       const value = partition?.Inquiry;
-      return (Array.isArray(value) ? value : value ? [value] : []).filter(Boolean).map(item => {
+      return asArray(value).filter(Boolean).map(item => {
         const sourceBureau = item?.Source?.Bureau || {};
         const rawBureau = text(item?.['@bureau'] || sourceBureau['@symbol'] || sourceBureau['@description'] || sourceBureau['@abbreviation']).toUpperCase();
         const provider = BUREAU[rawBureau] || BUREAU[rawBureau.slice(0, 3)] || '';
@@ -615,10 +618,10 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     // Normalize bankruptcy entries into the same account shape used by the panel.
     const publicRecords = reports.flatMap(report => {
       const rawPartitions = report?.PublicRecordPartition ?? report?.PulblicRecordPartition;
-      const partitions = Array.isArray(rawPartitions) ? rawPartitions : rawPartitions ? [rawPartitions] : [];
+      const partitions = asArray(rawPartitions);
       return partitions.flatMap(partition => {
         const rawRecords = partition?.PublicRecord;
-        const records = Array.isArray(rawRecords) ? rawRecords : rawRecords ? [rawRecords] : [];
+        const records = asArray(rawRecords);
         return records.map(record => {
           const sourceBureau = record?.Source?.Bureau || {};
           const rawBureau = text(record?.['@bureau'] || sourceBureau['@symbol'] || sourceBureau['@description'] || sourceBureau['@abbreviation']).toUpperCase();
