@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.122
+// @version      2.0.123
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -2307,10 +2307,21 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       }).find(Boolean)||'—';
       const details=bureaus.map(b=>{
         const status=String(account.accountStatus?.[b]||account.accountCondition?.[b]||account.accountOpen?.[b]||'');
-        return '<div class="dpmax-primary-line">'+esc(BUREAU_LABEL[b]||b)+': '+esc(status||'Reporting')+'</div>';
+        const comments=Array.isArray(account.comments?.[b])?account.comments[b]:[];
+        const commentMarkup=comments.map(item=>String(item?.description||item?.code||'').trim()).filter(Boolean).map(value=>'<div class="dpmax-comment">'+esc(value)+'</div>').join('');
+        const fields='<div class="dpmax-accordion-fields"><div class="dpmax-accordion-field"><span>Account number</span><strong>'+esc(account.accountNumber?.[b]||'—')+'</strong></div><div class="dpmax-accordion-field"><span>Balance</span><strong>'+esc(primaryMoney(account.balanceAmount?.[b]))+'</strong></div><div class="dpmax-accordion-field"><span>Date opened</span><strong>'+esc(date(account.dateOpened?.[b]))+'</strong></div><div class="dpmax-accordion-field"><span>Status</span><strong>'+esc(status||'Reporting')+'</strong></div></div>';
+        return '<section class="dpmax-accordion-bureau"><div class="dpmax-accordion-bureau-title">'+esc(BUREAU_LABEL[b]||b)+'</div>'+fields+(commentMarkup?'<div class="dpmax-accordion-comments"><div class="dpmax-section-label">Comments / remarks</div>'+commentMarkup+'</div>':'')+'</section>';
       }).join('');
-      const searchText=[name,number,balance,...bureaus.map(b=>BUREAU_LABEL[b]||b)].join(' ');
-      return '<article class="dpmax-card dpmax-account-card" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(number)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balance)+'</div>'+details+'</div></article>';
+      const dots=BUREAUS.map(b=>{
+        const present=bureaus.includes(b),negative=String(account.isNegative?.[b]||'').toLowerCase()==='negative';
+        const state=!present?'none':negative?'negative':'reported';
+        return '<span class="dpmax-bureau-dot dpmax-bureau-dot-'+state+'" title="'+esc((BUREAU_LABEL[b]||b)+': '+(state==='none'?'No data':negative?'Negative':'Reporting'))+'"></span>';
+      }).join('');
+      const searchText=[name,number,balance,...bureaus.map(b=>BUREAU_LABEL[b]||b),...bureaus.flatMap(b=>(Array.isArray(account.comments?.[b])?account.comments[b]:[]).map(item=>item?.description||item?.code||''))].join(' ');
+      const openedLine=bureaus.map(b=>date(account.dateOpened?.[b])).filter(value=>value!=='—').join(' / ')||'—';
+      const classification=category==='Negative account'?bureaus.filter(b=>String(account.isNegative?.[b]||'').toLowerCase()==='negative').map(b=>(BUREAU_SHORT[b]||b)+' - '+classifyNegative(account,b)).join('\\n'):'';
+      const expanded='<div class="dpmax-account-expanded" hidden><div class="dpmax-primary-line dpmax-opened">Date opened: '+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status">'+esc(classification)+'</div>':'')+'<div class="dpmax-account-expanded-grid">'+details+'</div></div>';
+      return '<article class="dpmax-card dpmax-account-card"><button type="button" class="dpmax-account-row" aria-expanded="false"><span class="dpmax-account-name dpmax-card-title" title="'+esc(name)+'">'+esc(name)+'</span><span class="dpmax-account-number" title="'+esc(number)+'">'+esc(number)+'</span><span class="dpmax-account-balance" title="'+esc(balance)+'">'+esc(balance)+'</span>'+dots+'<span class="dpmax-account-chevron" aria-hidden="true">⌄</span></button>'+expanded+'</article>';
     }
   }
   function render(){
