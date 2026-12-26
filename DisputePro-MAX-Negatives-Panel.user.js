@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.120
+// @version      2.0.121
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -2526,29 +2526,19 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   function loadData(){
     const source=IS_IDIQ_HOST?'idiq':IS_SMARTCREDIT_HOST?'smartcredit':IS_MYSCOREIQ_HOST?'myscoreiq':'mfsn',key=BRIDGE_KEYS[source],label=source==='idiq'?'IdentityIQ':source==='smartcredit'?'SmartCredit':source==='myscoreiq'?'MyScoreIQ':'MyFreeScoreNow';
     reportSubscribers.add(applySnapshot);
-    const current=window.__SANA_ACCURATE_LATEST_REPORTS__?.[source];
-    if(current&&applySnapshot(current))return;
-    report=null;
-    list.innerHTML=loadingMarkup(label);
-    summary.textContent='Waiting for your '+label+' report…';
-    if(typeof GM_getValue!=='function'){
-      summary.textContent='Waiting for live '+label+' report capture.';
+    if(source==='idiq'){
+      const current=window.__SANA_ACCURATE_LATEST_REPORTS__?.idiq;
+      if(current)applySnapshot(current);
+      else{
+        report=null;
+        list.innerHTML='<div class="dpmax-empty">Waiting for a fresh IdentityIQ report capture. Reload this report page and wait for the report to finish loading.</div>';
+        summary.textContent='No fresh IdentityIQ capture in this page session.';
+      }
       return;
     }
-    Promise.resolve(GM_getValue(key,null)).then(snapshot=>{
-      if(snapshot&&applySnapshot(snapshot))return;
-      // The in-page capture may complete while storage is being read.
-      const latest=window.__SANA_ACCURATE_LATEST_REPORTS__?.[source];
-      if(latest&&applySnapshot(latest))return;
-      list.innerHTML=loadingMarkup(label);
-      summary.textContent='Waiting for your '+label+' report…';
-    }).catch(error=>{
-      console.error('[DisputeProMAX] Could not read '+label+' snapshot:',error);
-      const latest=window.__SANA_ACCURATE_LATEST_REPORTS__?.[source];
-      if(latest&&applySnapshot(latest))return;
-      list.innerHTML=loadingMarkup(label);
-      summary.textContent='Waiting for your '+label+' report…';
-    });
+    summary.textContent='Waiting for your '+label+' report…';
+    if(typeof GM_getValue!=='function'){list.innerHTML='<div class="dpmax-empty">Userscript storage is unavailable. Enable Tampermonkey storage permissions.</div>';return;}
+    Promise.resolve(GM_getValue(key,null)).then(snapshot=>{if(snapshot)applySnapshot(snapshot);else{list.innerHTML='<div class="dpmax-empty">No '+label+' report captured yet. Open the credit report, wait for it to load, then return here.</div>';summary.textContent='Waiting for your '+label+' report.';}}).catch(()=>{list.innerHTML='<div class="dpmax-empty">Could not read the saved '+label+' report.</div>';});
     if(typeof GM_addValueChangeListener==='function')GM_addValueChangeListener(key,(_key,_oldValue,newValue)=>{if(newValue)applySnapshot(newValue);});
   }
   loadData();
