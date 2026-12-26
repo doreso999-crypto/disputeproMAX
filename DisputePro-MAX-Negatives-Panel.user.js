@@ -1665,6 +1665,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      #dpmax-panel #dpmax-sidebar-nav .dpmax-tab,
      #dpmax-panel .dpmax-sidebar-nav .dpmax-tab{padding-right:0!important}
 
+      /* v2.0.114: remove spacing around each accordion card without changing its internal row or expanded-panel padding. */
+      #dpmax-panel #dpmax-main-card #dpmax-list article.dpmax-card.dpmax-account-card{margin:0!important;padding:0!important}
 
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
