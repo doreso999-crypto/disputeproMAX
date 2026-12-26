@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.116
+// @version      2.0.117
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1675,6 +1675,36 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       /* v2.0.116: square the account row button and use the requested charcoal background. */
       #dpmax-panel #dpmax-main-card #dpmax-list button.dpmax-account-row{border-radius:0!important;background:#18181C!important}
       #dpmax-panel #dpmax-main-card #dpmax-list button.dpmax-account-row:hover{background:#18181C!important}
+
+      /* v2.0.117: borderless account rows with full-width separators, larger typography, and a dedicated bureau-dot column. */
+      #dpmax-panel{
+        width:1242px!important;
+        max-width:calc(100vw - 32px)!important;
+      }
+      #dpmax-panel #dpmax-main-card #dpmax-list article.dpmax-card.dpmax-account-card{
+        display:block!important;width:100%!important;box-sizing:border-box!important;
+        border:0!important;border-bottom:1px solid #38383F!important;border-radius:0!important;
+      }
+      #dpmax-panel #dpmax-main-card #dpmax-list button.dpmax-account-row{
+        display:grid!important;
+        grid-template-columns:minmax(0,25ch) minmax(0,30ch) max-content 66px 18px!important;
+        column-gap:18px!important;width:100%!important;
+        border:0!important;border-radius:0!important;background:#18181C!important;
+        font-size:18px!important;
+      }
+      #dpmax-panel #dpmax-main-card #dpmax-list button.dpmax-account-row:hover{
+        border:0!important;background:#18181C!important;
+      }
+      #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-account-name{max-width:25ch!important;font-size:18px!important}
+      #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-account-number{max-width:30ch!important;font-size:18px!important}
+      #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-account-balance{font-size:18px!important}
+      #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-account-bureaus{
+        grid-column:4!important;width:66px!important;min-width:66px!important;
+        justify-content:center!important;gap:9px!important;
+      }
+      #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-account-chevron{grid-column:5!important;font-size:18px!important}
+      #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-account-expanded{border:0!important;border-radius:0!important}
+
 
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
