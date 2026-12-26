@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.117
+// @version      2.0.118
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1676,7 +1676,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       #dpmax-panel #dpmax-main-card #dpmax-list button.dpmax-account-row{border-radius:0!important;background:#18181C!important}
       #dpmax-panel #dpmax-main-card #dpmax-list button.dpmax-account-row:hover{background:#18181C!important}
 
-      /* v2.0.117: borderless account rows with full-width separators, larger typography, and a dedicated bureau-dot column. */
+      /* v2.0.118: each bureau status dot occupies its own grid column. */
       #dpmax-panel{
         width:1242px!important;
         max-width:calc(100vw - 32px)!important;
@@ -1687,7 +1687,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       }
       #dpmax-panel #dpmax-main-card #dpmax-list button.dpmax-account-row{
         display:grid!important;
-        grid-template-columns:minmax(0,25ch) minmax(0,30ch) max-content 66px 18px!important;
+        grid-template-columns:minmax(0,25ch) minmax(0,30ch) max-content 18px 18px 18px 18px!important;
         column-gap:18px!important;width:100%!important;
         border:0!important;border-radius:0!important;background:#18181C!important;
         font-size:18px!important;
@@ -1698,11 +1698,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-account-name{max-width:25ch!important;font-size:18px!important}
       #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-account-number{max-width:30ch!important;font-size:18px!important}
       #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-account-balance{font-size:18px!important}
-      #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-account-bureaus{
-        grid-column:4!important;width:66px!important;min-width:66px!important;
-        justify-content:center!important;gap:9px!important;
-      }
-      #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-account-chevron{grid-column:5!important;font-size:18px!important}
+      #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-bureau-dot{grid-row:1!important;align-self:center!important;justify-self:center!important}
+      #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-account-chevron{grid-column:7!important;font-size:18px!important}
       #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-account-expanded{border:0!important;border-radius:0!important}
 
 
@@ -2126,7 +2123,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       return '<section class="dpmax-accordion-bureau"><div class="dpmax-accordion-bureau-title">'+esc(BUREAU_LABEL[bureau])+'</div><div class="dpmax-accordion-fields">'+fieldMarkup+'</div>'+(commentMarkup?'<div class="dpmax-accordion-comments"><div class="dpmax-section-label">Comments / remarks</div>'+commentMarkup+'</div>':'')+'</section>';
     }).join('');
     const expandedMarkup='<div class="dpmax-account-expanded" hidden><div class="dpmax-primary-line dpmax-opened">'+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status">'+esc(classification)+'</div>':'')+'<div class="dpmax-account-expanded-grid">'+bureauDetails+'</div>'+historicalNotice+collectionReviewNotice+'</div>';
-    return '<article class="dpmax-card dpmax-account-card'+openState+'" data-search="'+esc(searchText)+'"><button type="button" class="dpmax-account-row" aria-expanded="false"><span class="dpmax-account-name dpmax-card-title" title="'+esc(name)+'">'+esc(name)+'</span><span class="dpmax-account-number" title="'+esc(displayNumber)+'">'+esc(displayNumber)+'</span><span class="dpmax-account-balance" title="'+esc(displayBalance)+'">'+esc(displayBalance)+'</span><span class="dpmax-account-bureaus" aria-label="Equifax, Experian, TransUnion">'+bureauDots+'</span><span class="dpmax-account-chevron" aria-hidden="true">⌄</span></button>'+expandedMarkup+'</article>';
+    return '<article class="dpmax-card dpmax-account-card'+openState+'" data-search="'+esc(searchText)+'"><button type="button" class="dpmax-account-row" aria-expanded="false"><span class="dpmax-account-name dpmax-card-title" title="'+esc(name)+'">'+esc(name)+'</span><span class="dpmax-account-number" title="'+esc(displayNumber)+'">'+esc(displayNumber)+'</span><span class="dpmax-account-balance" title="'+esc(displayBalance)+'">'+esc(displayBalance)+'</span>'+bureauDots.join('')+'<span class="dpmax-account-chevron" aria-hidden="true">⌄</span></button>'+expandedMarkup+'</article>';
   }
   function inquiryTimestamp(value){
     if(value===null||value===undefined||value==='')return NaN;
