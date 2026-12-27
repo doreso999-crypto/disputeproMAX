@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.123
+// @version      2.0.98
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -497,23 +497,19 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     }
     return '';
   };
-  const asArray = value => value == null ? [] : Array.isArray(value) ? value : [value];
   const normalize = payload => {
     let root = payload;
     if (typeof root === 'string') {
-      const raw = root.trim()
-        .replace(/^[\w$.]+\s*\(/, '')
-        .replace(/\)\s*;?\s*$/, '');
+      const raw = root.trim().replace(/^JSON_CALLBACK\s*\(/, '').replace(/\);?\s*$/, '');
       try { root = JSON.parse(raw); } catch (_) { return null; }
     }
-    root = root?.data || root?.result || root;
-    const components = asArray(root?.BundleComponents?.BundleComponent);
-    if (!components.length) return null;
+    const components = root?.BundleComponents?.BundleComponent;
+    if (!Array.isArray(components)) return null;
     const reports = components.map(item => item?.TrueLinkCreditReportType).filter(Boolean);
-    const partitions = reports.flatMap(report => asArray(report.TradeLinePartition));
+    const partitions = reports.flatMap(report => Array.isArray(report.TradeLinePartition) ? report.TradeLinePartition : []);
     let rawTradeCount = 0;
     for (const partition of partitions) {
-      const trades = asArray(partition?.Tradeline);
+      const trades = Array.isArray(partition?.Tradeline) ? partition.Tradeline : partition?.Tradeline ? [partition.Tradeline] : [];
       rawTradeCount += trades.length;
     }
     if (!partitions.length && !reports.some(report => report?.PublicRecordPartition || report?.PulblicRecordPartition)) return null;
@@ -594,11 +590,12 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const negativeClosed = negative.filter(a => Object.values(a.accountOpen).includes('CLOSED'));
     const negativeMixed = negative.filter(a => Object.values(a.accountOpen).includes('OPEN') && Object.values(a.accountOpen).includes('CLOSED'));
     const inquiryPartitions = reports.flatMap(report => {
-      return asArray(report?.InquiryPartition);
+      const value = report?.InquiryPartition;
+      return Array.isArray(value) ? value : value ? [value] : [];
     });
     const inquiries = inquiryPartitions.flatMap(partition => {
       const value = partition?.Inquiry;
-      return asArray(value).filter(Boolean).map(item => {
+      return (Array.isArray(value) ? value : value ? [value] : []).filter(Boolean).map(item => {
         const sourceBureau = item?.Source?.Bureau || {};
         const rawBureau = text(item?.['@bureau'] || sourceBureau['@symbol'] || sourceBureau['@description'] || sourceBureau['@abbreviation']).toUpperCase();
         const provider = BUREAU[rawBureau] || BUREAU[rawBureau.slice(0, 3)] || '';
@@ -618,10 +615,10 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     // Normalize bankruptcy entries into the same account shape used by the panel.
     const publicRecords = reports.flatMap(report => {
       const rawPartitions = report?.PublicRecordPartition ?? report?.PulblicRecordPartition;
-      const partitions = asArray(rawPartitions);
+      const partitions = Array.isArray(rawPartitions) ? rawPartitions : rawPartitions ? [rawPartitions] : [];
       return partitions.flatMap(partition => {
         const rawRecords = partition?.PublicRecord;
-        const records = asArray(rawRecords);
+        const records = Array.isArray(rawRecords) ? rawRecords : rawRecords ? [rawRecords] : [];
         return records.map(record => {
           const sourceBureau = record?.Source?.Bureau || {};
           const rawBureau = text(record?.['@bureau'] || sourceBureau['@symbol'] || sourceBureau['@description'] || sourceBureau['@abbreviation']).toUpperCase();
@@ -927,10 +924,6 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-summary{grid-column:2;grid-row:4;padding:0 20px 10px;color:#9eacb9;font-size:11px}
     #dpmax-list{grid-column:2;grid-row:5;min-height:0;overflow:auto;padding:0 20px 20px}
     .dpmax-empty{display:grid;place-items:center;min-height:180px;padding:25px;text-align:center;color:#9eacb9;background:#202832;border:1px solid #35414c;border-radius:12.5px}
-    .dpmax-loading-state{gap:14px;align-content:center}
-    .dpmax-loader{display:block;width:30px;height:30px;border:3px solid #526171;border-top-color:#8fb8e8;border-radius:50%;animation:dpmax-spin .8s linear infinite}
-    @keyframes dpmax-spin{to{transform:rotate(360deg)}}
-    @media(prefers-reduced-motion:reduce){.dpmax-loader{animation:none;border-top-color:#8fb8e8}}
     
     .dpmax-card{margin:0 0 11px;padding:13px 14px;background:#202832;border:1px solid #35414c;border-radius:12.5px}
     .dpmax-account-card.dpmax-open-negative{background:#352326;border-color:#8e454b}
@@ -944,41 +937,6 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     .dpmax-primary-line{white-space:pre-line;overflow-wrap:anywhere;font-size:12px;line-height:1.55;color:#dce5ee}
     .dpmax-account-number{font-family:ui-monospace,Consolas,monospace;color:#cbd8e5}
     .dpmax-account-balance{font-size:13px;font-weight:700;color:#f3f6fa}
-    /* v2.0.110: compact horizontal account accordion rows. */
-    #dpmax-panel #dpmax-list .dpmax-account-card{padding:0!important;margin:0 0 8px!important;border:0!important;background:transparent!important}
-    #dpmax-panel .dpmax-account-row{display:grid!important;grid-template-columns:minmax(0,30ch) minmax(0,30ch) minmax(7ch,max-content) minmax(18px,1fr) 18px!important;align-items:center!important;column-gap:18px!important;width:100%!important;min-width:0!important;min-height:48px!important;padding:10px 14px!important;border:1px solid #35414c!important;border-radius:10px!important;background:#202832!important;color:#f3f6fa!important;text-align:left!important;font:inherit!important;cursor:pointer!important;box-sizing:border-box!important}
-    #dpmax-panel .dpmax-account-row:hover{background:#252f3a!important;border-color:#526477!important}
-    #dpmax-panel .dpmax-account-name,#dpmax-panel .dpmax-account-number{display:block!important;min-width:0!important;max-width:30ch!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
-    #dpmax-panel .dpmax-account-name{font-size:14px!important;font-weight:750!important}
-    #dpmax-panel .dpmax-account-number{font:12px/1.4 ui-monospace,Consolas,monospace!important;color:#cbd8e5!important}
-    #dpmax-panel .dpmax-account-balance{display:block!important;min-width:7ch!important;text-align:right!important;white-space:nowrap!important;font-size:13px!important;font-weight:750!important;font-variant-numeric:tabular-nums!important}
-    #dpmax-panel .dpmax-account-bureaus{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:11px!important}
-    #dpmax-panel .dpmax-bureau-dot{display:inline-block!important;width:10px!important;height:10px!important;flex:0 0 10px!important;border-radius:50%!important;background:#737B86!important}
-    #dpmax-panel .dpmax-bureau-dot-negative{background:#EF5350!important}
-    #dpmax-panel .dpmax-bureau-dot-reported{background:#4CAF80!important}
-    #dpmax-panel .dpmax-bureau-dot-none{background:#737B86!important}
-    #dpmax-panel .dpmax-account-chevron{display:block!important;color:#9eacb9!important;font-size:18px!important;line-height:1!important;transition:transform .15s ease!important}
-    #dpmax-panel .dpmax-account-card.dpmax-expanded .dpmax-account-chevron{transform:rotate(180deg)!important}
-    #dpmax-panel .dpmax-account-expanded{padding:14px!important;margin-top:6px!important;border:1px solid #35414c!important;border-radius:10px!important;background:#171e26!important}
-    #dpmax-panel .dpmax-account-expanded-grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))!important;gap:12px!important}
-    #dpmax-panel .dpmax-accordion-bureau{min-width:0!important;padding:10px!important;border:1px solid #35414c!important;border-radius:8px!important;background:#1d2630!important}
-    #dpmax-panel .dpmax-accordion-bureau-title{margin-bottom:8px!important;color:#dce5ee!important;font-size:13px!important;font-weight:750!important}
-    #dpmax-panel .dpmax-accordion-fields{display:grid!important;gap:5px!important}
-    #dpmax-panel .dpmax-accordion-field{display:flex!important;justify-content:space-between!important;gap:10px!important;font-size:11px!important}
-    #dpmax-panel .dpmax-accordion-field span{color:#9eacb9!important}
-    #dpmax-panel .dpmax-accordion-field strong{min-width:0!important;color:#e1e8ef!important;text-align:right!important;overflow-wrap:anywhere!important;font-weight:600!important}
-    #dpmax-panel .dpmax-accordion-comments{margin-top:9px!important}
-    #dpmax-panel .dpmax-accordion-comments .dpmax-section-label{margin:8px 0 5px!important}
-    #dpmax-panel .dpmax-account-row:focus-visible{outline:2px solid #5b9ce5!important;outline-offset:2px!important}
-    /* v2.0.113: remove only the outer account-card spacing; preserve inner accordion spacing. */
-    #dpmax-panel #dpmax-list .dpmax-account-card{margin:0!important;padding:0!important}
-    @media(max-width:900px){
-      #dpmax-panel .dpmax-account-row{grid-template-columns:minmax(0,30ch) minmax(0,30ch) minmax(7ch,max-content) minmax(18px,1fr) 18px!important;column-gap:10px!important;overflow-x:auto!important}
-    }
-    @media(max-width:650px){
-      #dpmax-panel .dpmax-account-row{grid-template-columns:minmax(0,30ch) minmax(0,30ch) minmax(7ch,max-content) minmax(18px,1fr) 18px!important;min-width:640px!important}
-      #dpmax-panel .dpmax-account-card{overflow-x:auto!important}
-    }
     .dpmax-opened span{color:#9eacb9}
     .dpmax-account-status{margin-top:2px;color:#a9c3dd;font-size:11px;font-weight:700}\n    .dpmax-historical-notice{margin-top:7px;padding:8px 10px;border-left:3px solid #9b8350;border-radius:6.25px;background:#2b2a25;color:#d9c99e;font-size:11px;line-height:1.5}
     .dpmax-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -1224,13 +1182,9 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel .dpmax-button-color-choice button[aria-pressed="true"]{outline:2px solid #e5eaf0!important;outline-offset:2px!important;border-color:#e5eaf0!important}
     #dpmax-panel .dpmax-button-color-choice button:focus-visible{outline:2px solid var(--ui-focus)!important;outline-offset:3px!important}
   
-    /* Sidebar wrapper: keep the navigation as one contained grid region. */
-    #dpmax-panel #dpmax-sidebar{grid-column:1!important;grid-row:1/4!important;display:flex!important;min-width:0!important;min-height:0!important;height:100%!important;overflow:hidden!important}
-    #dpmax-panel #dpmax-sidebar>#dpmax-tabs{grid-column:auto!important;grid-row:auto!important;display:flex!important;flex:1 1 auto!important;width:100%!important;min-width:0!important;min-height:0!important;height:100%!important;box-sizing:border-box!important}
-
     /* Catapult final layout: full-height sidebar and report details in main header */
-    #dpmax-panel{position:fixed!important;inset:0!important;left:0!important;top:0!important;transform:none!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;grid-template-columns:225px minmax(0,1fr)!important;grid-template-rows:92px 88px auto auto minmax(0,1fr)!important;border:0!important;border-radius:0!important;box-shadow:0 12px 42px #0007!important;overflow:hidden!important}
-    #dpmax-panel #dpmax-tabs{grid-column:1!important;grid-row:1/6!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;min-height:0!important;height:100%!important;padding:28px!important;background:#12171d!important;border:0!important;border-right:1px solid #303b47!important}
+    #dpmax-panel{position:fixed!important;inset:0!important;left:0!important;top:0!important;transform:none!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;grid-template-columns:250px minmax(0,1fr)!important;grid-template-rows:92px 88px auto auto minmax(0,1fr)!important;border:0!important;border-radius:0!important;box-shadow:0 12px 42px #0007!important;overflow:hidden!important}
+    #dpmax-panel #dpmax-tabs{grid-column:1!important;grid-row:1/6!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;min-height:0!important;height:100%!important;padding:24px 16px 16px!important;background:#12171d!important;border:0!important;border-right:1px solid #303b47!important}
     #dpmax-panel .dpmax-sidebar-brand{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 10px 24px;color:#f1f5f9}
     #dpmax-panel .dpmax-sidebar-brand img{width:38px;height:38px;object-fit:contain;border-radius:15px}
     #dpmax-panel .dpmax-sidebar-brand .dpmax-brand-name{font-size:22px;font-weight:850;letter-spacing:-.025em}
@@ -1252,7 +1206,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel .dpmax-bureau-row,#dpmax-panel .dpmax-inquiry-tools{border-radius:16.25px!important}
     #dpmax-panel #dpmax-close{width:46px!important;height:46px!important;border-radius:18.75px!important;font-size:36px!important}
     @media(max-width:760px){
-      #dpmax-panel{grid-template-columns:153px minmax(0,1fr)!important;grid-template-rows:88px auto auto auto minmax(0,1fr)!important}
+      #dpmax-panel{grid-template-columns:170px minmax(0,1fr)!important;grid-template-rows:88px auto auto auto minmax(0,1fr)!important}
       #dpmax-panel #dpmax-tabs{padding:18px 9px 12px!important}
       #dpmax-panel .dpmax-sidebar-brand{gap:8px;padding:0 5px 18px}
       #dpmax-panel .dpmax-sidebar-brand img{width:30px;height:30px}
@@ -1265,7 +1219,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       #dpmax-panel #dpmax-settings-button{width:44px!important;height:44px!important;min-height:44px!important;flex-basis:44px!important}
     }
     @media(max-width:520px){
-      #dpmax-panel{grid-template-columns:104.4px minmax(0,1fr)!important}
+      #dpmax-panel{grid-template-columns:116px minmax(0,1fr)!important}
       #dpmax-panel .dpmax-sidebar-brand{flex-direction:column;align-items:flex-start}
       #dpmax-panel .dpmax-sidebar-brand .dpmax-brand-name{font-size:15px}
       #dpmax-panel .dpmax-tab{font-size:10px!important;padding:10px 6px!important;min-height:48px!important}
@@ -1390,7 +1344,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     #dpmax-panel #dpmax-content-container>#dpmax-head{padding-top:0!important;padding-bottom:0!important}
     #dpmax-panel #dpmax-content-container>#dpmax-counts{padding-top:0!important;padding-bottom:0!important}
     /* Inner spacing for unified report container v2.0.39 */
-    #dpmax-panel #dpmax-content-container{padding:38px!important;box-sizing:border-box!important}
+    #dpmax-panel #dpmax-content-container{padding:28px!important;box-sizing:border-box!important}
     /* Unified report content container v2.0.38 */
     #dpmax-panel #dpmax-content-container{grid-column:2!important;grid-row:1!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto minmax(0,1fr)!important;min-width:0!important;min-height:0!important;width:100%!important;height:100%!important;overflow:hidden!important}
     #dpmax-panel #dpmax-content-container>#dpmax-head{grid-column:1!important;grid-row:1!important;min-width:0!important}
@@ -1611,28 +1565,6 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      #dpmax-panel #dpmax-tabs .dpmax-tab{background:transparent!important;border:0!important}
      #dpmax-panel #dpmax-tabs .dpmax-tab[aria-selected="true"],
      #dpmax-panel #dpmax-tabs .dpmax-tab.dp-active{background:#1C1C1E!important}
-
-     /* ========================================================================
-      * FLOATING PANEL SIZE — LAPTOP BASELINE
-      * Standard desktop/laptop size: 1080px wide × 720px high.
-      * Tuned for a ThinkPad T14-class laptop with the browser window using
-      * roughly 75% of the available screen area.
-      *
-      * The panel keeps this exact size whenever the viewport can fit it.
-      * On smaller browser windows, max-width/max-height shrink it just enough
-      * to preserve a 16px breathing margin; the panel's inner content scrolls.
-      * Adjust width and height here to change the normal desktop panel size.
-      * ======================================================================== */
-     #dpmax-panel{
-       width:1080px!important;
-       height:720px!important;
-       max-width:calc(100vw - 32px)!important;
-       max-height:calc(100vh - 32px)!important;
-       box-sizing:border-box!important;
-       left:50%!important;
-       top:50%!important;
-       transform:translate(-50%,-50%)!important;
-     }
      #dpmax-panel *{border-color:#27272E!important}
 
      #dpmax-panel #dpmax-tabs .dpmax-tab{background:#1C1C1E!important;border:0!important}
@@ -1655,59 +1587,6 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      #dpmax-panel #dpmax-tabs .dpmax-tab:active,
      #dpmax-panel #dpmax-tabs .dpmax-tab[aria-selected="true"],
      #dpmax-panel #dpmax-tabs .dpmax-tab.dp-active{background:#1C1C1E!important}
-
-     /* v2.0.103: move the nav background onto the sidebar wrapper. */
-     #dpmax-panel #dpmax-sidebar{box-sizing:border-box!important;padding:28px!important;background:#0B0B0D!important}
-     #dpmax-panel #dpmax-sidebar>#dpmax-tabs{padding:0!important;box-sizing:border-box!important;background:transparent!important}
-
-     /* v2.0.104: align the Catapult brand to the left side of the nav. */
-     #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand{justify-content:flex-start!important;text-align:left!important}
-     #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand img{margin-left:0!important;margin-right:0!important}
-     #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand .dpmax-brand-name{text-align:left!important}
-
-     /* v2.0.105: remove the right inset from sidebar navigation buttons. */
-      /* v2.0.106: increase the sidebar wrapper's right padding by 8px. */
-      /* v2.0.107: restore the sidebar wrapper's right padding to 28px. */
-      /* v2.0.108: reduce sidebar grid widths by 10% at each breakpoint. */
-     #dpmax-panel #dpmax-sidebar-nav .dpmax-tab,
-     #dpmax-panel .dpmax-sidebar-nav .dpmax-tab{padding-right:0!important}
-
-      /* v2.0.114: remove spacing around each accordion card without changing its internal row or expanded-panel padding. */
-      #dpmax-panel #dpmax-main-card #dpmax-list article.dpmax-card.dpmax-account-card{margin:0!important;padding:0!important}
-
-      /* v2.0.115: remove list inset and square the account accordion edges. */
-      #dpmax-panel #dpmax-main-card #dpmax-list{padding:0!important}
-      #dpmax-panel #dpmax-main-card #dpmax-list article.dpmax-card.dpmax-account-card{border-radius:0!important}
-
-      /* v2.0.116: square the account row button and use the requested charcoal background. */
-      #dpmax-panel #dpmax-main-card #dpmax-list button.dpmax-account-row{border-radius:0!important;background:#18181C!important}
-      #dpmax-panel #dpmax-main-card #dpmax-list button.dpmax-account-row:hover{background:#18181C!important}
-
-      /* v2.0.118: each bureau status dot occupies its own grid column. */
-      #dpmax-panel{
-        width:1242px!important;
-        max-width:calc(100vw - 32px)!important;
-      }
-      #dpmax-panel #dpmax-main-card #dpmax-list article.dpmax-card.dpmax-account-card{
-        display:block!important;width:100%!important;box-sizing:border-box!important;
-        border:0!important;border-bottom:1px solid #38383F!important;border-radius:0!important;
-      }
-      #dpmax-panel #dpmax-main-card #dpmax-list button.dpmax-account-row{
-        display:grid!important;
-        grid-template-columns:minmax(0,25ch) minmax(0,30ch) max-content 18px 18px 18px 18px!important;
-        column-gap:18px!important;width:100%!important;
-        border:0!important;border-radius:0!important;background:#18181C!important;
-        font-size:18px!important;
-      }
-      #dpmax-panel #dpmax-main-card #dpmax-list button.dpmax-account-row:hover{
-        border:0!important;background:#18181C!important;
-      }
-      #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-account-name{max-width:25ch!important;font-size:18px!important}
-      #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-account-number{max-width:30ch!important;font-size:18px!important}
-      #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-account-balance{font-size:18px!important}
-      #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-bureau-dot{grid-row:1!important;align-self:center!important;justify-self:center!important}
-      #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-account-chevron{grid-column:7!important;font-size:18px!important}
-      #dpmax-panel #dpmax-main-card #dpmax-list .dpmax-account-expanded{border:0!important;border-radius:0!important}
 
 
   `;
@@ -1750,18 +1629,16 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-new-hard-count">—</span><span class="dpmax-count-label">New Hard Inquiries</span></div>
       <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-bankruptcy-count">—</span><span class="dpmax-count-label">Bankruptcy</span></div>
     </div>
-    <div id="dpmax-sidebar">
-      <nav id="dpmax-tabs" role="tablist" aria-label="Data categories">
-        <div class="dpmax-sidebar-brand"><img src="${DP_CAT_HAPPY}" alt="" draggable="false"><span class="dpmax-brand-name">Catapult</span></div>
-        <div class="dpmax-sidebar-nav">
-          <button class="dpmax-tab dp-active" data-tab="negatives" role="tab" aria-selected="true">Negative Accounts</button>
-          <button class="dpmax-tab" data-tab="open-accounts" role="tab" aria-selected="false">Open Accounts</button>
-          <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
-          <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
-        </div>
-        <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.83</span></div>
-      </nav>
-    </div>
+    <nav id="dpmax-tabs" role="tablist" aria-label="Data categories">
+      <div class="dpmax-sidebar-brand"><img src="${DP_CAT_HAPPY}" alt="" draggable="false"><span class="dpmax-brand-name">Catapult</span></div>
+      <div class="dpmax-sidebar-nav">
+        <button class="dpmax-tab dp-active" data-tab="negatives" role="tab" aria-selected="true">Negative Accounts</button>
+        <button class="dpmax-tab" data-tab="open-accounts" role="tab" aria-selected="false">Open Accounts</button>
+        <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
+        <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
+      </div>
+      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.83</span></div>
+    </nav>
     <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
     <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
     
@@ -1794,7 +1671,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   /* Group report header, count cards, and main content in one container. */
   const contentContainer=document.createElement('div');contentContainer.id='dpmax-content-container';
   contentContainer.append(panel.querySelector('#dpmax-head'),counts,mainCard);
-  panel.insertBefore(contentContainer,panel.querySelector('#dpmax-sidebar').nextSibling);
+  panel.insertBefore(contentContainer,panel.querySelector('#dpmax-tabs').nextSibling);
   /* Keep the close control in the panel header at its upper-right corner. */
   const sidebarFooter=panel.querySelector('.dpmax-sidebar-footer');
    sidebarFooter.prepend(panel.querySelector('#dpmax-settings-popover'));
@@ -2105,32 +1982,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       return '<div class="dpmax-historical-notice" data-no-copy="true">'+esc(bureauName)+': Check whether this is a collection account. The report mentions an original creditor, sale, assignment, or transfer, but the creditor name is not recognized as a collection agency.</div>';
     }).join(''):'';
     const openState=category==='Open account'?(relevantBureaus.some(b=>negativeBureaus.includes(b))?' dpmax-open-negative':' dpmax-open-positive'):'';
-    const displayNumber=priority.map(b=>account.accountNumber?.[b]).find(Boolean)||'—';
-    const displayBalance=priority.map(b=>account.balanceAmount?.[b]).map(primaryMoney).find(v=>v!=='—')||'—';
-    const bureauDots=BUREAUS.map(bureau=>{
-      const bureauComments=Array.isArray(account.comments?.[bureau])?account.comments[bureau]:[];
-      const hasData=[account.accountName?.[bureau],account.accountNumber?.[bureau],account.balanceAmount?.[bureau],account.dateOpened?.[bureau],account.dateClosed?.[bureau],account.accountStatus?.[bureau],account.accountCondition?.[bureau],account.accountOpen?.[bureau],bureauComments.length?bureauComments:null].some(value=>value!==undefined&&value!==null&&value!=='');
-      const negative=String(account.isNegative?.[bureau]||'').toLowerCase()==='negative';
-      const state=!hasData?'none':negative?'negative':'reported';
-      return '<span class="dpmax-bureau-dot dpmax-bureau-dot-'+state+'" title="'+esc(BUREAU_LABEL[bureau]+': '+(state==='none'?'No data':state==='negative'?'Negative':'Reporting'))+'" aria-label="'+esc(BUREAU_LABEL[bureau]+': '+(state==='none'?'No data':state==='negative'?'Negative':'Reporting'))+'"></span>';
-    }).join('');
-    const bureauDetails=BUREAUS.map(bureau=>{
-      const bureauComments=Array.isArray(account.comments?.[bureau])?account.comments[bureau]:[];
-      const hasData=[account.accountName?.[bureau],account.accountNumber?.[bureau],account.balanceAmount?.[bureau],account.dateOpened?.[bureau],account.accountStatus?.[bureau],account.accountCondition?.[bureau],account.accountOpen?.[bureau],bureauComments.length?bureauComments:null].some(value=>value!==undefined&&value!==null&&value!=='');
-      if(!hasData)return '';
-      const status=String(account.isNegative?.[bureau]||'').toLowerCase()==='negative'?classifyNegative(account,bureau):(account.accountStatus?.[bureau]||account.accountCondition?.[bureau]||account.accountOpen?.[bureau]||'Reporting');
-      const fields=[
-        ['Account number',account.accountNumber?.[bureau]||'—'],
-        ['Balance',primaryMoney(account.balanceAmount?.[bureau])],
-        ['Date opened',date(account.dateOpened?.[bureau])],
-        ['Status',status||'—']
-      ];
-      const fieldMarkup=fields.map(([label,value])=>'<div class="dpmax-accordion-field"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>').join('');
-      const commentMarkup=[...new Set(bureauComments.map(item=>String(item?.description||item?.code||'').trim()).filter(Boolean))].map(value=>'<div class="dpmax-comment">'+esc(value)+'</div>').join('');
-      return '<section class="dpmax-accordion-bureau"><div class="dpmax-accordion-bureau-title">'+esc(BUREAU_LABEL[bureau])+'</div><div class="dpmax-accordion-fields">'+fieldMarkup+'</div>'+(commentMarkup?'<div class="dpmax-accordion-comments"><div class="dpmax-section-label">Comments / remarks</div>'+commentMarkup+'</div>':'')+'</section>';
-    }).join('');
-    const expandedMarkup='<div class="dpmax-account-expanded" hidden><div class="dpmax-primary-line dpmax-opened">'+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status">'+esc(classification)+'</div>':'')+'<div class="dpmax-account-expanded-grid">'+bureauDetails+'</div>'+historicalNotice+collectionReviewNotice+'</div>';
-    return '<article class="dpmax-card dpmax-account-card'+openState+'" data-search="'+esc(searchText)+'"><button type="button" class="dpmax-account-row" aria-expanded="false"><span class="dpmax-account-name dpmax-card-title" title="'+esc(name)+'">'+esc(name)+'</span><span class="dpmax-account-number" title="'+esc(displayNumber)+'">'+esc(displayNumber)+'</span><span class="dpmax-account-balance" title="'+esc(displayBalance)+'">'+esc(displayBalance)+'</span>'+bureauDots.join('')+'<span class="dpmax-account-chevron" aria-hidden="true">⌄</span></button>'+expandedMarkup+'</article>';
+    const openedMarkup=simpleMode&&category==='Negative account'?'':'<div class="dpmax-primary-line dpmax-opened" style="white-space:pre-line">'+esc(openedLine)+'</div>';
+    return '<article class="dpmax-card dpmax-account-card'+openState+'" data-search="'+esc(searchText)+'"><div class="dpmax-account-primary"><div class="dpmax-card-title">'+esc(name)+'</div><div class="dpmax-primary-line dpmax-account-number">'+esc(numberLine)+'</div><div class="dpmax-primary-line dpmax-account-balance">'+esc(balanceLine)+'</div>'+openedMarkup+(classification?'<div class="dpmax-primary-line dpmax-account-status" style="white-space:pre-line">'+esc(classification)+'</div>':'')+historicalNotice+collectionReviewNotice+'</div></article>';
   }
   function inquiryTimestamp(value){
     if(value===null||value===undefined||value==='')return NaN;
@@ -2294,36 +2147,6 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const text=[title,number,filed,bureauStatus].join(' ');
     return '<article class="dpmax-card dpmax-negative-item" data-search="'+esc(text.toLowerCase())+'"><div class="dpmax-card-title">'+esc(title)+'</div><div class="dpmax-primary-line">'+esc(number)+'</div><div class="dpmax-card-sub">Date filed: '+esc(filed)+'</div><div class="dpmax-primary-line dpmax-account-status">'+esc(bureauStatus)+'</div></article>';
   }
-  function safeAccountCard(account,index,category){
-    try{return accountCard(account,index,category);}
-    catch(error){
-      console.error('[DisputeProMAX] Account card rendering failed; using safe fallback:',error,account);
-      const bureaus=BUREAUS.filter(b=>account?.accountName?.[b]||account?.accountNumber?.[b]||account?.isNegative?.[b]);
-      const name=bureaus.map(b=>account.accountName?.[b]).find(Boolean)||'Unnamed account';
-      const number=bureaus.map(b=>account.accountNumber?.[b]).find(Boolean)||'—';
-      const balance=bureaus.map(b=>account.balanceAmount?.[b]).map(value=>{
-        const amount=typeof value==='object'?value?.amount:value;
-        return amount===null||amount===undefined||amount===''?'':String(amount);
-      }).find(Boolean)||'—';
-      const details=bureaus.map(b=>{
-        const status=String(account.accountStatus?.[b]||account.accountCondition?.[b]||account.accountOpen?.[b]||'');
-        const comments=Array.isArray(account.comments?.[b])?account.comments[b]:[];
-        const commentMarkup=comments.map(item=>String(item?.description||item?.code||'').trim()).filter(Boolean).map(value=>'<div class="dpmax-comment">'+esc(value)+'</div>').join('');
-        const fields='<div class="dpmax-accordion-fields"><div class="dpmax-accordion-field"><span>Account number</span><strong>'+esc(account.accountNumber?.[b]||'—')+'</strong></div><div class="dpmax-accordion-field"><span>Balance</span><strong>'+esc(primaryMoney(account.balanceAmount?.[b]))+'</strong></div><div class="dpmax-accordion-field"><span>Date opened</span><strong>'+esc(date(account.dateOpened?.[b]))+'</strong></div><div class="dpmax-accordion-field"><span>Status</span><strong>'+esc(status||'Reporting')+'</strong></div></div>';
-        return '<section class="dpmax-accordion-bureau"><div class="dpmax-accordion-bureau-title">'+esc(BUREAU_LABEL[b]||b)+'</div>'+fields+(commentMarkup?'<div class="dpmax-accordion-comments"><div class="dpmax-section-label">Comments / remarks</div>'+commentMarkup+'</div>':'')+'</section>';
-      }).join('');
-      const dots=BUREAUS.map(b=>{
-        const present=bureaus.includes(b),negative=String(account.isNegative?.[b]||'').toLowerCase()==='negative';
-        const state=!present?'none':negative?'negative':'reported';
-        return '<span class="dpmax-bureau-dot dpmax-bureau-dot-'+state+'" title="'+esc((BUREAU_LABEL[b]||b)+': '+(state==='none'?'No data':negative?'Negative':'Reporting'))+'"></span>';
-      }).join('');
-      const searchText=[name,number,balance,...bureaus.map(b=>BUREAU_LABEL[b]||b),...bureaus.flatMap(b=>(Array.isArray(account.comments?.[b])?account.comments[b]:[]).map(item=>item?.description||item?.code||''))].join(' ');
-      const openedLine=bureaus.map(b=>date(account.dateOpened?.[b])).filter(value=>value!=='—').join(' / ')||'—';
-      const classification=category==='Negative account'?bureaus.filter(b=>String(account.isNegative?.[b]||'').toLowerCase()==='negative').map(b=>(BUREAU_SHORT[b]||b)+' - '+classifyNegative(account,b)).join('\\n'):'';
-      const expanded='<div class="dpmax-account-expanded" hidden><div class="dpmax-primary-line dpmax-opened">Date opened: '+esc(openedLine)+'</div>'+(classification?'<div class="dpmax-primary-line dpmax-account-status">'+esc(classification)+'</div>':'')+'<div class="dpmax-account-expanded-grid">'+details+'</div></div>';
-      return '<article class="dpmax-card dpmax-account-card"><button type="button" class="dpmax-account-row" aria-expanded="false"><span class="dpmax-account-name dpmax-card-title" title="'+esc(name)+'">'+esc(name)+'</span><span class="dpmax-account-number" title="'+esc(number)+'">'+esc(number)+'</span><span class="dpmax-account-balance" title="'+esc(balance)+'">'+esc(balance)+'</span>'+dots+'<span class="dpmax-account-chevron" aria-hidden="true">⌄</span></button>'+expanded+'</article>';
-    }
-  }
   function render(){
     if(!report)return;
     const {neg,open}=allAccounts(),inquiries=Array.isArray(report.allInquiries)?report.allInquiries:[];
@@ -2332,8 +2155,8 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const bankruptcyRows=itemRows.filter(row=>row.account.isPublicRecord===true&&/^Bankruptcy/i.test(row.classification));
     const otherItemRows=itemRows.filter(row=>!(row.account.isPublicRecord===true&&/^Bankruptcy/i.test(row.classification)));
     const entries={
-      negatives:{items:neg.map((a,i)=>safeAccountCard(a,i,'Negative account')),label:'Negative accounts'},
-      'open-accounts':{items:open.map((a,i)=>safeAccountCard(a,i,'Open account')),label:'Open accounts'},
+      negatives:{items:neg.map((a,i)=>accountCard(a,i,'Negative account')),label:'Negative accounts'},
+      'open-accounts':{items:open.map((a,i)=>accountCard(a,i,'Open account')),label:'Open accounts'},
       'negative-items':{items:[...bankruptcyRows.map(bankruptcyItemCard),...otherItemRows.map(negativeItemCard)],label:'Negative items'},
       inquiries:{items:inquiries.length?[inquirySections(inquiries,open)]:[report.idiqMetadata?'<div class="dpmax-empty">Individual inquiry records are not included in this IdentityIQ report response.</div>':'<div class="dpmax-empty">No inquiry records were found in this report.</div>'],label:'Inquiries'},
       'new-hard':{items:[lastReportedControls()+(newHard.length?inquirySections(newHard,open,false):'<div class="dpmax-empty">No hard inquiries were found in the selected lookback window.</div>')],label:'New hard inquiries'},
@@ -2411,19 +2234,6 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     if(field){field.focus();field.setSelectionRange(field.value.length,field.value.length);}
   });
   list.addEventListener('click',event=>{
-    const accountToggle=event.target.closest('.dpmax-account-row');
-    if(accountToggle&&list.contains(accountToggle)){
-      const card=accountToggle.closest('.dpmax-account-card');
-      const expanded=accountToggle.getAttribute('aria-expanded')==='true';
-      list.querySelectorAll('.dpmax-account-card.dpmax-expanded').forEach(other=>{
-        if(other!==card){other.classList.remove('dpmax-expanded');const button=other.querySelector('.dpmax-account-row');const body=other.querySelector('.dpmax-account-expanded');if(button)button.setAttribute('aria-expanded','false');if(body)body.hidden=true;}
-      });
-      accountToggle.setAttribute('aria-expanded',String(!expanded));
-      card.classList.toggle('dpmax-expanded',!expanded);
-      const body=card.querySelector('.dpmax-account-expanded');
-      if(body)body.hidden=expanded;
-      return;
-    }
     const pickerId=event.target.id==='dpmax-inquiry-calendar'?'dpmax-inquiry-native-date':event.target.id==='dpmax-last-reported-calendar'?'dpmax-last-reported-native':null;
     if(!pickerId)return;
     const picker=list.querySelector('#'+pickerId);
@@ -2549,9 +2359,6 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     meta.innerHTML='<strong>'+esc(reportConsumerName(data))+'</strong><span class="dpmax-meta-provider">'+esc(source)+' | Report date: '+esc(reportDisplayDate(reportDateValue(data)))+'</span>';
     summary.textContent=source+' report loaded · '+(snapshot.capturedAt?new Date(snapshot.capturedAt).toLocaleString():'Current report');
     return true;
-  }
-  function loadingMarkup(label){
-    return '<div class="dpmax-empty dpmax-loading-state"><span class="dpmax-loader" aria-hidden="true"></span><span>Waiting for '+esc(label)+' report data…</span></div>';
   }
   function loadData(){
     const source=IS_IDIQ_HOST?'idiq':IS_SMARTCREDIT_HOST?'smartcredit':IS_MYSCOREIQ_HOST?'myscoreiq':'mfsn',key=BRIDGE_KEYS[source],label=source==='idiq'?'IdentityIQ':source==='smartcredit'?'SmartCredit':source==='myscoreiq'?'MyScoreIQ':'MyFreeScoreNow';
