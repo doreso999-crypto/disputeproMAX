@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Catapult — Credit Report Assistant
 // @namespace    doreso999-crypto
-// @version      2.0.98
+// @version      2.0.99
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -747,6 +747,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   if (window.__SANA_ACCURATE_PANEL__) return;
   window.__SANA_ACCURATE_PANEL__ = true;
 
+  const WORKSPACE_MODE=new URL(location.href).searchParams.get('dpmax_workspace')==='1';
   const IS_MFSN_HOST=location.hostname==='myfreescorenow.com'||location.hostname.endsWith('.myfreescorenow.com');
   const IS_IDIQ_HOST=location.hostname==='identityiq.com'||location.hostname.endsWith('.identityiq.com');
   const IS_SMARTCREDIT_HOST=location.hostname==='smartcredit.com'||location.hostname.endsWith('.smartcredit.com');
@@ -1591,6 +1592,17 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
 
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
+  if(WORKSPACE_MODE){
+    const workspaceStyle=document.createElement('style');
+    workspaceStyle.textContent=`
+      html,body{width:100%!important;height:100%!important;margin:0!important;overflow:hidden!important;background:#111820!important}
+      body>:not(#dpmax-backdrop):not(#dpmax-panel):not(#dpmax-launcher):not(#dpmax-api-modal):not(#dpmax-raw-modal){visibility:hidden!important}
+      #dpmax-launcher{display:none!important}
+      #dpmax-backdrop{background:transparent!important;backdrop-filter:none!important}
+      #dpmax-panel{inset:0!important;left:0!important;top:0!important;transform:none!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+    `;
+    document.head.appendChild(workspaceStyle);
+  }
   const backdrop=document.createElement('div');backdrop.id='dpmax-backdrop';
   const DP_CAT_HAPPY='https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/cat-happy%20(1).png.crdownload';
   const DP_CAT_CRYING='https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/cat-crying%20(1).png.crdownload';
@@ -1701,8 +1713,17 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       modal.classList.remove('dp-visible');
     }
   }
-  launcher.addEventListener('click',()=>setOpen(!panel.classList.contains('dp-open')));
-  closeButton.addEventListener('click',()=>setOpen(false));
+  launcher.addEventListener('click',()=>{
+    if(WORKSPACE_MODE)return;
+    const workspaceUrl=new URL(location.href);
+    workspaceUrl.searchParams.set('dpmax_workspace','1');
+    const workspaceTab=window.open(workspaceUrl.href,'_blank');
+    if(!workspaceTab)setOpen(true);
+  });
+  closeButton.addEventListener('click',()=>{
+    if(WORKSPACE_MODE){window.close();if(!window.closed)setOpen(false);}
+    else setOpen(false);
+  });
   backdrop.addEventListener('click',()=>{if(rawModal.classList.contains('dp-visible')){rawModal.classList.remove('dp-visible');backdrop.classList.remove('dp-modal-dim');}else if(modal.classList.contains('dp-visible')){modal.classList.remove('dp-visible');backdrop.classList.remove('dp-modal-dim');}else setOpen(false);});
   panel.querySelector('#dpmax-api-table').addEventListener('click',()=>{modal.classList.add('dp-visible');backdrop.classList.add('dp-modal-dim');});
   const rawContent=rawModal.querySelector('#dpmax-raw-content'),rawMeta=rawModal.querySelector('#dpmax-raw-meta');
@@ -2379,6 +2400,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     if(typeof GM_addValueChangeListener==='function')GM_addValueChangeListener(key,(_key,_oldValue,newValue)=>{if(newValue)applySnapshot(newValue);});
   }
   loadData();
+  if(WORKSPACE_MODE){launcher.style.setProperty('display','none','important');setOpen(true);}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
