@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Meowow
 // @namespace    doreso999-crypto
-// @version      2.0.100
+// @version      2.0.101
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1100,11 +1100,13 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      #dpmax-settings-popover{display:none!important;position:absolute!important;right:52px!important;top:54px!important;z-index:20!important;background:#242b33!important;color:#e5eaf0!important;border:1px solid #465363!important}
      #dpmax-settings-popover.dp-visible{display:block!important}
      #dpmax-panel{background:#17191c!important;color:#e5eaf0!important;color-scheme:dark}
-     /* Hard inquiry connection colors: connected = green, unconnected = red */
-     .dpmax-card.dpmax-connected{border-color:#39745b!important;background:#20342d!important}
-     .dpmax-card.dpmax-connected .dpmax-inquiry-status{background:#174b36!important;color:#a9e9c6!important}
-     .dpmax-card.dpmax-unconnected{border-color:#8e454b!important;background:#352326!important}
-     .dpmax-card.dpmax-unconnected .dpmax-inquiry-status{background:#592a31!important;color:#ffb5ba!important}
+     /* Full-card inquiry status: green means matched to an open account; red means no match. */
+     .dpmax-card.dpmax-connected{border:1px solid #39845e!important;background:#174b36!important;color:#e5ffed!important}
+     .dpmax-card.dpmax-connected .dpmax-card-title,.dpmax-card.dpmax-connected .dpmax-card-sub,.dpmax-card.dpmax-connected .dpmax-inquiry-status{color:#e5ffed!important}
+     .dpmax-card.dpmax-connected .dpmax-inquiry-status{display:block;background:transparent!important;padding:0!important;font-size:10px;font-weight:800}
+     .dpmax-card.dpmax-unconnected{border:1px solid #a34b52!important;background:#592a31!important;color:#ffe9ea!important}
+     .dpmax-card.dpmax-unconnected .dpmax-card-title,.dpmax-card.dpmax-unconnected .dpmax-card-sub,.dpmax-card.dpmax-unconnected .dpmax-inquiry-status{color:#ffe9ea!important}
+     .dpmax-card.dpmax-unconnected .dpmax-inquiry-status{display:block;background:transparent!important;padding:0!important;font-size:10px;font-weight:800}
 
 
      /* Larger, readable interface and smart-search highlighting */
@@ -2045,9 +2047,12 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const cutoff=parseInquiryCutoff(inquiryDateText);
     return cutoff===null?items:items.filter(item=>inquiryTimestamp(item.reportedDate)<=cutoff);
   }
-  function inquiryControls(){
-    const invalid=!!inquiryDateText&&parseInquiryCutoff(inquiryDateText)===null;
-    return '<div class="dpmax-inquiry-tools"><div class="dpmax-date-wrap"><input id="dpmax-inquiry-date" class="dpmax-date-input'+(invalid?' dp-invalid':'')+'" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY" aria-label="Exclude inquiries after date" value="'+esc(inquiryDateText)+'" aria-invalid="'+invalid+'"><button class="dpmax-calendar-button" id="dpmax-inquiry-calendar" type="button" aria-label="Choose cutoff date" title="Choose date">▦</button><span class="dpmax-inquiry-help" tabindex="0" role="img" aria-label="Inquiry exclusion details" data-tooltip="Inquiries dated after the selected date are excluded from this tab. The selected date itself is included. Leave the date blank to show all inquiries.">?</span><input id="dpmax-inquiry-native-date" class="dpmax-native-date" type="date" tabindex="-1" aria-hidden="true"></div><div class="dpmax-sort-wrap"><label class="dpmax-sort-label" for="dpmax-inquiry-sort">Sort</label><select id="dpmax-inquiry-sort" aria-label="Filter inquiries by connection"><option value="all" '+(inquirySort==='all'?'selected':'')+'>Show all inquiries</option><option value="connected" '+(inquirySort==='connected'?'selected':'')+'>Connected</option><option value="unconnected" '+(inquirySort==='unconnected'?'selected':'')+'>Unconnected</option></select></div></div>';
+  function inquiryControls(filterMode='inquiries'){
+    const isNewHard=filterMode==='new-hard';
+    const filterId=isNewHard?'dpmax-new-hard-inquiry-sort':'dpmax-inquiry-sort';
+    const filterValue=isNewHard?newHardInquirySort:inquirySort;
+    const dateControls=isNewHard?'':'<div class="dpmax-date-wrap"><input id="dpmax-inquiry-date" class="dpmax-date-input'+(!!inquiryDateText&&parseInquiryCutoff(inquiryDateText)===null?' dp-invalid':'')+'" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY" aria-label="Exclude inquiries after date" value="'+esc(inquiryDateText)+'" aria-invalid="'+(!!inquiryDateText&&parseInquiryCutoff(inquiryDateText)===null)+'"><button class="dpmax-calendar-button" id="dpmax-inquiry-calendar" type="button" aria-label="Choose cutoff date" title="Choose date">▦</button><span class="dpmax-inquiry-help" tabindex="0" role="img" aria-label="Inquiry exclusion details" data-tooltip="Inquiries dated after the selected date are excluded from this tab. The selected date itself is included. Leave the date blank to show all inquiries.">?</span><input id="dpmax-inquiry-native-date" class="dpmax-native-date" type="date" tabindex="-1" aria-hidden="true"></div>';
+    return '<div class="dpmax-inquiry-tools">'+dateControls+'<div class="dpmax-sort-wrap"><label class="dpmax-sort-label" for="'+filterId+'">Connection filter</label><select id="'+filterId+'" aria-label="Filter inquiries by connection"><option value="all" '+(filterValue==='all'?'selected':'')+'>Show all inquiries</option><option value="connected" '+(filterValue==='connected'?'selected':'')+'>Connected to open account</option><option value="unconnected" '+(filterValue==='unconnected'?'selected':'')+'>Not connected to open account</option></select></div></div>';
   }
   function lastReportedControls(){
     const invalid=!!lastReportedDateText&&parseLastReportedDate(lastReportedDateText)===null;
@@ -2059,19 +2064,21 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     const endText=new Date(endDate).toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'});
     const ageText=anchor===null?'Using automatic 35-day lookback.':'Using your manually entered previous report date.';
     return '<div class="dpmax-inquiry-tools"><label for="dpmax-last-reported-date">Previous report date (optional)</label><div class="dpmax-date-wrap"><input id="dpmax-last-reported-date" class="dpmax-date-input'+(invalid?' dp-invalid':'')+'" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY" aria-label="Previous report date" value="'+esc(lastReportedDateText)+'" aria-invalid="'+invalid+'"><button class="dpmax-calendar-button" id="dpmax-last-reported-calendar" type="button" aria-label="Choose previous report date" title="Choose date">▦</button><span class="dpmax-inquiry-help" tabindex="0" role="img" aria-label="New hard inquiry date details" data-tooltip="This date sets the start of the New Hard Inquiries lookback window. Inquiries after this date and on or before the current report date are included. Leave it blank to use the automatic 35-day lookback.">?</span><input id="dpmax-last-reported-native" class="dpmax-native-date" type="date" tabindex="-1" aria-hidden="true"></div><span class="dpmax-date-hint">Window: '+startText+' – '+endText+' · '+ageText+'</span></div>';
-  }    let inquirySort='all',lastReportedDateText='';
+  }    let inquirySort='all',newHardInquirySort='all',lastReportedDateText='';
   function inquiryCard(item,index,openAccounts){
     const accountName=item.contactInformation?.contactName||'Unknown account';
     const reported=inquiryDateMDY(item.reportedDate);
     const connected=inquiryConnected(item,openAccounts);
-    const searchText=[accountName,reported,item.provider,item.contactInformation?.accountNumber,item.accountNumber,item.accountName,item.balance,item.balanceAmount,connected?'connected':'not connected'].join(' ').toLowerCase();
-    return '<article class="dpmax-card '+(connected?'dpmax-connected':'dpmax-unconnected')+'" data-connected="'+connected+'" data-copy-name="'+esc(accountName)+'" data-copy-date="'+esc(reported)+'" data-copy-bureau="'+esc(String(item.provider||'').toUpperCase())+'" data-search="'+esc(searchText)+'"><div class="dpmax-card-title">'+esc(accountName)+'</div><div class="dpmax-card-sub">'+esc(reported)+'</div><div class="dpmax-inquiry-status">'+(connected?'CONNECTED TO OPEN ACCOUNT':'NOT CONNECTED · DISPUTE REVIEW')+'</div></article>';
+    const connectionText=connected?'CONNECTED — MATCHED TO AN OPEN ACCOUNT':'NOT CONNECTED — NO MATCHING OPEN ACCOUNT FOUND';
+    const searchText=[accountName,reported,item.provider,item.contactInformation?.accountNumber,item.accountNumber,item.accountName,item.balance,item.balanceAmount,connectionText].join(' ').toLowerCase();
+    return '<article class="dpmax-card '+(connected?'dpmax-connected':'dpmax-unconnected')+'" data-connected="'+connected+'" data-copy-name="'+esc(accountName)+'" data-copy-date="'+esc(reported)+'" data-copy-bureau="'+esc(String(item.provider||'').toUpperCase())+'" data-search="'+esc(searchText)+'"><div class="dpmax-card-title">'+esc(accountName)+'</div><div class="dpmax-card-sub">Inquiry date: '+esc(reported)+'</div><div class="dpmax-inquiry-status">'+connectionText+'</div></article>';
   }
-  function inquirySections(items,openAccounts,showControls=true){
+  function inquirySections(items,openAccounts,showControls=true,filterMode='inquiries'){
     const labels={EFX:'EQUIFAX',EXP:'EXPERIAN',TU:'TRANSUNION'};
-    const visible=showControls?filteredInquiries(items):items;
-    return (showControls?inquiryControls():'')+['EFX','EXP','TU'].map(provider=>{
-      const cards=visible.filter(item=>String(item.provider||'').toUpperCase()===provider&&(inquirySort==='all'||(inquirySort==='connected'?inquiryConnected(item,openAccounts):!inquiryConnected(item,openAccounts))));
+    const visible=showControls&&filterMode==='inquiries'?filteredInquiries(items):items;
+    const filterValue=filterMode==='new-hard'?newHardInquirySort:inquirySort;
+    return (showControls?inquiryControls(filterMode):'')+['EFX','EXP','TU'].map(provider=>{
+      const cards=visible.filter(item=>String(item.provider||'').toUpperCase()===provider&&(filterValue==='all'||(filterValue==='connected'?inquiryConnected(item,openAccounts):!inquiryConnected(item,openAccounts))));
       if(!cards.length)return '';
       return '<section class="dpmax-inquiry-section"><div class="dpmax-section-heading">'+labels[provider]+'</div>'+cards.map((item,i)=>inquiryCard(item,i,openAccounts)).join('')+'</section>';
     }).join('');
@@ -2159,7 +2166,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       'open-accounts':{items:open.map((a,i)=>accountCard(a,i,'Open account')),label:'Open accounts'},
       'negative-items':{items:[...bankruptcyRows.map(bankruptcyItemCard),...otherItemRows.map(negativeItemCard)],label:'Negative items'},
       inquiries:{items:inquiries.length?[inquirySections(inquiries,open)]:[report.idiqMetadata?'<div class="dpmax-empty">Individual inquiry records are not included in this IdentityIQ report response.</div>':'<div class="dpmax-empty">No inquiry records were found in this report.</div>'],label:'Inquiries'},
-      'new-hard':{items:[lastReportedControls()+(newHard.length?inquirySections(newHard,open,false):'<div class="dpmax-empty">No hard inquiries were found in the selected lookback window.</div>')],label:'New hard inquiries'},
+      'new-hard':{items:[lastReportedControls()+(newHard.length?inquirySections(newHard,open,true,'new-hard'):'<div class="dpmax-empty">No hard inquiries were found in the selected lookback window.</div>')],label:'New hard inquiries'},
       bankruptcy:{items:bankruptcyRows.map(bankruptcyItemCard),label:'Bankruptcy'}
     };
     const selected=entries[activeTab]||entries.negatives,query=search.value.trim();
@@ -2223,7 +2230,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     render();
   }));
   search.addEventListener('input',render);
-  list.addEventListener('change',event=>{if(event.target.id==='dpmax-inquiry-sort'){inquirySort=event.target.value;render();}});
+  list.addEventListener('change',event=>{if(event.target.id==='dpmax-inquiry-sort'){inquirySort=event.target.value;render();return;}if(event.target.id==='dpmax-new-hard-inquiry-sort'){newHardInquirySort=event.target.value;render();}});
   list.addEventListener('input',event=>{
     if(event.target.id!=='dpmax-inquiry-date'&&event.target.id!=='dpmax-last-reported-date')return;
     const targetId=event.target.id,digits=event.target.value.replace(/\D/g,'').slice(0,8);
