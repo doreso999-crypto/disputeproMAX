@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Magcocode pa ba e mamatay din naman ako.
 // @namespace    doreso999-crypto
-// @version      2.0.99
+// @version      2.0.100
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1589,6 +1589,12 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
      #dpmax-panel #dpmax-tabs .dpmax-tab.dp-active{background:#1C1C1E!important}
 
 
+    /* v2.0.100: keep the long custom brand title contained inside the sidebar. */
+    #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;overflow:hidden!important;text-align:left!important}
+    #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand img{display:block!important;flex:0 0 42px!important;width:42px!important;height:42px!important;max-width:42px!important;margin:0!important;object-fit:contain!important}
+    #dpmax-panel #dpmax-tabs .dpmax-sidebar-brand .dpmax-brand-name{display:block!important;flex:1 1 0!important;width:0!important;min-width:0!important;max-width:100%!important;margin:0!important;font-size:14px!important;line-height:1.2!important;font-weight:850!important;letter-spacing:-.01em!important;text-align:left!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
+    @media(max-width:760px){#dpmax-panel #dpmax-tabs .dpmax-sidebar-brand{gap:7px!important}#dpmax-panel #dpmax-tabs .dpmax-sidebar-brand img{flex-basis:32px!important;width:32px!important;height:32px!important;max-width:32px!important}#dpmax-panel #dpmax-tabs .dpmax-sidebar-brand .dpmax-brand-name{font-size:12px!important}}
+    @media(max-width:520px){#dpmax-panel #dpmax-tabs .dpmax-sidebar-brand{flex-direction:column!important;align-items:flex-start!important;gap:7px!important}#dpmax-panel #dpmax-tabs .dpmax-sidebar-brand img{flex-basis:34px!important;width:34px!important;height:34px!important;max-width:34px!important}#dpmax-panel #dpmax-tabs .dpmax-sidebar-brand .dpmax-brand-name{width:100%!important;font-size:12px!important}}
   `;
   const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
   const backdrop=document.createElement('div');backdrop.id='dpmax-backdrop';
@@ -1637,7 +1643,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
         <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
         <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
       </div>
-      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.99</span></div>
+      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.100</span></div>
     </nav>
     <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
     <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
@@ -1701,7 +1707,19 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       modal.classList.remove('dp-visible');
     }
   }
-  launcher.addEventListener('click',()=>setOpen(!panel.classList.contains('dp-open')));
+  /* Open the full dashboard in its own tab; the marker makes the new tab open the panel automatically. */
+  launcher.addEventListener('click',()=>{
+    const target=new URL(location.href);
+    target.searchParams.set('dpmax-open','1');
+    window.open(target.href,'_blank','noopener');
+  });
+  const shouldAutoOpen=new URL(location.href).searchParams.get('dpmax-open')==='1';
+  if(shouldAutoOpen){
+    const cleanUrl=new URL(location.href);
+    cleanUrl.searchParams.delete('dpmax-open');
+    history.replaceState(history.state,'',cleanUrl.href);
+    requestAnimationFrame(()=>setOpen(true));
+  }
   closeButton.addEventListener('click',()=>setOpen(false));
   backdrop.addEventListener('click',()=>{if(rawModal.classList.contains('dp-visible')){rawModal.classList.remove('dp-visible');backdrop.classList.remove('dp-modal-dim');}else if(modal.classList.contains('dp-visible')){modal.classList.remove('dp-visible');backdrop.classList.remove('dp-modal-dim');}else setOpen(false);});
   panel.querySelector('#dpmax-api-table').addEventListener('click',()=>{modal.classList.add('dp-visible');backdrop.classList.add('dp-modal-dim');});
