@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         Magcocode pa ba e mamatay din naman ako.
+// @name         Meowow
 // @namespace    doreso999-crypto
-// @version      2.0.99
+// @version      2.0.100
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1595,7 +1595,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const DP_CAT_HAPPY='https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/cat-happy%20(1).png.crdownload';
   const DP_CAT_CRYING='https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/cat-crying%20(1).png.crdownload';
   /* Restore the original happy/sad Catapult launcher artwork from the repository. */
-  launcher.innerHTML='<img src="'+DP_CAT_HAPPY+'" alt="Magcocode pa ba e mamatay din naman ako.">';
+  launcher.innerHTML='<img src="'+DP_CAT_HAPPY+'" alt="Meowow">';
   /* Launcher was created at the start of boot(). */
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
@@ -1630,7 +1630,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-bankruptcy-count">—</span><span class="dpmax-count-label">Bankruptcy</span></div>
     </div>
     <nav id="dpmax-tabs" role="tablist" aria-label="Data categories">
-      <div class="dpmax-sidebar-brand"><img src="${DP_CAT_HAPPY}" alt="" draggable="false"><span class="dpmax-brand-name">Magcocode pa ba e mamatay din naman ako.</span></div>
+      <div class="dpmax-sidebar-brand"><img src="${DP_CAT_HAPPY}" alt="" draggable="false"><span class="dpmax-brand-name">Meowow</span></div>
       <div class="dpmax-sidebar-nav">
         <button class="dpmax-tab dp-active" data-tab="negatives" role="tab" aria-selected="true">Negative Accounts</button>
         <button class="dpmax-tab" data-tab="open-accounts" role="tab" aria-selected="false">Open Accounts</button>
