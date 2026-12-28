@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         Catapult — Credit Report Assistant
+// @name         Magcocode pa ba e mamatay din naman ako.
 // @namespace    doreso999-crypto
-// @version      2.0.98
+// @version      2.0.99
 // @description  Displays authenticated SmartCredit, MyFreeScoreNow, and IdentityIQ credit reports.
 // @match        https://*.myfreescorenow.com/*
 // @match        https://myfreescorenow.com/*
@@ -1595,7 +1595,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
   const DP_CAT_HAPPY='https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/cat-happy%20(1).png.crdownload';
   const DP_CAT_CRYING='https://raw.githubusercontent.com/doreso999-crypto/disputeproMAX/main/cat-crying%20(1).png.crdownload';
   /* Restore the original happy/sad Catapult launcher artwork from the repository. */
-  launcher.innerHTML='<img src="'+DP_CAT_HAPPY+'" alt="Catapult">';
+  launcher.innerHTML='<img src="'+DP_CAT_HAPPY+'" alt="Magcocode pa ba e mamatay din naman ako.">';
   /* Launcher was created at the start of boot(). */
   const panel=document.createElement('section');panel.id='dpmax-panel';
   panel.innerHTML=`
@@ -1607,17 +1607,17 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       <div id="dpmax-settings-popover" role="group" aria-label="Settings">
         <div class="dpmax-settings-section"><strong>Display format</strong><span class="dpmax-settings-label">Choose how negative accounts are displayed.</span>
           <div class="dpmax-display-mode-choice">
-            <button type="button" data-display-mode="simple" aria-pressed="false">Simple mode</button>
-            <button type="button" data-display-mode="detailed" aria-pressed="true">Detailed mode</button>
+            <button type="button" data-display-mode="simple" aria-pressed="true">Simple mode</button>
+            <button type="button" data-display-mode="detailed" aria-pressed="false">Detailed mode</button>
           </div>
           <strong>Raw API response</strong><span class="dpmax-settings-label">View the latest provider response captured in any DisputeProMAX tab. Raw data expires after 30 minutes.</span><button id="dpmax-view-raw-json" type="button">View Raw JSON</button>
           <strong>Appearance</strong><span class="dpmax-settings-label">Button color</span>
           <div class="dpmax-button-color-choice">
-            <button data-button-color-choice="blue" aria-label="Blue" aria-pressed="true"><i></i></button><button data-button-color-choice="gray" aria-label="Gray"><i></i></button>
+            <button data-button-color-choice="blue" aria-label="Blue" aria-pressed="false"><i></i></button><button data-button-color-choice="gray" aria-label="Gray"><i></i></button>
             <button data-button-color-choice="violet" aria-label="Violet"><i></i></button><button data-button-color-choice="teal" aria-label="Teal"><i></i></button>
             <button data-button-color-choice="rose" aria-label="Rose"><i></i></button><button data-button-color-choice="amber" aria-label="Amber"><i></i></button>
             <button data-button-color-choice="emerald" aria-label="Emerald"><i></i></button><button data-button-color-choice="indigo" aria-label="Indigo"><i></i></button>
-            <button data-button-color-choice="sky" aria-label="Sky"><i></i></button><button data-button-color-choice="orange" aria-label="Orange"><i></i></button>
+            <button data-button-color-choice="sky" aria-label="Sky"><i></i></button><button data-button-color-choice="orange" aria-label="Orange" aria-pressed="true"><i></i></button>
           </div>
         </div>
       </div>
@@ -1630,14 +1630,14 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
       <div class="dpmax-count-card"><span class="dpmax-count-value" id="dpmax-bankruptcy-count">—</span><span class="dpmax-count-label">Bankruptcy</span></div>
     </div>
     <nav id="dpmax-tabs" role="tablist" aria-label="Data categories">
-      <div class="dpmax-sidebar-brand"><img src="${DP_CAT_HAPPY}" alt="" draggable="false"><span class="dpmax-brand-name">Catapult</span></div>
+      <div class="dpmax-sidebar-brand"><img src="${DP_CAT_HAPPY}" alt="" draggable="false"><span class="dpmax-brand-name">Magcocode pa ba e mamatay din naman ako.</span></div>
       <div class="dpmax-sidebar-nav">
         <button class="dpmax-tab dp-active" data-tab="negatives" role="tab" aria-selected="true">Negative Accounts</button>
         <button class="dpmax-tab" data-tab="open-accounts" role="tab" aria-selected="false">Open Accounts</button>
         <button class="dpmax-tab" data-tab="inquiries" role="tab" aria-selected="false">Inquiries</button>
         <button class="dpmax-tab" data-tab="new-hard" role="tab" aria-selected="false">New Hard Inquiries</button>
       </div>
-      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.83</span></div>
+      <div class="dpmax-sidebar-footer"><span class="dpmax-version">v2.0.99</span></div>
     </nav>
     <div id="dpmax-summary">Waiting for your MyFreeScoreNow report…</div>
     <main id="dpmax-list"><div class="dpmax-empty">Open your MFSN credit report to load your data.</div></main>
@@ -2310,7 +2310,7 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     });}finally{db.close();}
   }
   let buttonColorChanged=false;
-  let simpleMode=false;
+  let simpleMode=true;
   function applyDisplayMode(mode){
     simpleMode=mode==='simple';
     popover.querySelectorAll('[data-display-mode]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.displayMode===(simpleMode?'simple':'detailed'))));
@@ -2325,11 +2325,12 @@ PAGE.SanaAccurateSmartCreditAdapter={install,normalize};
     writeBrowserSetting('display.mode',selected).catch(error=>{console.error('[DisputeProMAX] Could not save display mode:',error);});
   }));
   function applyButtonColor(colorKey){
-    const color=colors[colorKey]||colors.blue;
+    const color=colors[colorKey]||colors.orange;
     panel.querySelector('#dpmax-copy-table').style.setProperty('background-color',color,'important');
     panel.querySelector('#dpmax-api-table').style.setProperty('background-color',color,'important');
     popover.querySelectorAll('[data-button-color-choice]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.buttonColorChoice===colorKey)));
   }
+  applyButtonColor('orange');
   readBrowserSetting('appearance.buttonColor').then(saved=>{
     if(!buttonColorChanged&&typeof saved==='string'&&Object.prototype.hasOwnProperty.call(colors,saved))applyButtonColor(saved);
   }).catch(()=>{});
